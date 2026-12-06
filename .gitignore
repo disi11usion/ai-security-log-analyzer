@@ -1,0 +1,25 @@
+# Secrets / machine-local settings
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.jks
+# Java
+**/target/
+*.class
+# Frontend
+**/node_modules/
+**/dist/
+**/coverage/
+# IDE and OS
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
+# Runtime data and logs
+*.log
+**/data-local/
+datasets/private/
