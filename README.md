@@ -1,22 +1,35 @@
 # AI Security Log Analyzer
 
-个人学习和作品展示项目。先跑通日志导入、规则告警和证据查询，再接前端、知识库和 AI 分析。
+个人学习和作品展示项目。当前可在本地页面导入合成 SSH 失败日志、查看告警和证据。知识库与 AI 分析是后续切片。
 
 当前后端采用 Java 21、Spring Boot、Maven Wrapper、PostgreSQL 和 Flyway。macOS 本地开发，容器部署后置。
 
 ## 本地运行
 
-准备 Java 21 和正在运行的本机 PostgreSQL。首次使用时创建一个空的 `security_log_analyzer` 数据库，然后运行：
+准备 Java 21 和正在运行的本机 PostgreSQL，确保 PostgreSQL 服务端已安装与其主版本匹配的 pgvector。首次使用时创建一个空的 `security_log_analyzer` 数据库，然后运行：
 
 ```bash
-export DATABASE_USERNAME="$(id -un)"
 cd backend
 ./mvnw spring-boot:run
 ```
 
-如数据库账号不同，设置 `DATABASE_USERNAME`。默认连接 `127.0.0.1:5432/security_log_analyzer`。可通过 `DATABASE_URL` 和 `DATABASE_PASSWORD` 覆盖连接配置。启动时 Flyway 创建演示所需的三张表。
+默认连接 `127.0.0.1:5432/security_log_analyzer`，数据库用户名取当前系统用户名，密码为空。账号不同可在 IDEA 运行配置或终端中设置 `DATABASE_USERNAME`，有密码时设置 `DATABASE_PASSWORD`，连接地址可用 `DATABASE_URL` 覆盖。启动时 Flyway 创建三张演示表并启用 `vector` 扩展。若迁移账号无权创建该扩展，由数据库管理员在项目库预先启用。
 
-## 运行一个例子
+## 前端告警工作台
+
+后端在 `127.0.0.1:8080` 启动后，在另一个终端运行：
+
+```bash
+cd frontend
+bun install --frozen-lockfile
+bun run dev
+```
+
+打开 [告警工作台](http://127.0.0.1:5173)。点击“导入示例”，然后选择“查看证据”。在空库首次导入时预计新增 5 条事件并生成 1 条告警。再次导入同一批样本时预计新增 0 条、重复 5 条。Vite 默认将 `/api` 代理到本机后端，可用 `DEMO_BACKEND_URL` 覆盖后端地址。
+
+在 `frontend/` 执行 `bun run build` 可检查 TypeScript 并构建静态文件。
+
+## 使用 curl 测试接口
 
 后端默认只监听 `127.0.0.1`。当前接口用于无登录的本地合成数据演示。
 

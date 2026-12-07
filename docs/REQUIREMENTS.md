@@ -317,7 +317,7 @@ MVP 内置规则采用以下**初始演示参数**，不是通用攻击判定标
 | --- | --- |
 | 后端 | Java 21、Spring Boot、Spring AI、Spring Security、Spring Data JPA、Maven Wrapper |
 | 数据层 | PostgreSQL、pgvector、Flyway；向量模型与数据库维度一致 |
-| 前端 | React、Vite、TypeScript；Ant Design / ECharts 为初始建议 |
+| 前端 | Bun、Vite、React、TypeScript、HeroUI、Tailwind CSS、Lucide React、TanStack Table / Query。Motion、Zustand、Apache ECharts、TanStack Router 随对应功能接入 |
 | 通信 | REST JSON、OpenAPI；AI 异步任务状态查询；SSE 为 P1 |
 | AI | 云端 Chat/Embedding API，Spring AI 适配；供应商和具体模型待确认，不要求本地推理 |
 | 部署 | macOS 优先使用原生 PostgreSQL + pgvector 和本地开发服务，Windows 为备用。Docker Compose 用于后续 Linux 容器部署验证 |

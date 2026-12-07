@@ -4,7 +4,7 @@
 
 ## 当前交付
 
-开发按个人项目节奏推进。已跑通本机合成 SSH JSON 导入、阈值告警和证据查询。下一段开发补常用日志解析和最小查询界面，再接入认证与知识库。公开访问和真实日志接入依赖认证。
+开发按个人项目节奏推进。已跑通本机合成 SSH JSON 导入、阈值告警和证据查询，并提供单页前端。下一段开发补常用日志解析，再接入认证与知识库。公开访问和真实日志接入依赖认证。
 
 | ID | 任务 | 状态 | 依据 / 下一步 |
 |---|---|---|---|
@@ -16,9 +16,9 @@
 | INIT-006 | 本地开发环境 | DONE (USER CONFIRMED) | Windows 由负责人确认。macOS 原生数据库与 Java 21 的本次验收见下表 |
 | INIT-007 | GitHub 仓库初始化 | DONE | 使用 SSH 和 `git ls-remote` 核验 GitHub `origin/main` 可访问 |
 | INIT-008 | Spring Boot 初始化 | DONE | Maven Wrapper 构建和本机 HTTP 验收通过 |
-| INIT-009 | React + TypeScript 初始化 | TODO | 待接告警与证据展示 |
-| INIT-010 | 项目专用 PostgreSQL + pgvector | IN PROGRESS | 本机项目库已应用 V001，pgvector 待知识库阶段接入 |
-| INIT-011 | 前后端及数据库连通测试 | IN PROGRESS | 后端与本机数据库通过，前端待接入 |
+| INIT-009 | React + TypeScript 初始化 | DONE | [前端](../frontend/) 包含 Bun 锁文件、告警表格、证据面板和演示导入 |
+| INIT-010 | 项目专用 PostgreSQL + pgvector | DONE | 本机项目库 V001、V002 成功，pgvector 0.8.7 通过向量查询验收 |
+| INIT-011 | 前后端及数据库连通测试 | DONE | 在隔离的原生 PostgreSQL 上通过前端、Spring Boot 和 Flyway 联调 |
 | INIT-012 | 发布 v0.1.0 骨架版本 | TODO | 待基本界面和使用说明 |
 
 ## 本机验收
@@ -29,14 +29,35 @@
 | Spring Boot | 使用 4.1.3 稳定版，Spring AI 依赖随知识库和 AI 功能引入。[Spring Boot 4.1 系统要求](https://docs.spring.io/spring-boot/4.1/system-requirements.html) |
 | PostgreSQL / Flyway | Homebrew PostgreSQL 19.0 的临时本机实例应用 V001，迁移历史记录 `001` 成功。pgvector 0.8.7 的本机余弦查询通过 |
 | HTTP 回归 | 4 条事件无告警，第 5 条触发且可查看证据。重复事件、窗口与来源边界、无效 IP 导致整批回滚、非法输入以及同源并发批次均通过。回归脚本见 [check-demo.py](../backend/scripts/check-demo.py) |
-| 环境边界 | 启动验证只使用临时数据库和本机端口，结束后关闭服务。React、登录、其他规则及真实云端调用待接入 |
+| 环境边界 | 启动验证只使用临时数据库和本机端口，结束后关闭服务。当时登录、其他规则及真实云端调用待接入 |
 
 ## 本地开发库迁移
 
-2026-12-07 使用 `wqf` 无密码连接 `127.0.0.1:5432/security_log_analyzer`。以 Spring Boot JAR 的非 Web 模式执行 Flyway，再用 `psql` 核验 V001 成功及三张业务表。项目库当前未启用 pgvector。Flyway 提示 PostgreSQL 19 高于该版本已验证的 PostgreSQL 18，本次迁移实际成功。
+2026-12-07 使用 `wqf` 无密码连接 `127.0.0.1:5432/security_log_analyzer`。以 Spring Boot JAR 的非 Web 模式执行 Flyway，再用 `psql` 核验 V001 成功及三张业务表。初次应用 V001 时项目库尚未启用 pgvector。Flyway 提示 PostgreSQL 19 高于该版本已验证的 PostgreSQL 18，本次迁移实际成功。
+
+## 后端复测
+
+2026-12-07 初查 PostgreSQL 可用且 V001 成功，8080 无后端进程。使用 Java 21 启动连接开发库的后端后，`GET /api/v1/demo/alerts` 返回 HTTP 200 和空列表。使用 `python3 backend/scripts/check-demo.py --port 58047` 在隔离 PostgreSQL 测试库重跑阈值、证据、去重、输入校验、回滚和并发测试，全部通过。开发库只做了查询。
+
+随后停止命令行后端，通过 IntelliJ IDEA MCP 启动现有 `SecurityLogAnalyzerApplication` 运行配置。启动时临时传入本机项目库连接参数，`GET /api/v1/demo/alerts` 返回 HTTP 200。
+
+IDEA 直接启动时若未注入 `DATABASE_USERNAME`，后端现在默认使用 JVM 的系统用户名。使用 IDEA MCP 在无临时环境变量覆盖的情况下重新启动，PostgreSQL 连接和 8080 端口均正常。
+
+## INIT-009 前端验收
+
+- 新增 `frontend/` 应用、依赖锁文件和 Vite 本机代理，同步 README 与 SRS。HeroUI 负责界面，TanStack Table 管理排序，TanStack Query 管理查询和导入后的缓存刷新。
+- 执行 `bun install --frozen-lockfile` 和 `bun run build`，锁文件校验、TypeScript 检查和构建通过。Vite 提示主 JS 包约 620 kB，gzip 后约 190 kB。
+- 临时 Chrome 自动化连接 Vite、Spring Boot 和隔离 PostgreSQL，验证空态、5 条导入、1 条告警及 5 条证据、重复导入、390px 窄屏证据入口、Escape 关闭证据面板及 HTTP 502 后刷新恢复。开发库没有写入测试数据。
+- 需求追踪为 FR-LOG-02 的合成数据入口、FR-DET-03/04 的证据展示及重放去重、FR-ALT-01 的告警查看。正式上传、权限和组合筛选留在后续切片。
+
+## INIT-010 向量扩展验收
+
+- 新增 `V002__enable_pgvector.sql`，通过 Java 21 与 Maven Wrapper 执行 `./mvnw -o -B -ntp package` 构建成功。使用 Spring Boot 非 Web 模式连接本机 `security_log_analyzer` 并应用 V002。
+- `psql` 核实 pgvector 0.8.7 和 Flyway 的 001、002 成功记录。只读查询验证两条二维合成向量按余弦距离 0、1 排序，断言通过。查询未写入业务表。
+- Flyway 对 PostgreSQL 19 仍提示版本高于已验证范围。本次迁移成功。向量表、索引及 Embedding 调用留到知识库切片。下一项是 INIT-012 本地演示验收和 v0.1.0 整理。
 
 ## 后续切片
 
-1. 增加日志解析和告警详情页面，补最小登录后再扩大使用范围。
+1. 增加实际日志格式解析与查询，补最小登录后再扩大使用范围。
 2. 在确定性流程稳定后，接 Markdown/TXT 检索、Mock 分析和 Markdown 报告。
 3. 有实际需要时再增加异步检测、数据清理与容器部署。真实云端接入按 [ADR-001](adr/ADR-001-AI-Provider-Selection.md) 单独确认。
