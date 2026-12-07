@@ -19,7 +19,7 @@
 | INIT-009 | React + TypeScript 初始化 | DONE | [前端](../frontend/) 包含 Bun 锁文件、告警表格、证据面板和演示导入 |
 | INIT-010 | 项目专用 PostgreSQL + pgvector | DONE | 本机项目库 V001、V002 成功，pgvector 0.8.7 通过向量查询验收 |
 | INIT-011 | 前后端及数据库连通测试 | DONE | 在隔离的原生 PostgreSQL 上通过前端、Spring Boot 和 Flyway 联调 |
-| INIT-012 | 发布 v0.1.0 骨架版本 | IN PROGRESS | 负责人已验收本机演示，[演示说明](releases/v0.1.0.md)随 `release/v0.1.0` 提交。正式标签和 Release 待发布 |
+| INIT-012 | 发布 v0.1.0 骨架版本 | DONE | 负责人已验收本机演示，发布提交 `7e5076e` 已合入 `main`，[GitHub Release](https://github.com/disi11usion/ai-security-log-analyzer/releases/tag/v0.1.0) 已发布 |
 
 ## 本机验收
 
@@ -60,7 +60,7 @@ IDEA 直接启动时若未注入 `DATABASE_USERNAME`，后端现在默认使用 
 
 - 在本地 `dev` 使用 Java 21 运行 Maven Wrapper 打包，执行 `bun install --frozen-lockfile`、`bun run build`，均通过。
 - 使用打包 JAR 和 Vite `preview` 在空的隔离数据库中验收。Flyway 从零应用 V001、V002，pgvector 0.8.7 可用。Chrome 验证导入、去重、证据、窄屏及错误恢复。数据库断言确认 5 条事件、1 条告警。
-- 新增 [v0.1.0 演示说明](releases/v0.1.0.md) 并从 README 链接。GitHub 标签和发布仍待确认。
+- 新增 [v0.1.0 演示说明](releases/v0.1.0.md) 并从 README 链接。`git ls-remote` 确认标签 `v0.1.0` 指向发布提交 `7e5076e`。通过 Chrome 发布并验证 [GitHub Release](https://github.com/disi11usion/ai-security-log-analyzer/releases/tag/v0.1.0)。
 - 从 `dev` 创建本地 `release/v0.1.0`，沿用 IDEA 后端及 Vite 前端，在 Chrome 复验本机已有样本。重复导入显示新增 0 条、重复 5 条，原告警仍有 5 条证据。
 
 ## 后续切片
