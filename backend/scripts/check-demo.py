@@ -1,0 +1,60 @@
+import argparse
+import concurrent.futures
+import json
+import urllib.error
+import urllib.request
+
+parser = argparse.ArgumentParser(description='Check the local SSH demo against a fresh test database.')
+parser.add_argument('--port', type=int, default=8080)
+base = f'http://127.0.0.1:{parser.parse_args().port}/api/v1/demo'
+
+
+def request(path, body=None, status=200):
+    data = json.dumps(body).encode() if body is not None else None
+    query = urllib.request.Request(f'{base}{path}', data=data, headers={'Content-Type': 'application/json'})
+    try:
+        with urllib.request.urlopen(query, timeout=6) as response:
+            assert response.status == status, (path, response.status, status)
+            return json.load(response)
+    except urllib.error.HTTPError as error:
+        if error.code != status:
+            raise AssertionError((path, error.code, error.read().decode())) from error
+
+
+def ingest(source, events, status=200):
+    return request(f'/sources/{source}/ssh-failures', {'events': events}, status)
+
+
+def event(sequence, seconds='00', ip='192.0.2.44'):
+    return dict(externalEventId=f'event-{sequence}', eventTime=f'2026-12-06T07:00:{seconds}Z', sourceIp=ip)
+
+
+assert request('/alerts') == [], 'Run the check against an empty demo database.'
+assert ingest('synthetic-ssh', [event(n) for n in range(4)]) == {'accepted': 4, 'duplicate': 0, 'alertsUpdated': 0}
+assert request('/alerts') == []
+assert ingest('synthetic-ssh', [event(4)]) == {'accepted': 1, 'duplicate': 0, 'alertsUpdated': 1}
+alerts = request('/alerts')
+assert len(alerts) == 1 and alerts[0]['ruleCode'] == 'RULE-SSH-001' and alerts[0]['hitCount'] == 5
+alert_id = alerts[0]['id']
+assert len(request(f'/alerts/{alert_id}')['evidence']) == 5
+assert ingest('synthetic-ssh', [event(n) for n in range(5)]) == {'accepted': 0, 'duplicate': 5, 'alertsUpdated': 0}
+assert ingest('synthetic-ssh', [event(5), dict(event(6), eventTime='2026-12-06T07:05:00Z')])['alertsUpdated'] == 1
+assert request(f'/alerts/{alert_id}')['alert']['hitCount'] == 6
+assert ingest('other-source', [event(0)])['alertsUpdated'] == 0
+assert len(request('/alerts')) == 1
+ingest('synthetic-ssh', [event(7), event(8, ip='999.0.0.1')], 400)
+assert ingest('synthetic-ssh', [event(7)])['accepted'] == 1
+assert request(f'/alerts/{alert_id}')['alert']['hitCount'] == 7
+ingest('synthetic-ssh', [], 400)
+ingest('synthetic-ssh', [event(20)] * 101, 400)
+ingest('UPPERCASE', [event(21)], 400)
+with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+    futures = [
+        pool.submit(ingest, 'concurrent-source', [event(n) for n in range(start, start + 3)])
+        for start in (100, 103)
+    ]
+    assert sum(future.result()['accepted'] for future in futures) == 6
+alerts = request('/alerts')
+concurrent = [alert for alert in alerts if alert['sourceKey'] == 'concurrent-source']
+assert len(concurrent) == 1 and concurrent[0]['hitCount'] == 6
+print('PASS: threshold, evidence, deduplication, window and source boundaries, invalid input rollback, request validation, and concurrent batches.')

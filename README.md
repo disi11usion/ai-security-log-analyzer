@@ -1,56 +1,45 @@
 # AI Security Log Analyzer
 
-AI-Powered Security Log Analysis & Risk Intelligence Platform（智能安全日志分析平台）
+个人学习和作品展示项目。先跑通日志导入、规则告警和证据查询，再接前端、知识库和 AI 分析。
 
-**当前快照：2026-12-06 · Phase 1 / 初始化 · 规划与需求阶段（pre-v0.1.0）**
+当前后端采用 Java 21、Spring Boot、Maven Wrapper、PostgreSQL 和 Flyway。macOS 本地开发，容器部署后置。
 
-面向技术学习、GitHub 作品展示与 AI 安全研发求职的轻量级 SIEM 风格项目。以确定性规则检测为基础，通过 RAG 和云端 LLM 提供有证据支撑的风险分析，不自动执行处置命令。
+## 本地运行
 
-## 技术栈
-
-Java 21 · Spring Boot · Spring AI · Spring Security · Maven · PostgreSQL · pgvector · Flyway · React · Vite · TypeScript · Docker Compose。
-
-拟采用模块化单体、单组织 RBAC、云端 Chat/Embedding 和本地向量存储。具体依赖版本尚未锁定；macOS 拟为主开发环境，Windows 为备用，Linux 容器为部署目标。
-
-## 核心功能（计划）
-
-- SSH/Linux auth、Nginx、JSON 日志采集、解析、存储及查询。
-- 固定时间窗口异常检测、告警、证据关联及人工调查。
-- Markdown/TXT 安全知识库、向量检索和来源追踪。
-- 手动发起异步 AI 风险分析、脱敏、结构化输出与引用核验。
-- 安全看板、Markdown 报告、审计及成本控制。
-
-## 当前仓库内容
-
-| 路径 | 状态 |
-|---|---|
-| [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) | INIT-003 SRS 原始草案，待评审 |
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | 初步架构概览，非 INIT-004 正式交付 |
-| [docs/PROGRESS.md](docs/PROGRESS.md) | 当前开发进度及后续路线图 |
-| [docs/adr/ADR-001-AI-Provider-Selection.md](docs/adr/ADR-001-AI-Provider-Selection.md) | AI 供应商及预算建议，待批准与验证 |
-| backend/ | 待初始化 |
-| frontend/ | 待初始化 |
-| infrastructure/ | 待配置 |
-| datasets/ | 待准备合成演示数据 |
-| .github/workflows/ | 待配置 CI |
-
-## 如何开始
-
-当前是项目文档与目录结构快照，不包含可运行的应用、数据库迁移或 Docker Compose 服务定义。因此暂不能执行 `mvn spring-boot:run`、`bun run dev` 或 `docker compose up` 启动平台。
-
-1. 阅读并评审 SRS。
-2. 完成 INIT-004 详细架构设计与 INIT-005 数据库设计。
-3. 初始化 Git 仓库及后端、前端、数据库服务。
-4. 配置真实云端 API 前先确认模型可用性、费用及数据处理政策；默认使用合成数据与 Mock 测试。
-
-可选 Git 初始化（本目录尚未建立 Git 历史）：
+准备 Java 21 和正在运行的本机 PostgreSQL。首次使用时创建一个空的 `security_log_analyzer` 数据库，然后运行：
 
 ```bash
-git init -b main
-git add .
-git commit -m "docs: bootstrap project planning baseline"
+export DATABASE_USERNAME="$(id -un)"
+cd backend
+./mvnw spring-boot:run
 ```
 
-## 安全与许可
+如数据库账号不同，设置 `DATABASE_USERNAME`。默认连接 `127.0.0.1:5432/security_log_analyzer`。可通过 `DATABASE_URL` 和 `DATABASE_PASSWORD` 覆盖连接配置。启动时 Flyway 创建演示所需的三张表。
 
-禁止提交 API Key、密码、真实未授权日志或个人数据。所有日志、模型输出及知识文档均视为不可信输入。公开发布前需确认项目许可及第三方知识材料授权；本快照未替项目负责人选择开源许可证。
+## 运行一个例子
+
+后端默认只监听 `127.0.0.1`。当前接口用于无登录的本地合成数据演示。
+
+```bash
+curl -fsS http://127.0.0.1:8080/api/v1/demo/sources/ssh-sample/ssh-failures \
+  -H 'Content-Type: application/json' \
+  -d '{"events":[
+    {"externalEventId":"ssh-1","eventTime":"2026-12-06T07:00:00Z","sourceIp":"192.0.2.44"},
+    {"externalEventId":"ssh-2","eventTime":"2026-12-06T07:00:05Z","sourceIp":"192.0.2.44"},
+    {"externalEventId":"ssh-3","eventTime":"2026-12-06T07:00:10Z","sourceIp":"192.0.2.44"},
+    {"externalEventId":"ssh-4","eventTime":"2026-12-06T07:00:15Z","sourceIp":"192.0.2.44"},
+    {"externalEventId":"ssh-5","eventTime":"2026-12-06T07:00:20Z","sourceIp":"192.0.2.44"}
+  ]}'
+curl -fsS http://127.0.0.1:8080/api/v1/demo/alerts
+```
+
+同一来源和源 IP 在固定的 5 分钟 UTC 窗口内累计 5 条 SSH 失败时产生一条告警。将返回的 ID 加到 `GET /api/v1/demo/alerts/{id}` 可查看证据。重复提交带相同外部事件 ID 的日志会计为重复。跨窗口的事件分开统计。
+
+针对空的本地测试库运行 `python3 backend/scripts/check-demo.py` 可以复验阈值、去重和并发导入。脚本会写入合成记录。
+
+## 项目文档
+
+- [开发进度](docs/PROGRESS.md)
+- [当前数据库](docs/DATABASE.md)
+- [架构与后续设计](docs/ARCHITECTURE.md)
+- [长期需求草案](docs/REQUIREMENTS.md)
