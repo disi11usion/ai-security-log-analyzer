@@ -52,6 +52,7 @@ curl -fsS http://127.0.0.1:8080/api/v1/demo/alerts
 
 ## 项目文档
 
+- [v0.1.0 本地演示说明](docs/releases/v0.1.0.md)
 - [开发进度](docs/PROGRESS.md)
 - [当前数据库](docs/DATABASE.md)
 - [架构与后续设计](docs/ARCHITECTURE.md)

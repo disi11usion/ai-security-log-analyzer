@@ -1,6 +1,6 @@
 # 开发进度
 
-更新日期 2026-12-07
+更新日期 2026-12-08
 
 ## 当前交付
 
@@ -19,7 +19,7 @@
 | INIT-009 | React + TypeScript 初始化 | DONE | [前端](../frontend/) 包含 Bun 锁文件、告警表格、证据面板和演示导入 |
 | INIT-010 | 项目专用 PostgreSQL + pgvector | DONE | 本机项目库 V001、V002 成功，pgvector 0.8.7 通过向量查询验收 |
 | INIT-011 | 前后端及数据库连通测试 | DONE | 在隔离的原生 PostgreSQL 上通过前端、Spring Boot 和 Flyway 联调 |
-| INIT-012 | 发布 v0.1.0 骨架版本 | TODO | 待基本界面和使用说明 |
+| INIT-012 | 发布 v0.1.0 骨架版本 | IN PROGRESS | 负责人已验收本机演示，[演示说明](releases/v0.1.0.md)随 `release/v0.1.0` 提交。正式标签和 Release 待发布 |
 
 ## 本机验收
 
@@ -55,6 +55,13 @@ IDEA 直接启动时若未注入 `DATABASE_USERNAME`，后端现在默认使用 
 - 新增 `V002__enable_pgvector.sql`，通过 Java 21 与 Maven Wrapper 执行 `./mvnw -o -B -ntp package` 构建成功。使用 Spring Boot 非 Web 模式连接本机 `security_log_analyzer` 并应用 V002。
 - `psql` 核实 pgvector 0.8.7 和 Flyway 的 001、002 成功记录。只读查询验证两条二维合成向量按余弦距离 0、1 排序，断言通过。查询未写入业务表。
 - Flyway 对 PostgreSQL 19 仍提示版本高于已验证范围。本次迁移成功。向量表、索引及 Embedding 调用留到知识库切片。下一项是 INIT-012 本地演示验收和 v0.1.0 整理。
+
+## INIT-012 本地演示验收
+
+- 在本地 `dev` 使用 Java 21 运行 Maven Wrapper 打包，执行 `bun install --frozen-lockfile`、`bun run build`，均通过。
+- 使用打包 JAR 和 Vite `preview` 在空的隔离数据库中验收。Flyway 从零应用 V001、V002，pgvector 0.8.7 可用。Chrome 验证导入、去重、证据、窄屏及错误恢复。数据库断言确认 5 条事件、1 条告警。
+- 新增 [v0.1.0 演示说明](releases/v0.1.0.md) 并从 README 链接。GitHub 标签和发布仍待确认。
+- 从 `dev` 创建本地 `release/v0.1.0`，沿用 IDEA 后端及 Vite 前端，在 Chrome 复验本机已有样本。重复导入显示新增 0 条、重复 5 条，原告警仍有 5 条证据。
 
 ## 后续切片
 
