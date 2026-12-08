@@ -1,12 +1,12 @@
 # AI Security Log Analyzer
 
-个人学习和作品展示项目。当前可在本地登录、导入合成 SSH 日志、查询事件并查看告警证据。知识库与 AI 分析是后续切片。
+个人学习和作品展示项目。当前可在本地登录、导入合成 SSH 与 Nginx 日志、查询事件并查看三条内置规则的告警证据。知识库与 AI 分析是后续切片。
 
 当前后端采用 Java 21、Spring Boot、Maven Wrapper、PostgreSQL、Flyway、Spring Security 和 Spring Session JDBC。macOS 本地开发，容器部署后置。
 
 ## 本地运行
 
-准备 Java 21 和正在运行的本机 PostgreSQL，确保 PostgreSQL 服务端已安装与其主版本匹配的 pgvector。首次使用时创建一个空的 `security_log_analyzer` 数据库，并将 [backend/.env.example](backend/.env.example) 复制到 Git 忽略的 `backend/.env`。填写本机 PostgreSQL 的连接配置。首次启动时，在同一个 `backend/.env` 中填写 `AUTH_BOOTSTRAP_USERNAME` 和 `AUTH_BOOTSTRAP_PASSWORD` 创建本地管理员。密码要求 12–72 个 UTF-8 字节，建议将文件权限设为 `0600`。
+准备 Java 21 和正在运行的本机 PostgreSQL，确保 PostgreSQL 服务端已安装与其主版本匹配的 pgvector。首次使用时创建一个空的 `security_log_analyzer` 数据库，并将 [backend/.env.example](backend/.env.example) 复制到 Git 忽略的 `backend/.env`。填写本机 PostgreSQL 的连接配置。首次启动时，在同一个 `backend/.env` 中填写 `AUTH_BOOTSTRAP_USERNAME` 和 `AUTH_BOOTSTRAP_PASSWORD` 创建本地管理员。密码要求 6–36 个 UTF-8 字节，建议将文件权限设为 `0600`。
 
 ```bash
 cd backend
@@ -33,15 +33,21 @@ bun run dev
 
 页面也支持导入原始 SSH 文本。展开“导入 SSH 文本日志”，用“填入合成样本”观察有效记录、拒绝原因和告警证据。传统 syslog 时间需要日志来源的年份和时区。[SSH 文本导入学习笔记](docs/learning/ssh-text-ingestion.md)
 
+## Nginx 日志导入
+
+在告警工作台展开“导入 Nginx 文本日志”，填入合成样本并导入。示例预期入库 21 条、拒绝 1 条并生成一条 HTTP 4xx 告警。导入返回行号、拒绝原因、统计及前 10 条脱敏解析结果。API 为 `POST /api/v1/demo/sources/{sourceKey}/nginx-text`，请求体为 UTF-8 `text/plain`，每批最多 100 行、64 KiB，需登录并提交 CSRF Token。
+
+只保存源 IP、UTC 时间、HTTP 方法、状态码和脱敏路径。比如 `/api/v1/users/42?token=demo` 保存为 `/api/v1/users/:redacted`，未知路由保存为 `/:redacted`。用户、查询串、Referer、User-Agent 和原始行均不入库。Combined 文本没有稳定事件 ID，重放会再次计数。SSH JSON 仍按来源和外部事件 ID 去重。[Nginx 日志导入学习笔记](docs/learning/nginx-log-ingestion.md)
+
 ## 日志查询
 
-在工作台点击“日志查询”，也可以打开 [Log Explorer](http://127.0.0.1:5173/logs)。筛选支持来源、源 IP、事件类型和 UTC 时间范围。每页默认 50 条，最多 200 条。点击“详情”可以查看事件时间、接收时间及事件 ID。
+在工作台点击“日志查询”，也可以打开 [Log Explorer](http://127.0.0.1:5173/logs)。筛选支持来源、源 IP、事件类型、HTTP 方法、状态码、脱敏路径及 UTC 时间范围。每页默认 50 条，最多 200 条。点击“详情”可以查看事件时间、接收时间及事件 ID。
 
 后端接口位于 `/api/v1/demo`：
 
 | 路径 | 用途 |
 |---|---|
-| `GET /logs` | 查询参数为 `sourceKey`、`sourceIp`、`eventType`、`from`、`to`、`page`、`size`。页码从 0 开始，时间使用带偏移的 ISO 8601，范围为 `[from, to)` |
+| `GET /logs` | 查询参数为 `sourceKey`、`sourceIp`、`eventType`、`httpMethod`、`httpStatus`、`requestPath`、`from`、`to`、`page`、`size`。页码从 0 开始，时间使用带偏移的 ISO 8601，范围为 `[from, to)` |
 | `GET /logs/{id}` | 按 UUID 获取日志详情 |
 | `GET /log-sources` | 获取日志来源列表 |
 
@@ -61,7 +67,17 @@ bun run dev
 
 `ADMIN` 与 `ANALYST` 都能导入和查询合成日志、查看告警证据。其他角色受到权限限制。已认证请求缺失有效 CSRF Token 时返回 403，匿名登录请求也必须携带 Token。登录后写请求需要获取新 Token。
 
-同一来源和源 IP 在固定的 5 分钟 UTC 窗口内累计 5 条 SSH 失败时产生一条告警。重复提交带相同外部事件 ID 的日志会计为重复，跨窗口的事件分开统计。
+### 内置检测规则
+
+| 规则 | 触发条件 | 严重度 |
+|---|---|---|
+| RULE-SSH-001 | 5 分钟内至少 5 次 SSH 登录失败 | HIGH |
+| RULE-HTTP-001 | 1 分钟内至少 120 次 HTTP 请求 | MEDIUM |
+| RULE-HTTP-002 | 5 分钟内至少 20 次 HTTP 4xx 响应 | MEDIUM |
+
+按来源和源 IP 分组，使用 UTC 固定窗口 `[start, end)`。窗口边界两侧的事件分别统计，可能漏掉跨边界聚集行为。本机历史样本按事件时间回填，当前没有迟到截止线。一个 HTTP 事件可以同时作为两条规则的证据。
+
+`GET /api/v1/demo/rules` 返回规则名称和严重度。`GET /api/v1/demo/alerts/{id}?page=0&size=100` 返回告警、该页证据和 `hasNext`，最多 200 条/页，可逐页查看完整证据。[检测模块学习笔记](docs/learning/detection-engine.md)
 
 如需复验，将打包后端连接到新建的隔离数据库，用初始管理员启动。将同一组合成测试用户名和密码注入脚本进程的 `AUTH_TEST_USERNAME` 和 `AUTH_TEST_PASSWORD`，避免写入命令历史。每套脚本使用独立的空库。认证脚本会创建并修改测试账号，要求库名以 `auth_test_` 开头，且 `psql` 通过 `PGHOST`、`PGPORT` 和 `PGUSER` 连接到与后端相同的测试库。
 
@@ -70,6 +86,7 @@ python3 backend/scripts/check-auth.py --database auth_test_local
 python3 backend/scripts/check-demo.py
 python3 backend/scripts/check-ssh-text.py
 python3 backend/scripts/check-log-explorer.py
+python3 backend/scripts/check-nginx.py
 ```
 
 当前仅支持本机合成数据演示。正式用户管理、机器采集凭据、登录限流和持久化认证审计仍待实现。[Spring Security 学习笔记](docs/learning/spring-security.md)

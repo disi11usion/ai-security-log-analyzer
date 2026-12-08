@@ -8,7 +8,7 @@
 | `security_event` | 记录事件时间、接收时间、事件类型、源 IP 和可选外部事件 ID。同一来源下外部事件 ID 唯一 |
 | `security_alert` | 同一规则、来源、源 IP 和窗口起点唯一，保存当前窗口命中数 |
 
-小批量导入和规则计数在同一事务执行。导入以来源行锁串行化同源请求，两个同时到达的小批次不会各自错过阈值。UTC 窗口按实际入库的事件时间计算。证据按相同来源、IP、事件类型和窗口查询，告警列表和告警证据目前各返回最多 100 条。无外部事件 ID 的重复输入分别计数。
+小批量导入和规则计数在同一事务执行。导入以来源行锁串行化同源请求，两个同时到达的小批次不会各自错过阈值。UTC 窗口按实际入库的事件时间计算。证据与计数使用相同规则谓词，分页参数默认为 100 条、最多 200 条。告警列表仍返回最近 100 条。无外部事件 ID 的重复输入分别计数。
 
 初版用确定性 SSH 规则接收合成 JSON。更多解析器、告警调查及留存会随功能逐步补齐。向量字段和索引随知识库功能引入。若实验库曾应用原始草案 SQL，使用独立空库验证当前迁移。
 
@@ -40,3 +40,20 @@
 | `spring_session_attributes` | 按会话主键和属性名存储 Spring Security 上下文、CSRF Token 等属性。删除会话级联删除属性 |
 
 角色关系变更、账号启用状态变化或哈希变化时，同一数据库事务内递增 `auth_version`。认证后的每次请求按用户主键检查启用状态和版本。会话保留的是登录时的版本，旧版本在下一次请求时销毁。初始化管理员在同一事务中新增用户并授予 ADMIN，唯一用户名约束用于保证重复初始化不会改写已有账号。原有日志表和索引保持原契约。
+
+
+## HTTP 事件与规则查询
+
+[V005](../backend/src/main/resources/db/migration/V005__http_event_attributes.sql) 在 `security_event` 追加 `http_method`、`request_path` 和 `http_status`。CHECK 约束要求 HTTP_REQUEST 三列完整且状态码在 100–599，其他事件使用 NULL。SSH 历史数据与外部事件 ID 约束沿用原结构。一个 HTTP 事件只占用一行，证据由规则窗口动态关联。
+
+告警计数与证据查询先按 `(source_id, event_type, source_ip)` 缩小范围，再按 `event_time` 找到 UTC 半开窗口的记录。4xx 查询额外过滤状态码 400–499。分页使用 `ORDER BY event_time, id`，与既有检测索引顺序一致。
+
+以本机 PostgreSQL 19.0、12 个来源和 60,000 条合成 HTTP 事件执行 `EXPLAIN (ANALYZE, BUFFERS)`：
+
+| 查询 | 扫描方式 | 本次执行时间 |
+|---|---|---:|
+| HTTP 请求频率计数 | `security_event_rule_lookup_idx` 的 Index Only Scan，240 行 | 0.039 ms |
+| HTTP 4xx 证据首页 | 同一索引顺序扫描并过滤状态，返回 100 行，过滤 298 行，无 Sort | 0.198 ms |
+| Log Explorer 方法 + 状态 + 路径首页 | `security_event_time_id_idx` 倒序扫描，返回 51 行，过滤 2,071 行，无 Sort | 0.341 ms |
+
+样本计划支持沿用现有索引。更深的 OFFSET、分布偏斜或更大的数据量需要重新测量。

@@ -1,8 +1,9 @@
 package com.aisecurityloganalyzer.demo.api;
 
-import com.aisecurityloganalyzer.demo.application.SshDemoService;
+import com.aisecurityloganalyzer.demo.application.DemoIngestionService;
+import com.aisecurityloganalyzer.demo.ingestion.NginxCombinedParser;
 import com.aisecurityloganalyzer.demo.ingestion.SshTextParser;
-import com.aisecurityloganalyzer.demo.model.SshEvent;
+import com.aisecurityloganalyzer.log.model.SecurityEvent;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -22,20 +23,22 @@ import java.nio.ByteBuffer;
 import java.nio.charset.CharacterCodingException;
 import java.nio.charset.StandardCharsets;
 import java.time.DateTimeException;
+import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Function;
 
 @RestController
 @RequestMapping("/api/v1/demo/sources")
-class SshTextController {
+class TextImportController {
 
     private static final int MAX_BYTES = 64 * 1024;
     private static final int MAX_LINES = 100;
 
-    private final SshDemoService service;
+    private final DemoIngestionService service;
 
-    SshTextController(SshDemoService service) {
+    TextImportController(DemoIngestionService service) {
         this.service = service;
     }
 
@@ -47,12 +50,34 @@ class SshTextController {
             HttpServletRequest request
     ) throws IOException {
         ZoneId sourceZone = parseZone(zone);
+        ParsedBatch batch = parseBatch(request, line -> SshTextParser.parse(line, year, sourceZone));
+        var result = service.importEvents(sourceKey, batch.events());
+        return new TextImportResult(batch.total(), result.accepted(), batch.errors().size(),
+                result.alertsUpdated(), batch.errors());
+    }
+
+    @PostMapping(path = "/{sourceKey}/nginx-text", consumes = MediaType.TEXT_PLAIN_VALUE)
+    NginxImportResult importNginx(
+            @PathVariable @Pattern(regexp = "[a-z0-9][a-z0-9_-]{0,79}") String sourceKey,
+            HttpServletRequest request
+    ) throws IOException {
+        ParsedBatch batch = parseBatch(request, NginxCombinedParser::parse);
+        var result = service.importEvents(sourceKey, batch.events());
+        var preview = batch.events().stream().limit(10)
+                .map(event -> new HttpPreview(event.eventTime(), event.sourceIp(), event.http()))
+                .toList();
+        return new NginxImportResult(batch.total(), result.accepted(), batch.errors().size(), result.duplicate(),
+                result.alertsUpdated(), batch.errors(), preview);
+    }
+
+    private static ParsedBatch parseBatch(HttpServletRequest request, Function<String, SecurityEvent> parser)
+            throws IOException {
         var lines = readText(request).lines().limit(MAX_LINES + 1L).toList();
         if (lines.size() > MAX_LINES) {
             throw new ResponseStatusException(HttpStatus.CONTENT_TOO_LARGE, "最多导入 100 行");
         }
 
-        var valid = new ArrayList<SshEvent>();
+        var valid = new ArrayList<SecurityEvent>();
         var errors = new ArrayList<LineError>();
         int total = 0;
         for (int index = 0; index < lines.size(); index++) {
@@ -62,17 +87,15 @@ class SshTextController {
             }
             total++;
             try {
-                valid.add(SshTextParser.parse(line, year, sourceZone));
+                valid.add(parser.apply(line));
             } catch (IllegalArgumentException exception) {
                 errors.add(new LineError(index + 1, exception.getMessage()));
             }
         }
         if (total == 0) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "请输入 SSH 认证日志");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "请输入日志文本");
         }
-
-        var result = service.importEvents(sourceKey, valid);
-        return new TextImportResult(total, result.accepted(), errors.size(), result.alertsUpdated(), errors);
+        return new ParsedBatch(total, valid, errors);
     }
 
     private static ZoneId parseZone(String zone) {
@@ -95,6 +118,10 @@ class SshTextController {
         }
     }
 
+    private record ParsedBatch(int total, List<SecurityEvent> events, List<LineError> errors) { }
+    record HttpPreview(OffsetDateTime eventTime, String sourceIp, SecurityEvent.HttpRequest http) { }
+    record NginxImportResult(int total, int accepted, int rejected, int duplicate, int alertsUpdated,
+                             List<LineError> errors, List<HttpPreview> preview) { }
     record LineError(int line, String reason) { }
     record TextImportResult(int total, int accepted, int rejected, int alertsUpdated, List<LineError> errors) { }
 }

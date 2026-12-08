@@ -4,7 +4,7 @@
 
 ## 当前交付
 
-开发按个人项目节奏推进。已跑通本机合成 SSH JSON 导入、阈值告警和证据查询，并提供单页前端。已增加 SSH 认证文本导入。已增加日志列表、筛选与详情。已交付本地基础认证。后续按独立切片推进其他日志格式和知识库，环境继续限于本机合成数据。
+开发按个人项目节奏推进。已跑通本机合成 SSH JSON 导入、阈值告警和证据查询，并提供单页前端。已增加 SSH 认证文本导入。已增加日志列表、筛选与详情并交付本地基础认证。LOG-002 新增 Nginx Combined 导入和三条规则检测。环境继续限于本机合成数据。
 
 | ID | 任务 | 状态 | 依据 / 下一步 |
 |---|---|---|---|
@@ -111,8 +111,18 @@ IDEA 直接启动时若未注入 `DATABASE_USERNAME`，后端现在默认使用 
 - Chrome 通过 Vite 构建预览验证 390 px 宽度下的路由保护、密码错误、登录后导入、刷新保持登录、退出和账号禁用后的重定向。V004 在隔离库应用，实际开发库将在下次启动新版后端时迁移。
 - FR-AUTH-01 的本地登录闭环已验证，FR-AUTH-02 的基础 RBAC 与账号禁用已验证。完整用户管理和授权变更 API、机器凭据（FR-AUTH-03）、持久化审计（FR-AUTH-04）、登录限流与 HTTPS 部署验收后续交付，AT-01 仍为部分覆盖。[学习笔记](learning/spring-security.md)
 
+## LOG-002 Nginx 日志解析与多规则检测 · DONE
+
+2026-12-08 在 `dev` 交付。新增 Combined 解析器、统一 `SecurityEvent` 模型、V005、三条内置规则及证据分页。保留 JdbcClient 与独立 SQL、来源行锁、批次事务、事件去重、告警幂等和 REPEATABLE_READ。旧迁移及 6–36 字节管理员初始化密码约束保持原样。
+
+- 工作台支持 Nginx 样本、入库统计、拒绝原因和脱敏预览，并显示规则名称、严重度、命中数和分页证据。Log Explorer 增加 HTTP 方法、状态码、脱敏路径的展示和组合筛选。
+- Java 21 Maven Wrapper `package` 的 4 项 SQL 资源测试及 `bun run build` 通过。Vite 仍提示主 JS 包体积。打包 JAR 在独立库通过 `check-nginx.py`、`check-demo.py`、`check-ssh-text.py`、`check-log-explorer.py` 和 `check-auth.py`。覆盖阈值前后、窗口边界、跨批次、来源和 IP、并发、显式 ID 去重、非法输入、HTTP 证据分页与脱敏。
+- 含已有管理员、SSH 日志和告警的独立 V004 库升级至 V005 后，原账号和证据均可访问。Chrome 在 390 px 构建预览通过 Nginx 导入、错误及解析预览、规则严重度、120 条证据翻页、HTTP 筛选与详情。
+- 对 60,000 条合成 HTTP 记录运行 `EXPLAIN (ANALYZE, BUFFERS)`。频率计数、4xx 证据和 HTTP 查询首页继续使用既有索引，V005 未增加索引。[执行计划](DATABASE.md#http-事件与规则查询)
+- 追踪 FR-LOG-02～06、FR-DET-02～04 和 FR-ALT-01 的本地交付范围。内置规则仅覆盖 FR-DET-01 的固定定义，规则配置与版本仍待做。Combined 文本无事件 ID，重放重新计数。迟到截止线、正式告警调查和完整 AT-02/03 验收仍待后续切片。[Nginx 学习笔记](learning/nginx-log-ingestion.md) · [检测学习笔记](learning/detection-engine.md)
+
 ## 后续切片
 
-1. 单独推进 Nginx 日志解析及其合成数据回归。
+1. 可先补标准 JSON 事件契约或推进 Markdown/TXT 检索切片。
 2. 在确定性流程稳定后，接 Markdown/TXT 检索、Mock 分析和 Markdown 报告。
 3. 有实际需要时再增加异步检测、数据清理与容器部署。真实云端接入按 [ADR-001](adr/ADR-001-AI-Provider-Selection.md) 单独确认。

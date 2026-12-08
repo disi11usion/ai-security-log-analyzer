@@ -34,7 +34,10 @@ class LogController {
     LogPage list(
             @RequestParam(required = false) @Pattern(regexp = "[a-z0-9][a-z0-9_-]{0,79}") String sourceKey,
             @RequestParam(required = false) String sourceIp,
-            @RequestParam(required = false) @Pattern(regexp = "AUTH_FAILURE|AUTH_SUCCESS") String eventType,
+            @RequestParam(required = false) @Pattern(regexp = "AUTH_FAILURE|AUTH_SUCCESS|HTTP_REQUEST") String eventType,
+            @RequestParam(required = false) @Pattern(regexp = "[A-Z][A-Z0-9_-]{0,31}") String httpMethod,
+            @RequestParam(required = false) @Min(100) @Max(599) Integer httpStatus,
+            @RequestParam(required = false) @Pattern(regexp = "[/A-Za-z0-9:._*-]{1,256}") String requestPath,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) OffsetDateTime from,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) OffsetDateTime to,
             @RequestParam(defaultValue = "0") @Min(0) int page,
@@ -49,7 +52,7 @@ class LogController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "from must be before to");
         }
 
-        var filter = new LogFilter(sourceKey, sourceIp, eventType, from, to);
+        var filter = new LogFilter(sourceKey, sourceIp, eventType, httpMethod, httpStatus, requestPath, from, to);
         var rows = logs.list(filter, size + 1, (long) page * size);
         boolean hasNext = rows.size() > size;
         return new LogPage(hasNext ? rows.subList(0, size) : rows, page, size, hasNext);

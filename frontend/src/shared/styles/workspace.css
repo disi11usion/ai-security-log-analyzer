@@ -113,3 +113,7 @@ code, time { font-variant-numeric: tabular-nums; }
   .log-pager { padding-inline: .75rem; }
   .log-table time { font-size: .78rem; }
 }
+
+.rule-severity { font-weight: 650; white-space: nowrap; }
+.rule-severity.high { color: #a52a20; }
+.rule-severity.medium { color: #7d530b; }

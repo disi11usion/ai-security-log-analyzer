@@ -5,23 +5,23 @@
 | 层 | 要看什么 |
 |---|---|
 | Controller | JSON 与文本请求分别完成输入校验，然后交给同一个导入用例 |
-| Service | 决定事务边界、5 分钟窗口、失败事件筛选和告警阈值 |
+| Service / DetectionRule | 管理事务边界，由内置规则定义窗口、事件条件和告警阈值 |
 | Repository | 使用 JdbcClient 绑定参数、执行 SQL、将结果映射为 Java 记录 |
 | SQL 文件 | 定义 PostgreSQL 如何加锁、去重、按时间窗统计和查询证据 |
 
-先读 [SshDemoService](../../backend/src/main/java/com/aisecurityloganalyzer/demo/application/SshDemoService.java)，再顺着调用打开 [LogSourceRepository](../../backend/src/main/java/com/aisecurityloganalyzer/demo/repository/LogSourceRepository.java)、[SshEventRepository](../../backend/src/main/java/com/aisecurityloganalyzer/demo/repository/SshEventRepository.java) 和 [SshAlertRepository](../../backend/src/main/java/com/aisecurityloganalyzer/demo/repository/SshAlertRepository.java)。每个 Repository 的构造器列出了它用到的 SQL 资源。
+先读 [DemoIngestionService](../../backend/src/main/java/com/aisecurityloganalyzer/demo/application/DemoIngestionService.java)，再顺着调用打开 [LogSourceRepository](../../backend/src/main/java/com/aisecurityloganalyzer/demo/repository/LogSourceRepository.java)、[SecurityEventRepository](../../backend/src/main/java/com/aisecurityloganalyzer/log/repository/SecurityEventRepository.java) 和 [DetectionRepository](../../backend/src/main/java/com/aisecurityloganalyzer/detection/repository/DetectionRepository.java)。每个 Repository 的构造器列出了它用到的 SQL 资源。
 
 ## 1. 为什么 SQL 离开 Java 后仍需要绑定参数
 
 SQL 写在文件中只改变文件组织。把日志中的 IP 或来源直接拼进 SQL，仍会混淆数据和语句。现在每个文件保留 `:sourceId`、`:sourceIp` 等占位符，Repository 通过 JdbcClient 的 `.param(...)` 提交值。JdbcClient 底层使用 JDBC 预编译语句处理参数。表名、操作和排序规则由受版本控制的 SQL 文件写明。[JdbcClient API](https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/jdbc/core/simple/JdbcClient.html)
 
-例如 [事件入库 SQL](../../backend/src/main/resources/sql/event/insert-returning-window.sql) 使用 `ON CONFLICT DO NOTHING`。有外部事件 ID 的记录发生冲突时，`RETURNING` 不返回行，服务将它计入重复数。成功写入时，`RETURNING` 给出 PostgreSQL 归一化后的源 IP 和窗口起点。成功登录也会保存，服务只为失败事件收集需要重算的窗口。
+例如 [事件入库 SQL](../../backend/src/main/resources/sql/event/insert-event.sql) 使用 `ON CONFLICT DO NOTHING`。有外部事件 ID 的记录发生冲突时，`RETURNING` 不返回行，服务将它计入重复数。成功写入时，`RETURNING` 给出 PostgreSQL 归一化后的源 IP 和存储时的事件时间。规则据此计算窗口。成功登录仍会保存，但不匹配 SSH 失败规则。
 
 ## 2. 为什么事务留在 Service
 
 - 写入先登记来源，再用 [FOR UPDATE](../../backend/src/main/resources/sql/source/lock-by-key.sql) 锁定该来源行。事件写入和告警更新处于同一事务，锁一直持有到事务结束。同一来源的并发批次因此按序完成。一个批次中途出错时，已写的事件也随事务回滚。
 - 告警详情先读取告警，再查询其证据。这两次读取共享 `REPEATABLE_READ` 快照。即使另一事务在两次查询之间追加了证据，当前请求仍会看到同一版本的告警计数和证据。实测中并发提交将 5 条变为 6 条，进行中的请求看到 5/5，下一次请求看到 6/6。
-- 固定窗口仍按 `[窗口起点, 窗口终点)` 筛选。同一来源、IP、规则和窗口由 [告警写入 SQL](../../backend/src/main/resources/sql/alert/upsert-window-alert.sql) 去重并更新计数。
+- 固定窗口仍按 `[窗口起点, 窗口终点)` 筛选。同一来源、IP、规则和窗口由 [告警冲突更新 SQL](../../backend/src/main/resources/sql/alert/threshold-and-conflict.sql) 去重并更新计数。
 
 ## 3. 为什么打包后使用 classpath 流
 

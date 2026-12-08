@@ -10,24 +10,24 @@
 
 ## 当前本地版本
 
-当前交付合成 JSON 与 SSH 认证文本导入、单条 SSH 固定窗口规则、证据查询、日志探索和基础用户认证。后端仅监听本机，接收和检测在一个事务内处理小批量输入。当前迁移、接口限制和运行方式见 [数据库设计](DATABASE.md) 与 [README](../README.md)。
+当前交付合成 SSH JSON、SSH 认证文本和 Nginx Combined 导入，三条内置固定窗口规则，告警证据分页、日志探索和基础用户认证。后端仅监听本机，接收和检测在一个事务内处理小批量输入。当前迁移、接口限制和运行方式见 [数据库设计](DATABASE.md) 与 [README](../README.md)。
 
 ### 源码目录
 
-- 后端 Java 源码以 `auth`、`demo` 和 `log` 为功能边界，各功能按需使用 `api`、`application`、`ingestion`、`model` 和 `repository`。SQL 与 Flyway 分别位于 `resources/sql/` 和 `resources/db/migration/`。
+- 后端 Java 源码以 `auth`、`demo`、`log` 和 `detection` 为功能边界，各功能按需使用 `api`、`application`、`ingestion`、`model` 和 `repository`。SQL 与 Flyway 分别位于 `resources/sql/` 和 `resources/db/migration/`。
 - 前端 `src/app/` 放入口和路由，`src/features/{alerts,ingestion,logs}/` 放功能组件与各自 API，`src/shared/` 放通用请求逻辑、样式和时间工具。[源码目录学习笔记](learning/source-layout.md)
 
-### SSH Demo 数据访问
+### 导入、检测与证据
 
-`SshDemoService` 保留规则参数、批次编排和事务边界。按 feature 分包的 `LogSourceRepository`、`SshEventRepository`、`SshAlertRepository` 分别负责来源注册和加锁、事件写入和证据查询、告警写入及读取。Repository 都使用 Spring JdbcClient 的命名参数和手动行映射。独立 SQL 文件集中在 `backend/src/main/resources/sql/{source,event,alert}/`，方便审查 PostgreSQL 查询及索引使用。
+`DemoIngestionService` 编排批次和写事务。`LogSourceRepository` 注册来源并取得 `FOR UPDATE` 行锁，`SecurityEventRepository` 只写一次统一事件，返回数据库规范化 IP 和事件时间。仅成功入库的事件参与规则匹配，`DetectionRule` 的内置定义决定类型、状态码范围、窗口和阈值。一次批次按规则、IP 和窗口聚合触及的分组，再通过 `DetectionRepository` 重算计数并原子更新告警。原有 SSH 外部 ID、来源锁和告警唯一键继续有效。
 
-Repository 构造时通过 `SqlLoader` 从 classpath 读取并缓存 UTF-8 SQL，启动阶段即可发现缺失资源。写事务覆盖来源 `FOR UPDATE`、事件去重入库和告警更新。详情查询的 `REPEATABLE_READ` 事务覆盖告警及其证据，两次读取共享快照。[SSH Demo 数据访问学习笔记](learning/ssh-jdbc-repositories.md)
+Repository 通过 `SqlLoader` 从 classpath 加载并缓存 SQL。告警计数和证据分页共用 `event/in-rule-window.sql`，4xx 规则追加固定状态范围片段。详情使用 `REPEATABLE_READ` 读取告警计数及本页证据，并按事件时间、ID 排序。每次请求内部使用同一快照，跨页请求间的新导入可能移动页边界。规则名称和严重度由只读规则端点提供，现有告警对象的字段保持兼容。[检测模块学习笔记](learning/detection-engine.md)
 
-### LOG-001 日志查询读路径
-
-当前演示的 `/api/v1/demo/logs`、`/api/v1/demo/logs/{id}` 和 `/api/v1/demo/log-sources` 由 `log` 包提供。控制器校验查询和分页，Repository 使用 JdbcClient 读取对应投影，通过 SqlLoader 选择固定的 WHERE 条件片段，并绑定来源键、IP、事件类型及时间参数。时间为 `[from, to)`，排序固定为 `event_time DESC, id DESC`。通过 OFFSET 和 `size + 1` 查询实现零起始分页及 `hasNext`，每页默认 50 条、最多 200 条。
+当前演示的 `/api/v1/demo/logs`、`/api/v1/demo/logs/{id}` 和 `/api/v1/demo/log-sources` 由 `log` 包提供。控制器校验查询和分页，Repository 使用 JdbcClient 读取对应投影，通过 SqlLoader 选择固定的 WHERE 条件片段，并绑定来源键、IP、事件类型、时间及 HTTP 方法、状态码和脱敏路径。时间为 `[from, to)`，排序固定为 `event_time DESC, id DESC`。通过 OFFSET 和 `size + 1` 查询实现零起始分页及 `hasNext`，每页默认 50 条、最多 200 条。
 
 前端 `/logs` 由 TanStack Router 导航，TanStack Query 按已应用筛选与页大小和页码缓存，TanStack Table 与 HeroUI 呈现服务器返回的单页。接口只暴露当前事件表的标准化字段。[LOG-001 学习笔记](learning/log-explorer.md) · [索引验收](DATABASE.md#日志查询索引)
+
+Nginx Combined 与 SSH 文本共享请求体限制及逐行报错。解析器将输入映射到 `SecurityEvent`，Nginx 在创建 HTTP 字段前移除查询及片段，并以受控路由前缀替换动态路径。API 只回显脱敏预览。三条规则属于本地内置配置，规则版本管理与迟到上限仍为后续范围。[Nginx 日志导入学习笔记](learning/nginx-log-ingestion.md)
 
 下文保留阶段性演进设计。任务租约、历史留存、机器采集身份和 AI 账本在相关功能实现时再选用需要的部分。
 

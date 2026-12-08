@@ -1,7 +1,7 @@
 package com.aisecurityloganalyzer.demo.ingestion;
 
 import com.aisecurityloganalyzer.common.IpLiteral;
-import com.aisecurityloganalyzer.demo.model.SshEvent;
+import com.aisecurityloganalyzer.log.model.SecurityEvent;
 import java.time.DateTimeException;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
@@ -26,7 +26,7 @@ public final class SshTextParser {
     private SshTextParser() {
     }
 
-    public static SshEvent parse(String line, Integer year, ZoneId zone) {
+    public static SecurityEvent parse(String line, Integer year, ZoneId zone) {
         if (line.length() > 1024) {
             throw new IllegalArgumentException("日志行超过 1024 个字符");
         }
@@ -50,8 +50,8 @@ public final class SshTextParser {
         }
 
         OffsetDateTime eventTime = parseTime(fields, year, zone);
-        return new SshEvent(null, eventTime.withOffsetSameInstant(ZoneOffset.UTC), sourceIp,
-                failed ? SshEvent.Type.AUTH_FAILURE : SshEvent.Type.AUTH_SUCCESS);
+        return new SecurityEvent(null, eventTime.withOffsetSameInstant(ZoneOffset.UTC), sourceIp,
+                failed ? SecurityEvent.Type.AUTH_FAILURE : SecurityEvent.Type.AUTH_SUCCESS);
     }
 
     private static OffsetDateTime parseTime(Matcher fields, Integer year, ZoneId zone) {

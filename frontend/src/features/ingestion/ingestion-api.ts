@@ -46,3 +46,19 @@ export function importSshText(input: SshTextInput) {
     { method: 'POST', headers: { 'Content-Type': 'text/plain; charset=UTF-8' }, body: input.text },
   )
 }
+
+export interface NginxImportResult extends TextImportResult {
+  duplicate: number
+  preview: {
+    eventTime: string
+    sourceIp: string
+    http: { method: string; path: string; status: number }
+  }[]
+}
+
+export function importNginxText({ sourceKey, text }: { sourceKey: string; text: string }) {
+  return request<NginxImportResult>(
+    `/sources/${encodeURIComponent(sourceKey)}/nginx-text`,
+    { method: 'POST', headers: { 'Content-Type': 'text/plain; charset=UTF-8' }, body: text },
+  )
+}

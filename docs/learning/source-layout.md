@@ -8,7 +8,7 @@
 
 ## 两条阅读路线
 
-1. SSH 导入从 [SshTextController](../../backend/src/main/java/com/aisecurityloganalyzer/demo/api/SshTextController.java) 进入，读取 [SshTextParser](../../backend/src/main/java/com/aisecurityloganalyzer/demo/ingestion/SshTextParser.java) 如何解析一行，再看 [SshDemoService](../../backend/src/main/java/com/aisecurityloganalyzer/demo/application/SshDemoService.java) 如何协调 Repository 和事务。
+1. SSH 导入从 [TextImportController](../../backend/src/main/java/com/aisecurityloganalyzer/demo/api/TextImportController.java) 进入，读取 [SshTextParser](../../backend/src/main/java/com/aisecurityloganalyzer/demo/ingestion/SshTextParser.java) 如何解析一行，再看 [DemoIngestionService](../../backend/src/main/java/com/aisecurityloganalyzer/demo/application/DemoIngestionService.java) 如何协调 Repository 和事务。
 2. 日志查询从 [LogExplorer](../../frontend/src/features/logs/LogExplorer.tsx) 的筛选表单开始，跟随 [log-api](../../frontend/src/features/logs/log-api.ts) 到 [LogController](../../backend/src/main/java/com/aisecurityloganalyzer/log/api/LogController.java)，最后用 [LogRepository](../../backend/src/main/java/com/aisecurityloganalyzer/log/repository/LogRepository.java) 找到实际 SQL。
 
 ## 为什么没有把所有文件放进同一个 Repository 或组件目录

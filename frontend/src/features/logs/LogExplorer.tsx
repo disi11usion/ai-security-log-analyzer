@@ -6,9 +6,9 @@ import { type FormEvent, useState } from 'react'
 import { formatTime } from '../../shared/time/format-time'
 import { eventTypes, getLog, listLogs, listLogSources, logExplorerKey, type LogEntry, type LogFilters } from './log-api'
 
-const noFilters: LogFilters = { sourceKey: '', sourceIp: '', eventType: '', from: '', to: '' }
+const noFilters: LogFilters = { sourceKey: '', sourceIp: '', eventType: '', httpMethod: '', httpStatus: '', requestPath: '', from: '', to: '' }
 const noEntries: LogEntry[] = []
-const compactColumns = new Set(['sourceKey', 'sourceIp'])
+const compactColumns = new Set(['sourceKey', 'sourceIp', 'http'])
 
 const columns: ColumnDef<LogEntry>[] = [
   { accessorKey: 'eventTime', header: '事件时间（UTC）',
@@ -17,6 +17,9 @@ const columns: ColumnDef<LogEntry>[] = [
     cell: ({ row }) => <span className="rule-code">{eventTypes[row.original.eventType]}</span> },
   { accessorKey: 'sourceKey', header: '来源', cell: ({ row }) => <code>{row.original.sourceKey}</code> },
   { accessorKey: 'sourceIp', header: '源 IP', cell: ({ row }) => <code>{row.original.sourceIp}</code> },
+  { id: 'http', header: 'HTTP 请求',
+    cell: ({ row: { original: log } }) => log.httpMethod
+      ? <code>{log.httpMethod} {log.requestPath} · {log.httpStatus}</code> : '—' },
   { id: 'details', header: '操作' },
 ]
 
@@ -50,7 +53,7 @@ export function LogExplorer() {
       return
     }
     setValidationError('')
-    setFilters({ ...draft, sourceIp: draft.sourceIp.trim() })
+    setFilters({ ...draft, sourceIp: draft.sourceIp.trim(), requestPath: draft.requestPath.trim() })
     setPage(0)
   }
 
@@ -66,7 +69,7 @@ export function LogExplorer() {
       <main className="shell workspace">
         <section className="intro">
           <h1>日志查询</h1>
-          <p>按来源、IP、认证结果和时间范围查询本地合成事件。</p>
+          <p>按来源、IP、事件类型、HTTP 字段和时间范围查询本地合成事件。</p>
         </section>
 
         <form className="log-filters" onSubmit={applyFilters}>
@@ -87,6 +90,18 @@ export function LogExplorer() {
                 <option value="">全部事件</option>
                 {Object.entries(eventTypes).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
               </select>
+            </label>
+            <label>HTTP 方法
+              <input value={draft.httpMethod} maxLength={32} pattern="[A-Z][A-Z0-9_\-]{0,31}" placeholder="例如 GET"
+                onChange={event => setDraft({ ...draft, httpMethod: event.target.value.toUpperCase() })} />
+            </label>
+            <label>HTTP 状态码
+              <input value={draft.httpStatus} type="number" min={100} max={599} placeholder="例如 404"
+                onChange={event => setDraft({ ...draft, httpStatus: event.target.value })} />
+            </label>
+            <label>脱敏路径
+              <input value={draft.requestPath} maxLength={256} placeholder="例如 /api/v1/users/:redacted"
+                onChange={event => setDraft({ ...draft, requestPath: event.target.value })} />
             </label>
             <label>开始时间（UTC）
               <input type="datetime-local" value={draft.from} onChange={(event) => setDraft({ ...draft, from: event.target.value })} />
@@ -197,6 +212,13 @@ function LogDetails({ id }: { id: string }) {
       <div><dt>事件类型</dt><dd>{eventTypes[log.eventType]}</dd></div>
       <div><dt>来源</dt><dd>{log.sourceKey}</dd></div>
       <div><dt>源 IP</dt><dd>{log.sourceIp}</dd></div>
+      {log.httpMethod && (
+        <>
+          <div><dt>HTTP 方法</dt><dd>{log.httpMethod}</dd></div>
+          <div><dt>HTTP 状态码</dt><dd>{log.httpStatus}</dd></div>
+          <div className="col-span-2"><dt>脱敏路径</dt><dd>{log.requestPath}</dd></div>
+        </>
+      )}
       <div><dt>外部事件 ID</dt><dd>{log.externalEventId ?? '无'}</dd></div>
       <div><dt>事件时间（UTC）</dt><dd>{formatTime(log.eventTime)}</dd></div>
       <div><dt>接收时间（UTC）</dt><dd>{formatTime(log.ingestedAt)}</dd></div>

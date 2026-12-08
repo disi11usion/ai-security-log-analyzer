@@ -2,6 +2,7 @@ package com.aisecurityloganalyzer.log.repository;
 
 import com.aisecurityloganalyzer.common.SqlLoader;
 import com.aisecurityloganalyzer.log.model.LogFilter;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -23,7 +24,8 @@ public class LogRepository {
             row.getString("source_ip"), row.getString("event_type"),
             row.getObject("event_time", OffsetDateTime.class).withOffsetSameInstant(ZoneOffset.UTC),
             row.getObject("ingested_at", OffsetDateTime.class).withOffsetSameInstant(ZoneOffset.UTC),
-            row.getString("external_event_id"));
+            row.getString("external_event_id"), row.getString("http_method"), row.getString("request_path"),
+            row.getObject("http_status", Integer.class));
 
     private final JdbcClient jdbc;
     private final String selectEvents;
@@ -33,6 +35,9 @@ public class LogRepository {
     private final String bySource;
     private final String byIp;
     private final String byType;
+    private final String byHttpMethod;
+    private final String byHttpStatus;
+    private final String byRequestPath;
     private final String fromTime;
     private final String beforeTime;
 
@@ -45,6 +50,9 @@ public class LogRepository {
         bySource = sql.load("log/by-source.sql");
         byIp = sql.load("log/by-ip.sql");
         byType = sql.load("log/by-type.sql");
+        byHttpMethod = sql.load("log/by-http-method.sql");
+        byHttpStatus = sql.load("log/by-http-status.sql");
+        byRequestPath = sql.load("log/by-request-path.sql");
         fromTime = sql.load("log/from-time.sql");
         beforeTime = sql.load("log/before-time.sql");
     }
@@ -55,6 +63,9 @@ public class LogRepository {
         addFilter(query, values, bySource, "sourceKey", filter.sourceKey());
         addFilter(query, values, byIp, "sourceIp", filter.sourceIp());
         addFilter(query, values, byType, "eventType", filter.eventType());
+        addFilter(query, values, byHttpMethod, "httpMethod", filter.httpMethod());
+        addFilter(query, values, byHttpStatus, "httpStatus", filter.httpStatus());
+        addFilter(query, values, byRequestPath, "requestPath", filter.requestPath());
         addFilter(query, values, fromTime, "fromTime", filter.from());
         addFilter(query, values, beforeTime, "toTime", filter.to());
 
@@ -85,6 +96,9 @@ public class LogRepository {
     }
 
     public record LogEntry(UUID id, String sourceKey, String sourceIp, String eventType, OffsetDateTime eventTime,
-                    OffsetDateTime ingestedAt, String externalEventId) { }
+                    OffsetDateTime ingestedAt, String externalEventId,
+                           @JsonInclude(JsonInclude.Include.NON_NULL) String httpMethod,
+                           @JsonInclude(JsonInclude.Include.NON_NULL) String requestPath,
+                           @JsonInclude(JsonInclude.Include.NON_NULL) Integer httpStatus) { }
     public record LogSource(UUID id, String sourceKey) { }
 }

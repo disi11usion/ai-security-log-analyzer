@@ -4,19 +4,24 @@ import {
   type ColumnDef, type SortingState, flexRender, getCoreRowModel, getSortedRowModel, useReactTable,
 } from '@tanstack/react-table'
 import { Activity, ArrowDownToLine, ArrowUpRight, CircleAlert, FileSearch, RefreshCw } from 'lucide-react'
-import { useState } from 'react'
-import { getAlert, listAlerts, type SecurityAlert } from './alert-api'
+import { useMemo, useState } from 'react'
+import { getAlert, listAlerts, listDetectionRules, type DetectionRule, type SecurityAlert } from './alert-api'
 import { importSample } from '../ingestion/ingestion-api'
+import { NginxTextImport } from '../ingestion/NginxTextImport'
 import { SshTextImport } from '../ingestion/SshTextImport'
 import { formatTime } from '../../shared/time/format-time'
 import { logExplorerKey } from '../logs/log-api'
 
 const alertsKey = ['alerts']
-const emptyAlerts: SecurityAlert[] = []
-const compactHiddenColumns = new Set(['sourceKey', 'windowStart', 'hitCount'])
+type AlertRow = SecurityAlert & { rule?: DetectionRule }
+const compactHiddenColumns = new Set(['sourceKey', 'windowStart', 'sourceIp'])
 
-const columns: ColumnDef<SecurityAlert>[] = [
-  { accessorKey: 'ruleCode', header: '规则', cell: ({ row }) => <span className="rule-code">{row.original.ruleCode}</span> },
+const columns: ColumnDef<AlertRow>[] = [
+  { accessorKey: 'ruleCode', header: '规则', cell: ({ row }) => (
+    <div><strong className="block">{row.original.rule?.name}</strong><span className="rule-code">{row.original.ruleCode}</span></div>
+  ) },
+  { id: 'severity', header: '严重度', accessorFn: row => row.rule?.severity,
+    cell: ({ row }) => <span className={`rule-severity ${row.original.rule?.severity.toLowerCase() ?? ''}`}>{row.original.rule?.severity ?? '—'}</span> },
   { accessorKey: 'sourceKey', header: '来源', cell: ({ row }) => <code>{row.original.sourceKey}</code> },
   { accessorKey: 'sourceIp', header: '源 IP', cell: ({ row }) => <code>{row.original.sourceIp}</code> },
   { id: 'windowStart', header: '检测窗口起点（UTC）',
@@ -27,7 +32,7 @@ const columns: ColumnDef<SecurityAlert>[] = [
 ]
 
 export function AlertWorkspace() {
-  const [selected, setSelected] = useState<SecurityAlert | null>(null)
+  const [selected, setSelected] = useState<string | null>(null)
   const [sorting, setSorting] = useState<SortingState>([{ id: 'windowStart', desc: true }])
   const queryClient = useQueryClient()
   const alerts = useQuery({ queryKey: alertsKey, queryFn: ({ signal }) => listAlerts(signal) })
@@ -39,7 +44,16 @@ export function AlertWorkspace() {
     mutationFn: importSample,
     onSuccess: refreshImportedData,
   })
-  const data = alerts.data ?? emptyAlerts
+  const rules = useQuery({
+    queryKey: ['detection-rules'],
+    queryFn: ({ signal }) => listDetectionRules(signal),
+    staleTime: Infinity,
+  })
+  const data = useMemo(() => {
+    const byCode = new Map(rules.data?.map(rule => [rule.code, rule]))
+    return alerts.data?.map(alert => ({ ...alert, rule: byCode.get(alert.ruleCode) })) ?? []
+  }, [alerts.data, rules.data])
+  const selectedAlert = data.find(alert => alert.id === selected)
   const sort = sorting[0]
   const table = useReactTable({
     data, columns, getRowId: (row) => row.id, state: { sorting },
@@ -51,7 +65,7 @@ export function AlertWorkspace() {
       <main className="shell workspace">
         <section className="intro">
           <h1>告警工作台</h1>
-          <p>调查 SSH 认证失败告警，并追溯触发规则的日志证据。</p>
+          <p>查看 SSH 与 HTTP 告警，并追溯触发规则的日志证据。</p>
         </section>
         <section className="sample-panel" aria-label="合成样本">
           <span className="sample-icon"><Activity size={23} aria-hidden /></span>
@@ -67,13 +81,15 @@ export function AlertWorkspace() {
         {sample.isSuccess && <p className="notice success" role="status">导入完成，新增 {sample.data.accepted} 条，重复 {sample.data.duplicate} 条。</p>}
         {sample.isError && <p className="notice error" role="alert">{sample.error.message}</p>}
         <SshTextImport onImported={refreshImportedData} />
+        <NginxTextImport onImported={refreshImportedData} />
         <section className="alerts-panel" aria-labelledby="alerts-title">
           <div className="panel-heading">
             <div><h2 id="alerts-title">告警列表</h2><p>{alerts.data ? `当前显示 ${data.length} 条告警` : '按规则、来源和检测窗口查看告警'}</p></div>
-            <Button variant="outline" onPress={() => void alerts.refetch()} isDisabled={alerts.isFetching}>
+            <Button variant="outline" onPress={() => { void alerts.refetch(); if (rules.isError) void rules.refetch() }} isDisabled={alerts.isFetching}>
               <RefreshCw size={16} aria-hidden />刷新
             </Button>
           </div>
+          {rules.isError && <p className="notice error" role="alert">规则名称和严重度加载失败。请刷新后重试。</p>}
           {alerts.isPending && <p className="table-state" role="status"><Spinner size="sm" />正在加载告警</p>}
           {alerts.isError && <p className="table-state error" role="alert"><CircleAlert size={18} aria-hidden />{alerts.error.message}</p>}
           {alerts.isSuccess && (
@@ -100,7 +116,7 @@ export function AlertWorkspace() {
                         {row.getVisibleCells().map((cell) => (
                           <Table.Cell key={cell.id} className={compactHiddenColumns.has(cell.column.id) ? 'compact-hidden' : undefined}>
                             {cell.column.id === 'details'
-                              ? <Button variant="ghost" size="sm" onPress={() => setSelected(row.original)}>查看证据<ArrowUpRight size={15} aria-hidden /></Button>
+                              ? <Button variant="ghost" size="sm" onPress={() => setSelected(row.original.id)}>查看证据<ArrowUpRight size={15} aria-hidden /></Button>
                               : flexRender(cell.column.columnDef.cell, cell.getContext())}
                           </Table.Cell>
                         ))}
@@ -119,7 +135,7 @@ export function AlertWorkspace() {
             <Drawer.Dialog className="evidence-dialog">
               <Drawer.CloseTrigger aria-label="关闭证据详情" />
               <Drawer.Header><Drawer.Heading>告警证据</Drawer.Heading></Drawer.Header>
-              <Drawer.Body>{selected && <Evidence alert={selected} />}</Drawer.Body>
+              <Drawer.Body>{selectedAlert && <Evidence key={selectedAlert.id} alert={selectedAlert} />}</Drawer.Body>
             </Drawer.Dialog>
           </Drawer.Content>
         </Drawer.Backdrop>
@@ -128,14 +144,16 @@ export function AlertWorkspace() {
   )
 }
 
-function Evidence({ alert }: { alert: SecurityAlert }) {
-  const detail = useQuery({ queryKey: [...alertsKey, alert.id], queryFn: ({ signal }) => getAlert(alert.id, signal) })
+function Evidence({ alert }: { alert: AlertRow }) {
+  const [page, setPage] = useState(0)
+  const detail = useQuery({ queryKey: [...alertsKey, alert.id, page], queryFn: ({ signal }) => getAlert(alert.id, page, signal) })
   const current = detail.data?.alert ?? alert
 
   return (
     <>
       <dl className="evidence-summary">
-        <div><dt>规则</dt><dd>{current.ruleCode}</dd></div>
+        <div><dt>规则</dt><dd>{alert.rule?.name} · {current.ruleCode}</dd></div>
+        <div><dt>严重度</dt><dd>{alert.rule?.severity ?? '—'}</dd></div>
         <div><dt>来源</dt><dd>{current.sourceKey}</dd></div>
         <div><dt>源 IP</dt><dd>{current.sourceIp}</dd></div>
         <div><dt>命中次数</dt><dd>{current.hitCount}</dd></div>
@@ -147,14 +165,20 @@ function Evidence({ alert }: { alert: SecurityAlert }) {
       )}
       {detail.isSuccess && (
         <>
-          <h3 className="evidence-heading">日志记录（{detail.data.evidence.length} 条）</h3>
-          {detail.data.evidence.length < current.hitCount && <p className="muted">本次返回 {detail.data.evidence.length} 条，共命中 {current.hitCount} 条。</p>}
+          <h3 className="evidence-heading">日志记录</h3>
+          <p className="muted" aria-live="polite">第 {page + 1} 页 · 本页 {detail.data.evidence.length} 条 · 共命中 {current.hitCount} 条</p>
           {detail.data.evidence.length > 0 && (
             <ol className="evidence-list">
               {detail.data.evidence.map((event) => (
-                <li key={event.id}><code>{event.externalEventId ?? event.id}</code><time dateTime={event.eventTime}>{formatTime(event.eventTime)} UTC</time></li>
+                <li key={event.id}><code>{event.httpMethod ? `${event.httpMethod} ${event.requestPath} · ${event.httpStatus}` : event.externalEventId ?? event.id}</code><time dateTime={event.eventTime}>{formatTime(event.eventTime)} UTC</time></li>
               ))}
             </ol>
+          )}
+          {(page > 0 || detail.data.hasNext) && (
+            <div className="log-pager">
+              <Button variant="outline" onPress={() => setPage(page - 1)} isDisabled={page === 0}>上一页证据</Button>
+              <Button variant="outline" onPress={() => setPage(page + 1)} isDisabled={!detail.data.hasNext}>下一页证据</Button>
+            </div>
           )}
         </>
       )}

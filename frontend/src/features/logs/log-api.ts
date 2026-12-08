@@ -1,7 +1,7 @@
 import { request } from '../../shared/api/demo-client'
 
 export const logExplorerKey = ['log-explorer'] as const
-export const eventTypes = { AUTH_FAILURE: '认证失败', AUTH_SUCCESS: '认证成功' } as const
+export const eventTypes = { AUTH_FAILURE: '认证失败', AUTH_SUCCESS: '认证成功', HTTP_REQUEST: 'HTTP 请求' } as const
 
 export interface LogEntry {
   id: string
@@ -11,12 +11,18 @@ export interface LogEntry {
   eventTime: string
   ingestedAt: string
   externalEventId: string | null
+  httpMethod?: string
+  httpStatus?: number
+  requestPath?: string
 }
 
 export interface LogFilters {
   sourceKey: string
   sourceIp: string
   eventType: string
+  httpMethod: string
+  httpStatus: string
+  requestPath: string
   from: string
   to: string
 }

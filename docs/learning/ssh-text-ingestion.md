@@ -33,9 +33,9 @@
 
 ## 读代码的顺序
 
-1. [SshTextController.java](../../backend/src/main/java/com/aisecurityloganalyzer/demo/api/SshTextController.java) 负责读入、限额、逐行处理和反馈。
+1. [TextImportController.java](../../backend/src/main/java/com/aisecurityloganalyzer/demo/api/TextImportController.java) 负责读入、限额、逐行处理和反馈。
 2. [SshTextParser.java](../../backend/src/main/java/com/aisecurityloganalyzer/demo/ingestion/SshTextParser.java) 将一行文本转换成标准化事件，不访问数据库。
-3. [SshDemoService.java](../../backend/src/main/java/com/aisecurityloganalyzer/demo/application/SshDemoService.java) 在一个事务中写入有效事件、计算窗口并更新告警。
+3. [DemoIngestionService.java](../../backend/src/main/java/com/aisecurityloganalyzer/demo/application/DemoIngestionService.java) 在一个事务中写入有效事件、计算窗口并更新告警。
 4. [SshTextImport.tsx](../../frontend/src/features/ingestion/SshTextImport.tsx) 提交文本、展示错误，并在导入成功时刷新告警列表。
 
 对应 SRS 为 FR-LOG-02 的合成文本入口、FR-LOG-03 的 SSH 解析、FR-LOG-04 的时间标准化、FR-LOG-05 的批次反馈，以及 FR-DET-02/03 的窗口和证据。受保护的正式上传、其他日志类型和原文留存仍是后续功能。[需求规格](../REQUIREMENTS.md)
