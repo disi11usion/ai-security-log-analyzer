@@ -36,8 +36,8 @@ class AdminBootstrap implements ApplicationRunner {
             return;
         }
         int passwordBytes = password.getBytes(StandardCharsets.UTF_8).length;
-        if (!USERNAME.matcher(username).matches() || password.isBlank() || passwordBytes < 12 || passwordBytes > 72) {
-            throw new IllegalStateException("Initial admin requires a valid username and a 12–72 byte UTF-8 password");
+        if (!USERNAME.matcher(username).matches() || password.isBlank() || passwordBytes < 6 || passwordBytes > 36) {
+            throw new IllegalStateException("Initial admin requires a valid username and a 6–36 byte UTF-8 password");
         }
 
         if (accounts.createInitialAdmin(username, encoder.encode(password))) {
