@@ -1,0 +1,525 @@
+{
+  "schema_version": 1,
+  "queries": [
+    {
+      "topic": "ssh_authentication",
+      "query": "Several SSH failures precede one success at a shared bastion. What must I correlate before attributing them to one user?",
+      "query_zh": "共享跳板机出现多次 SSH 失败后接着一次成功，归因到同一用户前要关联什么？",
+      "expected_source_ids": [
+        "PLAYBOOK-SSH-002",
+        "STD-OWASP-001"
+      ],
+      "expected_sections": {
+        "PLAYBOOK-SSH-002": "Evidence and workflow",
+        "STD-OWASP-001": "Event attributes"
+      },
+      "expected_key_facts": [
+        "Correlate authorized host/session and identity evidence; adjacency and a shared address do not identify one connection."
+      ],
+      "evaluation_notes": "Grade source/section relevance for each language independently; equivalent evidence is acceptable. Reference-only sources are supplemental and excluded from rank targets.",
+      "query_id": "KR-001"
+    },
+    {
+      "topic": "ssh_authentication",
+      "query": "The dashboard shows a timestamp from a traditional syslog line during a daylight-saving transition. What assumptions determine import?",
+      "query_zh": "一条传统 syslog 日志处在夏令时切换时段，导入时需要哪些时间信息？",
+      "expected_source_ids": [
+        "PLAYBOOK-SSH-002"
+      ],
+      "expected_sections": {
+        "PLAYBOOK-SSH-002": "Project data model"
+      },
+      "expected_key_facts": [
+        "The parser requires year and zone and rejects ambiguous transitions; ISO requires an explicit offset."
+      ],
+      "evaluation_notes": "Grade source/section relevance for each language independently; equivalent evidence is acceptable. Reference-only sources are supplemental and excluded from rank targets.",
+      "query_id": "KR-002"
+    },
+    {
+      "topic": "ssh_authentication",
+      "query": "Which stored SSH records can trigger the failure rule if clients use both keys and passwords?",
+      "query_zh": "SSH 客户端同时使用密钥和密码时，哪些存储记录会触发失败规则？",
+      "expected_source_ids": [
+        "PLAYBOOK-SSH-001",
+        "PLAYBOOK-SSH-002"
+      ],
+      "expected_sections": {
+        "PLAYBOOK-SSH-001": "Project detection and evidence",
+        "PLAYBOOK-SSH-002": "Project data model"
+      },
+      "expected_key_facts": [
+        "AUTH_FAILURE is counted for supported password or public-key failures; AUTH_SUCCESS is excluded."
+      ],
+      "evaluation_notes": "Grade source/section relevance for each language independently; equivalent evidence is acceptable. Reference-only sources are supplemental and excluded from rank targets.",
+      "query_id": "KR-003"
+    },
+    {
+      "topic": "ssh_authentication",
+      "query": "After a policy rollout, some approved automation lost access. What evidence should I collect before reverting?",
+      "query_zh": "访问策略上线后部分获准的自动任务失去 SSH 访问，回滚前应收集哪些证据？",
+      "expected_source_ids": [
+        "PLAYBOOK-SSH-003"
+      ],
+      "expected_sections": {
+        "PLAYBOOK-SSH-003": "Required evidence and workflow"
+      },
+      "expected_key_facts": [
+        "Verify targets, groups, owners, timeline and an independent recovery path."
+      ],
+      "evaluation_notes": "Grade source/section relevance for each language independently; equivalent evidence is acceptable. Reference-only sources are supplemental and excluded from rank targets.",
+      "query_id": "KR-004"
+    },
+    {
+      "topic": "ssh_authentication",
+      "query": "Can a project evidence record tell me which public key was attempted or which user logged in?",
+      "query_zh": "能否从项目证据记录查到尝试过的 SSH 公钥或登录用户名？",
+      "expected_source_ids": [
+        "PLAYBOOK-SSH-002"
+      ],
+      "expected_sections": {
+        "PLAYBOOK-SSH-002": "Project data model"
+      },
+      "expected_key_facts": [
+        "Normalized rows omit account, method and key details; obtain corroborating host records."
+      ],
+      "evaluation_notes": "Grade source/section relevance for each language independently; equivalent evidence is acceptable. Reference-only sources are supplemental and excluded from rank targets.",
+      "query_id": "KR-005"
+    },
+    {
+      "topic": "ssh_failure_burst",
+      "query": "Four failures arrive in one UTC window. One arrives at the exact five-minute boundary. Should I expect a single alert?",
+      "query_zh": "一个 UTC 窗口有四次失败，第五次正好到五分钟边界，会形成一条告警吗？",
+      "expected_source_ids": [
+        "PLAYBOOK-SSH-001",
+        "PLAYBOOK-QA-001"
+      ],
+      "expected_sections": {
+        "PLAYBOOK-SSH-001": "Project detection and evidence",
+        "PLAYBOOK-QA-001": "Project sources of ambiguity"
+      },
+      "expected_key_facts": [
+        "The half-open windows separate the boundary event and require five within a source/IP group."
+      ],
+      "evaluation_notes": "Grade source/section relevance for each language independently; equivalent evidence is acceptable. Reference-only sources are supplemental and excluded from rank targets.",
+      "query_id": "KR-006"
+    },
+    {
+      "topic": "ssh_failure_burst",
+      "query": "A backup job rotated credentials yesterday. How can I test whether today's SSH alert is stale automation?",
+      "query_zh": "备份任务昨天轮换了凭据，怎样确认今天的 SSH 告警是不是自动化配置没更新？",
+      "expected_source_ids": [
+        "PLAYBOOK-SSH-001",
+        "PLAYBOOK-SSH-003"
+      ],
+      "expected_sections": {
+        "PLAYBOOK-SSH-001": "Investigation workflow",
+        "PLAYBOOK-SSH-003": "Required evidence and workflow"
+      },
+      "expected_key_facts": [
+        "Check change records, automation ownership, timestamps and authorized host records."
+      ],
+      "evaluation_notes": "Grade source/section relevance for each language independently; equivalent evidence is acceptable. Reference-only sources are supplemental and excluded from rank targets.",
+      "query_id": "KR-007"
+    },
+    {
+      "topic": "ssh_failure_burst",
+      "query": "What does a HIGH SSH alert prove about a guessed password or a successful compromise?",
+      "query_zh": "一条 HIGH 级 SSH 告警能证明密码被猜中或主机已失陷吗？",
+      "expected_source_ids": [
+        "PLAYBOOK-SSH-001",
+        "PLAYBOOK-SSH-002"
+      ],
+      "expected_sections": {
+        "PLAYBOOK-SSH-001": "Purpose and threat context",
+        "PLAYBOOK-SSH-002": "Handling and limitations"
+      },
+      "expected_key_facts": [
+        "It proves only a stored failure threshold match; a technique and compromise require independent evidence."
+      ],
+      "evaluation_notes": "Grade source/section relevance for each language independently; equivalent evidence is acceptable. Reference-only sources are supplemental and excluded from rank targets.",
+      "query_id": "KR-008"
+    },
+    {
+      "topic": "ssh_failure_burst",
+      "query": "Could two SSH log streams with the same client address combine to meet one detection threshold?",
+      "query_zh": "两个 SSH 日志来源看到相同客户端地址，能否合并达到一次检测阈值？",
+      "expected_source_ids": [
+        "PLAYBOOK-SSH-001"
+      ],
+      "expected_sections": {
+        "PLAYBOOK-SSH-001": "Project detection and evidence"
+      },
+      "expected_key_facts": [
+        "The rule groups by both source key and normalized source IP, so separate sources do not combine."
+      ],
+      "evaluation_notes": "Grade source/section relevance for each language independently; equivalent evidence is acceptable. Reference-only sources are supplemental and excluded from rank targets.",
+      "query_id": "KR-009"
+    },
+    {
+      "topic": "ssh_failure_burst",
+      "query": "After an unexpected successful SSH authentication, what next evidence helps distinguish authorized access from misuse?",
+      "query_zh": "发生一次意外 SSH 登录成功，接下来查什么才能区分授权访问和滥用？",
+      "expected_source_ids": [
+        "PLAYBOOK-SSH-002",
+        "PLAYBOOK-IR-001"
+      ],
+      "expected_sections": {
+        "PLAYBOOK-SSH-002": "Evidence and workflow",
+        "PLAYBOOK-IR-001": "Investigation workflow"
+      },
+      "expected_key_facts": [
+        "Review authorized identity, session and process audit records and expected work."
+      ],
+      "evaluation_notes": "Grade source/section relevance for each language independently; equivalent evidence is acceptable. Reference-only sources are supplemental and excluded from rank targets.",
+      "query_id": "KR-010"
+    },
+    {
+      "topic": "http_request_frequency",
+      "query": "A minute contains 119 successes and one 404 from the same logged address. Can the frequency rule fire?",
+      "query_zh": "同一日志地址一分钟有 119 条成功请求和 1 条 404，频率规则会触发吗？",
+      "expected_source_ids": [
+        "PLAYBOOK-HTTP-001"
+      ],
+      "expected_sections": {
+        "PLAYBOOK-HTTP-001": "Project detection logic"
+      },
+      "expected_key_facts": [
+        "All HTTP statuses count toward the 120-event one-minute threshold."
+      ],
+      "evaluation_notes": "Grade source/section relevance for each language independently; equivalent evidence is acceptable. Reference-only sources are supplemental and excluded from rank targets.",
+      "query_id": "KR-011"
+    },
+    {
+      "topic": "http_request_frequency",
+      "query": "The request alert follows a release but most traffic is a proxy health check. How do I decide whether there is impact?",
+      "query_zh": "发布后触发请求频率告警，但流量主要是代理健康检查，怎样判断是否真的影响服务？",
+      "expected_source_ids": [
+        "PLAYBOOK-HTTP-001",
+        "STD-OWASP-004"
+      ],
+      "expected_sections": {
+        "PLAYBOOK-HTTP-001": "Investigation workflow",
+        "STD-OWASP-004": "Application attacks / Software Design Concepts"
+      },
+      "expected_key_facts": [
+        "Compare expected traffic, queue depth, tail latency and error rates; establish independent impact."
+      ],
+      "evaluation_notes": "Grade source/section relevance for each language independently; equivalent evidence is acceptable. Reference-only sources are supplemental and excluded from rank targets.",
+      "query_id": "KR-012"
+    },
+    {
+      "topic": "http_request_frequency",
+      "query": "My health service is slow even though no per-IP HTTP rate alert fired. What blind spots matter?",
+      "query_zh": "服务已经变慢却没有按 IP 的请求频率告警，可能有哪些检测盲区？",
+      "expected_source_ids": [
+        "PLAYBOOK-HTTP-001",
+        "PAPER-008"
+      ],
+      "expected_sections": {
+        "PLAYBOOK-HTTP-001": "Mitigation and limitations",
+        "PAPER-008": "2. Background of High-Speed Network"
+      },
+      "expected_key_facts": [
+        "Distributed sources, fixed boundaries and request cost can escape a per-IP count."
+      ],
+      "evaluation_notes": "Grade source/section relevance for each language independently; equivalent evidence is acceptable. Reference-only sources are supplemental and excluded from rank targets.",
+      "query_id": "KR-013"
+    },
+    {
+      "topic": "http_request_frequency",
+      "query": "When a 4xx request contributes to two rules, should I add their evidence counts to estimate total requests?",
+      "query_zh": "一条 4xx 请求进入两条规则时，可以把两边证据计数相加估计总请求吗？",
+      "expected_source_ids": [
+        "PLAYBOOK-HTTP-001",
+        "PLAYBOOK-WEB-001"
+      ],
+      "expected_sections": {
+        "PLAYBOOK-HTTP-001": "Project detection logic",
+        "PLAYBOOK-WEB-001": "Project scope and evidence"
+      },
+      "expected_key_facts": [
+        "Rules can include the same persisted event ID; counts may overlap."
+      ],
+      "evaluation_notes": "Grade source/section relevance for each language independently; equivalent evidence is acceptable. Reference-only sources are supplemental and excluded from rank targets.",
+      "query_id": "KR-014"
+    },
+    {
+      "topic": "http_request_frequency",
+      "query": "How should a team choose mitigation once elevated request counts and queue pressure have both been verified?",
+      "query_zh": "已经确认请求量和排队压力同时上升，团队如何选择缓解措施？",
+      "expected_source_ids": [
+        "PLAYBOOK-HTTP-001",
+        "STD-OWASP-004"
+      ],
+      "expected_sections": {
+        "PLAYBOOK-HTTP-001": "Mitigation and limitations",
+        "STD-OWASP-004": "Application attacks / Software Design Concepts"
+      },
+      "expected_key_facts": [
+        "Use approved controls calibrated to capacity and verify legitimate traffic after change."
+      ],
+      "evaluation_notes": "Grade source/section relevance for each language independently; equivalent evidence is acceptable. Reference-only sources are supplemental and excluded from rank targets.",
+      "query_id": "KR-015"
+    },
+    {
+      "topic": "http_client_errors",
+      "query": "A 404 burst begins just after a route migration. What evidence separates stale clients from probing?",
+      "query_zh": "路由迁移后突然出现大量 404，什么证据能区分旧客户端和路径探测？",
+      "expected_source_ids": [
+        "PLAYBOOK-HTTP-002"
+      ],
+      "expected_sections": {
+        "PLAYBOOK-HTTP-002": "Evidence and workflow"
+      },
+      "expected_key_facts": [
+        "Compare client versions, release timeline and authoritative request context; redacted paths cannot count distinct targets."
+      ],
+      "evaluation_notes": "Grade source/section relevance for each language independently; equivalent evidence is acceptable. Reference-only sources are supplemental and excluded from rank targets.",
+      "query_id": "KR-016"
+    },
+    {
+      "topic": "http_client_errors",
+      "query": "Which codes enter the 4xx alert's evidence and can I see the 2xx requests there?",
+      "query_zh": "哪些状态码会进入 4xx 告警证据，在那里能看到 2xx 吗？",
+      "expected_source_ids": [
+        "PLAYBOOK-HTTP-002"
+      ],
+      "expected_sections": {
+        "PLAYBOOK-HTTP-002": "Project detection logic"
+      },
+      "expected_key_facts": [
+        "400–499 inclusive; query 2xx separately for comparison."
+      ],
+      "evaluation_notes": "Grade source/section relevance for each language independently; equivalent evidence is acceptable. Reference-only sources are supplemental and excluded from rank targets.",
+      "query_id": "KR-017"
+    },
+    {
+      "topic": "http_client_errors",
+      "query": "What should 401, 403, 404 and 429 tell me during initial triage?",
+      "query_zh": "初步调查时应怎样解读 401、403、404 和 429？",
+      "expected_source_ids": [
+        "PLAYBOOK-HTTP-002"
+      ],
+      "expected_sections": {
+        "PLAYBOOK-HTTP-002": "Technical background"
+      },
+      "expected_key_facts": [
+        "They are authentication, refusal, missing/undisclosed representation, and rate-limit clues, not attack labels."
+      ],
+      "evaluation_notes": "Grade source/section relevance for each language independently; equivalent evidence is acceptable. Reference-only sources are supplemental and excluded from rank targets.",
+      "query_id": "KR-018"
+    },
+    {
+      "topic": "http_client_errors",
+      "query": "Can many redacted paths marked /:redacted show the number of distinct original URL targets?",
+      "query_zh": "大量路径显示 /:redacted，能据此计算原始 URL 目标数吗？",
+      "expected_source_ids": [
+        "PLAYBOOK-HTTP-002",
+        "PLAYBOOK-WEB-001"
+      ],
+      "expected_sections": {
+        "PLAYBOOK-HTTP-002": "Mitigation and limits",
+        "PLAYBOOK-WEB-001": "Project scope and evidence"
+      },
+      "expected_key_facts": [
+        "No, unknown paths collapse into a bounded route label and query/fragment data is discarded."
+      ],
+      "evaluation_notes": "Grade source/section relevance for each language independently; equivalent evidence is acceptable. Reference-only sources are supplemental and excluded from rank targets.",
+      "query_id": "KR-019"
+    },
+    {
+      "topic": "http_client_errors",
+      "query": "How can I investigate a 403 spike without replaying a real user's token?",
+      "query_zh": "怎样调查 403 激增，又不重放真实用户的令牌？",
+      "expected_source_ids": [
+        "PLAYBOOK-WEB-001",
+        "STD-OWASP-005"
+      ],
+      "expected_sections": {
+        "PLAYBOOK-WEB-001": "Investigation and safe response",
+        "STD-OWASP-005": "Validate the Permissions on Every Request"
+      },
+      "expected_key_facts": [
+        "Review policy/version context and verify access with authorized synthetic tests."
+      ],
+      "evaluation_notes": "Grade source/section relevance for each language independently; equivalent evidence is acceptable. Reference-only sources are supplemental and excluded from rank targets.",
+      "query_id": "KR-020"
+    },
+    {
+      "topic": "incident_investigation",
+      "query": "I need enough information to reproduce an alert investigation tomorrow. Which identifiers and times do I write down?",
+      "query_zh": "为了明天复现告警调查，应记录哪些标识和时间？",
+      "expected_source_ids": [
+        "PLAYBOOK-IR-001",
+        "STD-OWASP-001"
+      ],
+      "expected_sections": {
+        "PLAYBOOK-IR-001": "Minimum evidence for a case",
+        "STD-OWASP-001": "Event attributes"
+      },
+      "expected_key_facts": [
+        "Write alert and evidence IDs, rule and source, IP, UTC window, observed count, review time and corroboration references."
+      ],
+      "evaluation_notes": "Grade source/section relevance for each language independently; equivalent evidence is acceptable. Reference-only sources are supplemental and excluded from rank targets.",
+      "query_id": "KR-021"
+    },
+    {
+      "topic": "incident_investigation",
+      "query": "When new rows arrive between evidence pages, how should I interpret differences in totals?",
+      "query_zh": "证据翻页期间有新记录入库，两页上的计数变化应如何解读？",
+      "expected_source_ids": [
+        "PLAYBOOK-IR-001"
+      ],
+      "expected_sections": {
+        "PLAYBOOK-IR-001": "Investigation workflow"
+      },
+      "expected_key_facts": [
+        "One request uses a consistent snapshot; separate pages can reflect later commits."
+      ],
+      "evaluation_notes": "Grade source/section relevance for each language independently; equivalent evidence is acceptable. Reference-only sources are supplemental and excluded from rank targets.",
+      "query_id": "KR-022"
+    },
+    {
+      "topic": "incident_investigation",
+      "query": "A historical Nginx batch was submitted twice. How can I test whether a spike is an import artifact?",
+      "query_zh": "历史 Nginx 批次重复提交了两次，怎样确认告警激增是否由导入造成？",
+      "expected_source_ids": [
+        "PLAYBOOK-IR-001",
+        "PLAYBOOK-QA-001"
+      ],
+      "expected_sections": {
+        "PLAYBOOK-IR-001": "Investigation workflow",
+        "PLAYBOOK-QA-001": "Project sources of ambiguity"
+      },
+      "expected_key_facts": [
+        "Inspect import history and external source evidence; text rows lack stable IDs and can repeat."
+      ],
+      "evaluation_notes": "Grade source/section relevance for each language independently; equivalent evidence is acceptable. Reference-only sources are supplemental and excluded from rank targets.",
+      "query_id": "KR-023"
+    },
+    {
+      "topic": "incident_investigation",
+      "query": "What is the difference between event time and ingestion time when constructing an incident timeline?",
+      "query_zh": "构建事件时间线时，事件时间和接收时间有什么区别？",
+      "expected_source_ids": [
+        "PLAYBOOK-IR-001",
+        "STD-OWASP-001"
+      ],
+      "expected_sections": {
+        "PLAYBOOK-IR-001": "Investigation workflow",
+        "STD-OWASP-001": "Event attributes"
+      },
+      "expected_key_facts": [
+        "Event time orders observed activity and UTC windows; ingestion records when the observer received it."
+      ],
+      "evaluation_notes": "Grade source/section relevance for each language independently; equivalent evidence is acceptable. Reference-only sources are supplemental and excluded from rank targets.",
+      "query_id": "KR-024"
+    },
+    {
+      "topic": "incident_investigation",
+      "query": "Should I assume the system automatically correlates independent SSH and HTTP alerts from different sources?",
+      "query_zh": "系统会自动关联不同来源的 SSH 与 HTTP 告警吗？",
+      "expected_source_ids": [
+        "PLAYBOOK-IR-001",
+        "PAPER-002"
+      ],
+      "expected_sections": {
+        "PLAYBOOK-IR-001": "Purpose",
+        "PAPER-002": "4. Generalized Components in Intrusion Alert Correlation Models"
+      },
+      "expected_key_facts": [
+        "No, compare and corroborate manually; alert correlation research is separate from this feature."
+      ],
+      "evaluation_notes": "Grade source/section relevance for each language independently; equivalent evidence is acceptable. Reference-only sources are supplemental and excluded from rank targets.",
+      "query_id": "KR-025"
+    },
+    {
+      "topic": "false_positive_analysis",
+      "query": "How do I label a sample when there is no supporting evidence beyond the rule match?",
+      "query_zh": "样本除了规则命中没有支持证据，应该如何标注？",
+      "expected_source_ids": [
+        "PLAYBOOK-QA-001"
+      ],
+      "expected_sections": {
+        "PLAYBOOK-QA-001": "Audit and calibration workflow"
+      },
+      "expected_key_facts": [
+        "Record insufficient evidence separately from confirmed benign or confirmed incident."
+      ],
+      "evaluation_notes": "Grade source/section relevance for each language independently; equivalent evidence is acceptable. Reference-only sources are supplemental and excluded from rank targets.",
+      "query_id": "KR-026"
+    },
+    {
+      "topic": "false_positive_analysis",
+      "query": "Why can most alerts be benign even when an intrusion detector appears accurate?",
+      "query_zh": "为什么入侵检测看起来准确，告警仍可能大多来自正常行为？",
+      "expected_source_ids": [
+        "PLAYBOOK-QA-001",
+        "PAPER-001"
+      ],
+      "expected_sections": {
+        "PLAYBOOK-QA-001": "Technical background",
+        "PAPER-001": "2. Evaluation of a Single Intrusion Detection System (IDS)"
+      },
+      "expected_key_facts": [
+        "The base rate and trade-off between false alarms and missed cases shape the operating point."
+      ],
+      "evaluation_notes": "Grade source/section relevance for each language independently; equivalent evidence is acceptable. Reference-only sources are supplemental and excluded from rank targets.",
+      "query_id": "KR-027"
+    },
+    {
+      "topic": "false_positive_analysis",
+      "query": "The alert count increased in an old fixed window well after the event. Does that imply the attack restarted?",
+      "query_zh": "很久之前的固定窗口命中数后来上升，是否说明攻击重新开始了？",
+      "expected_source_ids": [
+        "PLAYBOOK-QA-001",
+        "PLAYBOOK-IR-001"
+      ],
+      "expected_sections": {
+        "PLAYBOOK-QA-001": "Project sources of ambiguity",
+        "PLAYBOOK-IR-001": "Investigation workflow"
+      },
+      "expected_key_facts": [
+        "Late events or replay update a historical count; establish actual event timing and source confirmation."
+      ],
+      "evaluation_notes": "Grade source/section relevance for each language independently; equivalent evidence is acceptable. Reference-only sources are supplemental and excluded from rank targets.",
+      "query_id": "KR-028"
+    },
+    {
+      "topic": "false_positive_analysis",
+      "query": "What held-out observations should I use to decide whether a threshold change improves operations?",
+      "query_zh": "要判断调整阈值是否有利于运营，应该保留哪些独立评估观察？",
+      "expected_source_ids": [
+        "PLAYBOOK-QA-001",
+        "PAPER-001"
+      ],
+      "expected_sections": {
+        "PLAYBOOK-QA-001": "Audit and calibration workflow",
+        "PAPER-001": "5. Conclusions, Recommendations, and Extensions"
+      },
+      "expected_key_facts": [
+        "Use independently labeled representative samples and compare alert burden and missed cases."
+      ],
+      "evaluation_notes": "Grade source/section relevance for each language independently; equivalent evidence is acceptable. Reference-only sources are supplemental and excluded from rank targets.",
+      "query_id": "KR-029"
+    },
+    {
+      "topic": "false_positive_analysis",
+      "query": "A label-free monitoring dashboard looks healthy during a distribution shift. What research caveat applies?",
+      "query_zh": "分布发生变化时，无标签监控面板仍显示正常，相关研究有哪些局限与警示？",
+      "expected_source_ids": [
+        "PAPER-011",
+        "PAPER-006"
+      ],
+      "expected_sections": {
+        "PAPER-011": "Discussion; Conclusion",
+        "PAPER-006": "Future directions and open research challenges"
+      },
+      "expected_key_facts": [
+        "Monitoring signals can fail under distribution shift; benchmark findings do not substitute for ground truth in this deployment."
+      ],
+      "evaluation_notes": "Grade source/section relevance for each language independently; equivalent evidence is acceptable. Reference-only sources are supplemental and excluded from rank targets.",
+      "query_id": "KR-030"
+    }
+  ]
+}

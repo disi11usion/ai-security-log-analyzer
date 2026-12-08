@@ -1,0 +1,6 @@
+ConAnomaly: Content-Based Anomaly Detection for System Logs
+Dan Lv; Nurbol Luktarhan; Yiyong Chen
+Sensors (Basel, Switzerland), 2021 — https://doi.org/10.3390/s21186125
+Verified 2026-12-08 in the deposited article’s permissions block.
+
+© 2021 by the authors.2021https://creativecommons.org/licenses/by/4.0/Licensee MDPI, Basel, Switzerland. This article is an open access article distributed under the terms and conditions of the Creative Commons Attribution (CC BY) license (https://creativecommons.org/licenses/by/4.0/).

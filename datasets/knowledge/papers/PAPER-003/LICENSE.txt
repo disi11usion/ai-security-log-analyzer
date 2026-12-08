@@ -1,0 +1,6 @@
+Dataset of intrusion detection alerts from a sharing platform
+Martin Husák; Martin Žádník; Václav Bartoš; Pavol Sokol
+Data in Brief, 2020 — https://doi.org/10.1016/j.dib.2020.106530
+Verified 2026-12-08 in the deposited article’s permissions block.
+
+© 2020 The Authors2020https://creativecommons.org/licenses/by/4.0/This is an open access article under the CC BY license (http://creativecommons.org/licenses/by/4.0/).

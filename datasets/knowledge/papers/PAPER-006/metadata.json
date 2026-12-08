@@ -1,0 +1,120 @@
+{
+  "source_id": "PAPER-006",
+  "title": "A survey of streaming data anomaly detection in network security",
+  "authors": [
+    "Pengju Zhou"
+  ],
+  "year": 2025,
+  "publication": "PeerJ Computer Science",
+  "publication_type": "academic_article",
+  "peer_reviewed": true,
+  "doi": "10.7717/peerj-cs.3066",
+  "source_url": "https://doi.org/10.7717/peerj-cs.3066",
+  "full_text_url": "https://pmc.ncbi.nlm.nih.gov/api/oai/v1/mh/?verb=GetRecord&identifier=oai:pubmedcentral.nih.gov:12453818&metadataPrefix=pmc",
+  "language": "en",
+  "license": "CC-BY-4.0",
+  "license_url": "https://creativecommons.org/licenses/by/4.0/",
+  "license_verified_at": "2026-12-08",
+  "redistribution_allowed": true,
+  "retrieved_at": "2026-12-08",
+  "publication_version": "Publisher journal article in PMC Open Access JATS via OAI-PMH",
+  "retraction_status": "No matching DOI in the checked Retraction Watch snapshot; no update flag in Crossref or JATS front matter. Publisher updates may follow.",
+  "topics": [
+    "streaming and concept drift"
+  ],
+  "quality_score": 76,
+  "quality_assessment": {
+    "relevance": {
+      "points": 26,
+      "max": 30,
+      "basis": "streaming and concept drift"
+    },
+    "methods_and_experiments": {
+      "points": 21,
+      "max": 25,
+      "basis": "Literature selection, taxonomy and discussion; no single re-run across all surveyed streams."
+    },
+    "venue_and_review": {
+      "points": 13,
+      "max": 15,
+      "basis": "Published journal article in PeerJ Computer Science; DOI and version metadata checked."
+    },
+    "reproducibility_and_data": {
+      "points": 11,
+      "max": 15,
+      "basis": "Qualitative requirements including latency, adaptation and uncertainty. Artifacts were not independently rerun."
+    },
+    "influence_and_follow_up": {
+      "points": null,
+      "max": 10,
+      "basis": "Not independently verified; contributes zero to the screening total."
+    },
+    "recency": {
+      "points": 5,
+      "max": 5,
+      "basis": "Publication year 2025; the project retains relevant earlier studies."
+    }
+  },
+  "relevance": "streaming and concept drift",
+  "research_limitations": "Coverage and conclusions depend on survey selection and heterogeneous studies.",
+  "content_sha256": "d5b4e2eb1c2a930d88242ae72c00593b19dc1e9a77091fbce3e45326c59d01aa",
+  "original_file_sha256": "9aac717234f58378637eea4327c26dfc27cf6c7a135fe899aa7fefbdea60b1c4",
+  "extraction_method": "PMC JATS XML to UTF-8 Markdown (deterministic Python)",
+  "conversion_notes": {
+    "media_markers": {
+      "fig": 4,
+      "nested-graphics": 4
+    },
+    "structured_tables_retained": 6,
+    "credited_or_unstructured_tables_omitted": 0,
+    "reference_entries": 130,
+    "description": "Normalized layout whitespace; kept source text, headings, citations, structured tables, captions, TeX or MathML. Media files, linked material, assets and standalone editor/peer-review records are outside this text edition. Review complex table grids and formulas against the source."
+  },
+  "import_files": [
+    {
+      "path": "papers/PAPER-006/part-01.md",
+      "title": "A survey of streaming data anomaly detection in network security",
+      "source": "https://doi.org/10.7717/peerj-cs.3066",
+      "license": "CC-BY-4.0",
+      "byte_count": 68573,
+      "unicode_code_points": 68435,
+      "sha256": "f12a1b124aaf4f12dfd64716470a19ef7b5306bfcb745135e747fc364f8cb9c9",
+      "sequence": 1,
+      "sections": [
+        "Abstract and keywords",
+        "Introduction",
+        "Research background",
+        "Articles selection for literature review",
+        "Challenges and requirements in streaming data for anomaly detection",
+        "Proposed classification method",
+        "Study of literature and discussions",
+        "Future directions and open research challenges",
+        "Conclusions",
+        "Additional Information and Declarations"
+      ],
+      "visibility": "SHARED",
+      "chunk_count": 137,
+      "chunk_count_method": "java_http_import"
+    },
+    {
+      "path": "papers/PAPER-006/part-02.md",
+      "title": "A survey of streaming data anomaly detection in network security",
+      "source": "https://doi.org/10.7717/peerj-cs.3066",
+      "license": "CC-BY-4.0",
+      "byte_count": 33049,
+      "unicode_code_points": 32069,
+      "sha256": "a2e98246fe59b4b5778f54087594625e2b65ecd7da339f9fba7a533bc90957a3",
+      "sequence": 2,
+      "sections": [
+        "References"
+      ],
+      "visibility": "SHARED",
+      "chunk_count": 56,
+      "chunk_count_method": "java_http_import"
+    }
+  ],
+  "license_evidence_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12453818/",
+  "research_question": "How can anomalies be detected under streaming and drift constraints?",
+  "research_method_and_data": "Literature selection, taxonomy and discussion; no single re-run across all surveyed streams.",
+  "metrics_and_contribution": "Qualitative requirements including latency, adaptation and uncertainty."
+}

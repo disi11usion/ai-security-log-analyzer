@@ -1,20 +1,33 @@
-# Web 安全基础与日志核查
+# Web security signals in project logs
 
-来源：AI Security Log Analyzer 原创合成语料。许可：CC BY 4.0。
+Project playbook PLAYBOOK-WEB-001 · AI Security Log Analyzer · CC BY 4.0
 
-## 概念与异常原因
+## Technical background
 
-认证确认调用者身份，授权决定身份能操作哪些资源。同源会话应用还需要保护状态变更免受跨站请求伪造。请求突增和 4xx 聚集可能来自权限规则生效、会话失效、前端发布不同步或客户端缺少必要参数。
+Authentication establishes an identity for an application request; authorization evaluates that identity's access to a specific action or resource. OWASP recommends denying access by default and checking permission on every request [STD-OWASP-005]. An HTTP status alone does not distinguish a legitimate policy rejection from an attempted misuse [STD-IETF-001, §15.5].
 
-## 调查与误报
+## Project scope and evidence
 
-将 API 错误按权限、验证和资源限制分类。核对规则命中前后是否切换版本，检查相同功能对合法用户是否仍可用。合成案例中，客户端未更新写入请求头，导致一批 403；修复客户端后错误恢复。使用合成账号复查权限矩阵，避免查看敏感生产原文。
+The demo imports supported Nginx Combined rows as `HTTP_REQUEST` events. It stores event time, source address, status, method, source identifier and a redacted path. The Combined format can include referrer and user-agent, but the importer does not retain them. Request bodies, cookies, roles, session identifiers and origin-service policy decisions are absent [STD-NGINX-001], [PROJECT-NGINX], [PROJECT-MODEL].
 
-## 处理与缓解
+Both HTTP rules may apply to one window incident narrative. They measure different predicates and may share exact event IDs. Treat a frequency alert and an overlapping 4xx alert as potentially related observations, without counting them as independent confirmation [PROJECT-RULES], [PROJECT-EVIDENCE].
 
-在服务端按资源执行授权。限制请求体与访问频率，并对输入做类型与边界校验。日志仅保留必要的定位信息。若需要响应异常，先确认受影响路径和角色范围，再协调修复与回归。
+## Investigation and safe response
 
-## 参考
+1. Determine which source received the requests and compare the redacted route, method and status with normal behavior. Review authentication and authorization records in the authoritative system if available.
+2. Cross-check a release, timeout or client-tag transition against the first failure. For example, a synthetic client with an outdated form configuration may receive repeated 403 responses while correctly configured clients still succeed.
+3. In Log Explorer, corroborate differences using narrow source, UTC time and status filters. Verify against an authorized test account or staging deployment rather than replaying real credentials.
+4. If the issue persists, distinguish an incorrect client flow from a verified access-control defect. Coordinate a scoped fix and verify that legitimate access, checks on restricted resources and privacy-safe logging are still correct [STD-OWASP-005], [STD-OWASP-001].
 
-- [OWASP Top 10 · Broken Access Control](https://top10.owasp.org/2025/A01_2025-Broken_Access_Control/)
-- [OWASP API Security Top 10](https://api-security.owasp.org/)
+## References
+
+Project source references verified at commit 764deeb14fbaad5f7025be271ce52e11de123dd0.
+
+- [PROJECT-EVIDENCE — Evidence window, status predicate and consistent pagination](https://github.com/disi11usion/ai-security-log-analyzer/blob/764deeb14fbaad5f7025be271ce52e11de123dd0/backend/src/main/java/com/aisecurityloganalyzer/detection/repository/DetectionRepository.java)
+- [PROJECT-MODEL — Normalized event and available Log Explorer filters](https://github.com/disi11usion/ai-security-log-analyzer/blob/764deeb14fbaad5f7025be271ce52e11de123dd0/backend/src/main/java/com/aisecurityloganalyzer/log/model/SecurityEvent.java)
+- [PROJECT-NGINX — Nginx Combined parser and redaction](https://github.com/disi11usion/ai-security-log-analyzer/blob/764deeb14fbaad5f7025be271ce52e11de123dd0/backend/src/main/java/com/aisecurityloganalyzer/demo/ingestion/NginxCombinedParser.java)
+- [PROJECT-RULES — Detection rule thresholds and windows](https://github.com/disi11usion/ai-security-log-analyzer/blob/764deeb14fbaad5f7025be271ce52e11de123dd0/backend/src/main/java/com/aisecurityloganalyzer/detection/model/DetectionRule.java)
+- [STD-IETF-001 — RFC 9110: HTTP Semantics](https://www.rfc-editor.org/rfc/rfc9110.html)
+- [STD-NGINX-001 — Module ngx_http_log_module](https://nginx.org/en/docs/http/ngx_http_log_module.html)
+- [STD-OWASP-001 — Logging Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html)
+- [STD-OWASP-005 — Authorization Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)

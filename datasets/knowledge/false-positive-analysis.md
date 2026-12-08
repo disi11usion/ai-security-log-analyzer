@@ -1,19 +1,30 @@
-# 规则命中与误报评估
+# Distinguishing rule matches from false positives
 
-来源：AI Security Log Analyzer 原创合成语料。许可：CC BY 4.0。
+Project playbook PLAYBOOK-QA-001 · AI Security Log Analyzer · CC BY 4.0
 
-## 概念与异常原因
+## Technical background
 
-规则是否匹配可以由日志精确复算，匹配是否代表事件需要人工核查。真实性很低的事件类型即使模型或规则对异常有一定识别能力，误报也可能占告警的大多数。常见原因包括共享 IP、批处理重试、同步发布和业务高峰。
+A detection rule produces a reproducible observation for the data it received. A false positive depends on the operational event label and independent evidence. Base rates and the relative cost of missed and false alarms matter when choosing an operating point [PAPER-001, §§2 and 5], [PAPER-REF-AXELSSON]. The papers do not validate this project's threshold values.
 
-## 调查与误报
+## Project sources of ambiguity
 
-按同一规则的不同来源和时段抽样，记录判定依据。样本标签应区分确认异常、确认正常和证据不足。合成例子中，HTTP 请求阈值触发 10 次，经排查有 7 次来自计划流量、2 次证据不足、1 次需深入调查。把这 10 次都视为攻击或都视为误报都会扭曲基线。
+- Multiple users or services may share a translated address, bastion or HTTP proxy. A normalized IP is an aggregation key, not a user identity.
+- Text logs have no external ID in this project. Replaying identical text adds rows. SSH JSON deduplicates explicit IDs within a source; alert upsert maintains one rule/source/IP/window row while updating its count.
+- Fixed UTC windows can divide a burst. Late events can reopen the observed historical count because the current ingest flow has no lateness cutoff. Missing logs and redacted targets limit what an analyst can explain [PROJECT-RULES], [PROJECT-INGEST], [PROJECT-NGINX].
 
-## 处理与缓解
+## Audit and calibration workflow
 
-为常见的合法情景补充分组维度、部署标签或匀速重试设置。用保留样本对比改动前后的误报、漏报和审核负担，避免单纯放宽全局阈值。持续检查固定窗口边界、证据缺失和数据重复。
+1. Verify evidence and count against rule predicate, UTC interval and source coverage. Use Log Explorer to examine neighboring windows and service behavior independently.
+2. Sample across time periods, sources, rules and deployment contexts. Record labels as confirmed incident, confirmed benign or insufficient evidence. A synthetic label example is an authorized credential rotation whose delayed client updates are verified using change records and host authentication history.
+3. For a proposed threshold change, keep a held-out evaluation set and evaluate alert burden and missed cases. Define the population and unit of analysis before reporting any rate. Do not treat a one-alert sample or an alert-volume reduction as a measured security improvement [PAPER-001].
+4. Prefer mitigations tied to verified causes, such as removing import replays or correcting service retry behavior. Monitor for changed evidence coverage after any operational adjustment.
 
-## 参考
+## References
 
-- [Axelsson · The Base-Rate Fallacy and the Difficulty of Intrusion Detection](https://doi.org/10.1145/357830.357849)
+Project source references verified at commit 764deeb14fbaad5f7025be271ce52e11de123dd0.
+
+- [PAPER-001 — Evaluation of Intrusion Detection Systems](https://doi.org/10.6028/jres.108.040)
+- [PAPER-REF-AXELSSON — The base-rate fallacy and the difficulty of intrusion detection](https://doi.org/10.1145/357830.357849)
+- [PROJECT-INGEST — Transaction, window updates and input deduplication](https://github.com/disi11usion/ai-security-log-analyzer/blob/764deeb14fbaad5f7025be271ce52e11de123dd0/backend/src/main/java/com/aisecurityloganalyzer/demo/application/DemoIngestionService.java)
+- [PROJECT-NGINX — Nginx Combined parser and redaction](https://github.com/disi11usion/ai-security-log-analyzer/blob/764deeb14fbaad5f7025be271ce52e11de123dd0/backend/src/main/java/com/aisecurityloganalyzer/demo/ingestion/NginxCombinedParser.java)
+- [PROJECT-RULES — Detection rule thresholds and windows](https://github.com/disi11usion/ai-security-log-analyzer/blob/764deeb14fbaad5f7025be271ce52e11de123dd0/backend/src/main/java/com/aisecurityloganalyzer/detection/model/DetectionRule.java)

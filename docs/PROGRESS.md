@@ -132,6 +132,14 @@ IDEA 直接启动时若未注入 `DATABASE_USERNAME`，后端现在默认使用 
 
 [知识库学习笔记](learning/knowledge-base.md) · [分块学习笔记](learning/text-chunking.md) · [ADR-005](adr/ADR-005-Knowledge-Version-And-Chunk-Identity.md)
 
+## KB-001A v2.0 英文证据语料 · DRAFT DELIVERED
+
+2026-12-08 在 `dev` 交付待审版本。8 篇项目手册按源码与引用重新撰写，收录 16 篇有授权的独立英文论文和 5 份固定提交的 OWASP 指南。21 条外部参考保留书目与链接，其中包含已核实开放许可但未完成结构化转换的论文。论文原文来源、许可、质量评分及排除原因均有记录。[语料说明](../datasets/knowledge/README.md) · [质量审查](../datasets/knowledge/QUALITY_REVIEW.md)
+
+- 共 41 个可导入 Markdown 文件、1,607,931 UTF-8 字节、1,595,580 个 Unicode 码点、3,138 个实际 Java 分块。已在独立 PostgreSQL 通过全部 HTTP 导入、SHA-256、归属与元数据、标题路径、逐块定位和重放检查。12 项 Maven 测试通过。[HTTP 验证脚本](../backend/scripts/check-knowledge-corpus.py)
+- 离线验证覆盖许可、哈希、正文重复、59 条引用映射与评估引用。检索用例为 30 组独立业务问题，每组中英文各 1 条，单独存放。嵌入、检索和生成评估尚未执行。[检索评估集](../datasets/evaluation/knowledge-retrieval/README.md)
+- FR-KB-05 增加了可追溯的英文演示语料。复杂公式和图表以出版社原文为准。负责人待复核引用强度、可能遗漏的更正和评估标注。KB-002 可使用清单按语料层选择材料，保留共同 source ID 和 DOI，测试来源级去重与跨语言检索。[知识语料学习笔记](learning/knowledge-corpus.md)
+
 ## 后续切片
 
 1. KB-002 依托稳定版本 ID、块 ID 和发布修订，增加独立的索引/模型空间、向量写入及检索验证。云端调用仍需按 [ADR-001](adr/ADR-001-AI-Provider-Selection.md) 单独确认。

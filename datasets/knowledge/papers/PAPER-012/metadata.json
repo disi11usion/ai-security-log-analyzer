@@ -1,0 +1,125 @@
+{
+  "source_id": "PAPER-012",
+  "title": "ConAnomaly: Content-Based Anomaly Detection for System Logs",
+  "authors": [
+    "Dan Lv",
+    "Nurbol Luktarhan",
+    "Yiyong Chen"
+  ],
+  "year": 2021,
+  "publication": "Sensors (Basel, Switzerland)",
+  "publication_type": "academic_article",
+  "peer_reviewed": true,
+  "doi": "10.3390/s21186125",
+  "source_url": "https://doi.org/10.3390/s21186125",
+  "full_text_url": "https://pmc.ncbi.nlm.nih.gov/api/oai/v1/mh/?verb=GetRecord&identifier=oai:pubmedcentral.nih.gov:8470903&metadataPrefix=pmc",
+  "language": "en",
+  "license": "CC-BY-4.0",
+  "license_url": "https://creativecommons.org/licenses/by/4.0/",
+  "license_verified_at": "2026-12-08",
+  "redistribution_allowed": true,
+  "retrieved_at": "2026-12-08",
+  "publication_version": "Publisher journal article in PMC Open Access JATS via OAI-PMH",
+  "retraction_status": "No matching DOI in the checked Retraction Watch snapshot; no update flag in Crossref or JATS front matter. Publisher updates may follow.",
+  "topics": [
+    "content-based system log modeling"
+  ],
+  "quality_score": 73,
+  "quality_assessment": {
+    "relevance": {
+      "points": 23,
+      "max": 30,
+      "basis": "content-based system log modeling"
+    },
+    "methods_and_experiments": {
+      "points": 21,
+      "max": 25,
+      "basis": "Evaluation on two system-log datasets; combines content representations with sequences (§§3–4)."
+    },
+    "venue_and_review": {
+      "points": 13,
+      "max": 15,
+      "basis": "Published journal article in Sensors (Basel, Switzerland); DOI and version metadata checked."
+    },
+    "reproducibility_and_data": {
+      "points": 13,
+      "max": 15,
+      "basis": "Detection metrics against named baselines and treatment of unseen logs. Artifacts were not independently rerun."
+    },
+    "influence_and_follow_up": {
+      "points": null,
+      "max": 10,
+      "basis": "Not independently verified; contributes zero to the screening total."
+    },
+    "recency": {
+      "points": 3,
+      "max": 5,
+      "basis": "Publication year 2021; the project retains relevant earlier studies."
+    }
+  },
+  "relevance": "content-based system log modeling",
+  "research_limitations": "Benchmarks and preprocessing may differ from Nginx/SSH operational data.",
+  "content_sha256": "e45a5f2fd5d8d39238a642a207463992b3d948901d49489d54a75262d8a0ec5c",
+  "original_file_sha256": "040bb87517f66d0737cdae66bf6a81502a0a814d083b1185d0ef836572128219",
+  "extraction_method": "PMC JATS XML to UTF-8 Markdown (deterministic Python)",
+  "conversion_notes": {
+    "media_markers": {
+      "fig": 9,
+      "nested-graphics": 9
+    },
+    "structured_tables_retained": 6,
+    "credited_or_unstructured_tables_omitted": 0,
+    "reference_entries": 46,
+    "description": "Normalized layout whitespace; kept source text, headings, citations, structured tables, captions, TeX or MathML. Media files, linked material, assets and standalone editor/peer-review records are outside this text edition. Review complex table grids and formulas against the source."
+  },
+  "import_files": [
+    {
+      "path": "papers/PAPER-012/content.md",
+      "title": "ConAnomaly: Content-Based Anomaly Detection for System Logs",
+      "source": "https://doi.org/10.3390/s21186125",
+      "license": "CC-BY-4.0",
+      "byte_count": 50239,
+      "unicode_code_points": 49767,
+      "sha256": "e45a5f2fd5d8d39238a642a207463992b3d948901d49489d54a75262d8a0ec5c",
+      "sequence": 1,
+      "sections": [
+        "Abstract and keywords",
+        "1. Introduction",
+        "2. Related Work",
+        "3. Design of ConAnomaly",
+        "4. Experiment",
+        "5. Conclusions",
+        "Acknowledgments",
+        "Back matter",
+        "Author Contributions",
+        "Funding",
+        "Institutional Review Board Statement",
+        "Informed Consent Statement",
+        "Conflicts of Interest",
+        "Abbreviations",
+        "References",
+        "Figure 1 Article floats",
+        "Figure 2 Article floats",
+        "Figure 3 Article floats",
+        "Figure 4 Article floats",
+        "Figure 5 Article floats",
+        "Figure 6 Article floats",
+        "Figure 7 Article floats",
+        "Figure 8 Article floats",
+        "Figure 9 Article floats",
+        "Table 1 Article floats",
+        "Table 3 Article floats",
+        "Table 4 Article floats",
+        "Table 5 Article floats",
+        "Table 6 Article floats"
+      ],
+      "visibility": "SHARED",
+      "chunk_count": 106,
+      "chunk_count_method": "java_http_import"
+    }
+  ],
+  "license_evidence_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8470903/",
+  "research_question": "How can content and sequences support log anomaly detection?",
+  "research_method_and_data": "Evaluation on two system-log datasets; combines content representations with sequences (§§3–4).",
+  "metrics_and_contribution": "Detection metrics against named baselines and treatment of unseen logs."
+}

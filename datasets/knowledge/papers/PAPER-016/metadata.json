@@ -1,0 +1,114 @@
+{
+  "source_id": "PAPER-016",
+  "title": "The Westermo network traffic data set",
+  "authors": [
+    "Per Erik Strandberg",
+    "David Söderman",
+    "Alireza Dehlaghi-Ghadim",
+    "Miguel Leon",
+    "Tijana Markovic",
+    "Sasikumar Punnekkat",
+    "Mahshid Helali Moghadam",
+    "David Buffoni"
+  ],
+  "year": 2023,
+  "publication": "Data in Brief",
+  "publication_type": "academic_article",
+  "peer_reviewed": true,
+  "doi": "10.1016/j.dib.2023.109512",
+  "source_url": "https://doi.org/10.1016/j.dib.2023.109512",
+  "full_text_url": "https://pmc.ncbi.nlm.nih.gov/api/oai/v1/mh/?verb=GetRecord&identifier=oai:pubmedcentral.nih.gov:10482735&metadataPrefix=pmc",
+  "language": "en",
+  "license": "CC-BY-4.0",
+  "license_url": "https://creativecommons.org/licenses/by/4.0/",
+  "license_verified_at": "2026-12-08",
+  "redistribution_allowed": true,
+  "retrieved_at": "2026-12-08",
+  "publication_version": "Publisher journal article in PMC Open Access JATS via OAI-PMH",
+  "retraction_status": "No matching DOI in the checked Retraction Watch snapshot; no update flag in Crossref or JATS front matter. Publisher updates may follow.",
+  "topics": [
+    "SSH-related labeled network dataset"
+  ],
+  "quality_score": 79,
+  "quality_assessment": {
+    "relevance": {
+      "points": 27,
+      "max": 30,
+      "basis": "SSH-related labeled network dataset"
+    },
+    "methods_and_experiments": {
+      "points": 19,
+      "max": 25,
+      "basis": "Labeled capture from an industrial testbed, with a public repository and recorded feature tables. Data paper."
+    },
+    "venue_and_review": {
+      "points": 13,
+      "max": 15,
+      "basis": "Published journal article in Data in Brief; DOI and version metadata checked."
+    },
+    "reproducibility_and_data": {
+      "points": 15,
+      "max": 15,
+      "basis": "Dataset characteristics and event labels; no detector accuracy claim. Artifacts were not independently rerun."
+    },
+    "influence_and_follow_up": {
+      "points": null,
+      "max": 10,
+      "basis": "Not independently verified; contributes zero to the screening total."
+    },
+    "recency": {
+      "points": 5,
+      "max": 5,
+      "basis": "Publication year 2023; the project retains relevant earlier studies."
+    }
+  },
+  "relevance": "SSH-related labeled network dataset",
+  "research_limitations": "Testbed network labels do not identify authenticated users in operational sshd logs.",
+  "content_sha256": "0a897276ec17d1df03c2fe910b99bb8965229ef0a6e982996a15c13f9fdbd7d2",
+  "original_file_sha256": "3534d92606011093dcf45e4355c7f9391bd638d01f454c6300eb31c042982a6a",
+  "extraction_method": "PMC JATS XML to UTF-8 Markdown (deterministic Python)",
+  "conversion_notes": {
+    "media_markers": {
+      "fig": 4,
+      "nested-graphics": 4,
+      "supplementary-material": 1
+    },
+    "structured_tables_retained": 4,
+    "credited_or_unstructured_tables_omitted": 0,
+    "reference_entries": 10,
+    "description": "Normalized layout whitespace; kept source text, headings, citations, structured tables, captions, TeX or MathML. Media files, linked material, assets and standalone editor/peer-review records are outside this text edition. Review complex table grids and formulas against the source."
+  },
+  "import_files": [
+    {
+      "path": "papers/PAPER-016/content.md",
+      "title": "The Westermo network traffic data set",
+      "source": "https://doi.org/10.1016/j.dib.2023.109512",
+      "license": "CC-BY-4.0",
+      "byte_count": 24536,
+      "unicode_code_points": 24450,
+      "sha256": "0a897276ec17d1df03c2fe910b99bb8965229ef0a6e982996a15c13f9fdbd7d2",
+      "sequence": 1,
+      "sections": [
+        "Abstract and keywords",
+        "Main text",
+        "1 Value of the Data",
+        "2 Objective",
+        "3 Data Description",
+        "4 Experimental Design, Materials and Methods",
+        "Ethics Statements",
+        "CRediT authorship contribution statement",
+        "References",
+        "Appendix Supplementary materials",
+        "Data Availability",
+        "Back matter"
+      ],
+      "visibility": "SHARED",
+      "chunk_count": 49,
+      "chunk_count_method": "java_http_import"
+    }
+  ],
+  "license_evidence_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10482735/",
+  "research_question": "What telemetry supports experiments with labeled network events including SSH?",
+  "research_method_and_data": "Labeled capture from an industrial testbed, with a public repository and recorded feature tables. Data paper.",
+  "metrics_and_contribution": "Dataset characteristics and event labels; no detector accuracy claim."
+}

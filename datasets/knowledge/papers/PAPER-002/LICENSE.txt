@@ -1,0 +1,6 @@
+Cyber-Attack Prediction Based on Network Intrusion Detection Systems for Alert Correlation Techniques: A Survey
+Hashim Albasheer; Maheyzah Md Siraj; Azath Mubarakali; Omer Elsier Tayfour; Sayeed Salih; Mosab Hamdan; Suleman Khan; Anazida Zainal; Sameer Kamarudeen
+Sensors (Basel, Switzerland), 2022 — https://doi.org/10.3390/s22041494
+Verified 2026-12-08 in the deposited article’s permissions block.
+
+© 2022 by the authors.2022https://creativecommons.org/licenses/by/4.0/Licensee MDPI, Basel, Switzerland. This article is an open access article distributed under the terms and conditions of the Creative Commons Attribution (CC BY) license (https://creativecommons.org/licenses/by/4.0/).

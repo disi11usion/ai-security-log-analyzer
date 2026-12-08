@@ -1,0 +1,6 @@
+Log-based software monitoring: a systematic mapping study
+Jeanderson Cândido; Maurício Aniche; Arie van Deursen
+PeerJ Computer Science, 2021 — https://doi.org/10.7717/peerj-cs.489
+Verified 2026-12-08 in the deposited article’s permissions block.
+
+© 2021 Cândido et al.2021Cândido et al.https://creativecommons.org/licenses/by/4.0/This is an open access article distributed under the terms of the Creative Commons Attribution License, which permits unrestricted use, distribution, reproduction and adaptation in any medium and for any purpose provided that it is properly attributed. For attribution, the original author(s), title, publication source (PeerJ Computer Science) and either DOI or URL of the article must be cited.

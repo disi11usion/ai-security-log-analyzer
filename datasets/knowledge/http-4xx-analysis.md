@@ -1,20 +1,34 @@
-# HTTP 4xx 高频告警分析
+# Investigating a spike in HTTP 4xx responses
 
-来源：AI Security Log Analyzer 原创合成语料。许可：CC BY 4.0。
+Project playbook PLAYBOOK-HTTP-002 · AI Security Log Analyzer · CC BY 4.0
 
-## 概念与异常原因
+## Technical background
 
-4xx 表示请求遇到客户端侧条件或服务策略。401、403、404 和 429 提供不同调查线索，例如认证、授权、路由或限流。RULE-HTTP-002 在同一来源和源 IP 的 5 分钟 UTC 窗内累计 20 次 4xx 时告警。合并计数只用于启动核查。
+A 4xx code reports that a request was not fulfilled under client-related protocol or policy conditions. 401 concerns authentication credentials, 403 concerns refusal, 404 concerns a representation not found or its existence undisclosed, and 429 denotes too many requests. These are response semantics, not diagnoses of malicious behavior [STD-IETF-001, §15.5], [STD-IETF-003, §4].
 
-## 调查与误报
+## Project detection logic
 
-按状态码、方法和脱敏路径拆分证据，将同一窗口内的正常请求与错误请求比较。确认应用、反向代理或网关哪一层生成响应，结合部署和权限变更核对。合成情景中，旧客户端仍访问已迁移路由，引发 20 条 404。预期的授权拒绝或限流策略生效也可能触发告警。
+`RULE-HTTP-002` emits MEDIUM after 20 or more stored `HTTP_REQUEST` rows with status 400–499 inclusive for one source and normalized IP in a five-minute UTC window. Its evidence uses the same source/IP/type/window/status predicate as its count. A 2xx response can help investigation but will not appear in that evidence view [PROJECT-RULES], [PROJECT-EVIDENCE].
 
-## 处理与缓解
+## Evidence and workflow
 
-明确版本兼容或请求验证问题后联系负责团队修复。对于异常身份行为，保留认证日志和关联 ID，在受控范围限制高风险会话。不要写入原始 Cookie、查询凭据等调查中不需要的字段。
+1. Capture `sourceKey`, `sourceIp`, `windowStart`, `hitCount`, and evidence IDs. In Log Explorer, filter by source and time and then partition by status, method and path. Inspect neighboring success responses to understand the baseline.
+2. Check which tier generated the response and whether release, routing, authentication, authorization or rate-limit changes align in time. For repeated 404, distinguish normal stale links from unsupported navigation and possible probing. Redacted paths cannot show how many unique original targets were requested.
+3. In a synthetic case, an approved older client produces 20 404 rows after a route migration. Confirmation requires client version and change records. If logs show varied failures without owner context, leave the case unconfirmed and gather more evidence.
+4. Escalate when independent access-control, account or service evidence suggests an incident. Record the alternative explanations as well as the evidence supporting each classification [STD-NIST-002].
 
-## 参考
+## Mitigation and limits
 
-- [RFC 9110 §15.5 · 4xx 状态](https://www.rfc-editor.org/rfc/rfc9110.html#name-client-error-4xx)
-- [RFC 6585 · 429 Too Many Requests](https://www.rfc-editor.org/info/rfc6585/)
+Coordinate fixes to stale links, authentication handling or client backoff based on the verified cause. Avoid copying tokens, cookies or query strings into reports. This parser keeps status, method and a bounded route label; query strings and fragments are discarded and unknown path content is redacted. Raw referrer and user-agent are not retained [PROJECT-NGINX], [STD-OWASP-001, Data to exclude].
+
+## References
+
+Project source references verified at commit 764deeb14fbaad5f7025be271ce52e11de123dd0.
+
+- [PROJECT-EVIDENCE — Evidence window, status predicate and consistent pagination](https://github.com/disi11usion/ai-security-log-analyzer/blob/764deeb14fbaad5f7025be271ce52e11de123dd0/backend/src/main/java/com/aisecurityloganalyzer/detection/repository/DetectionRepository.java)
+- [PROJECT-NGINX — Nginx Combined parser and redaction](https://github.com/disi11usion/ai-security-log-analyzer/blob/764deeb14fbaad5f7025be271ce52e11de123dd0/backend/src/main/java/com/aisecurityloganalyzer/demo/ingestion/NginxCombinedParser.java)
+- [PROJECT-RULES — Detection rule thresholds and windows](https://github.com/disi11usion/ai-security-log-analyzer/blob/764deeb14fbaad5f7025be271ce52e11de123dd0/backend/src/main/java/com/aisecurityloganalyzer/detection/model/DetectionRule.java)
+- [STD-IETF-001 — RFC 9110: HTTP Semantics](https://www.rfc-editor.org/rfc/rfc9110.html)
+- [STD-IETF-003 — RFC 6585: Additional HTTP Status Codes](https://www.rfc-editor.org/rfc/rfc6585.html)
+- [STD-NIST-002 — NIST SP 800-61 Rev. 3: Incident Response Recommendations and Considerations for Cybersecurity Risk Management](https://csrc.nist.gov/pubs/sp/800/61/r3/final)
+- [STD-OWASP-001 — Logging Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html)

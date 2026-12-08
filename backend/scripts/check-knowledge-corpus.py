@@ -1,0 +1,116 @@
+"""Import the complete KB corpus into an empty, verified disposable local database."""
+
+import argparse
+import base64
+from hashlib import sha256
+import json
+from pathlib import Path
+import re
+import subprocess
+from uuid import UUID, uuid4
+
+from auth_test_client import TestSession
+
+MANIFEST = Path(__file__).resolve().parents[2] / 'datasets' / 'knowledge' / 'manifest.json'
+API = '/api/v1/knowledge/documents'
+
+
+def multipart(fields, filename, content):
+    boundary = uuid4().hex
+    parts = [
+        (f'--{boundary}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{value}\r\n').encode()
+        for k, value in fields.items()
+    ]
+    parts.extend([
+        (f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="{filename}"\r\n'
+         'Content-Type: text/markdown\r\n\r\n').encode() + content + b'\r\n',
+        f'--{boundary}--\r\n'.encode(),
+    ])
+    return b''.join(parts), {'Content-Type': f'multipart/form-data; boundary={boundary}'}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--port', type=int, required=True)
+    parser.add_argument('--database', required=True, help='Requires auth_test_knowledge_corpus_ prefix')
+    parser.add_argument('--record-counts', action='store_true', help='Write measured chunk counts to the manifest after a complete pass')
+    args = parser.parse_args()
+    if not re.fullmatch(r'auth_test_knowledge_corpus_[a-z0-9_]+', args.database):
+        parser.error('Refusing to import outside an auth_test_knowledge_corpus_… database')
+    manifest = json.loads(MANIFEST.read_text(encoding='utf-8'))
+    entries = [(source, item) for source in manifest['sources'] for item in source['import_files']]
+    client = TestSession(args.port)
+    client.login()
+    # A matching JDBC session row proves the HTTP server is using the selected disposable database.
+    session = UUID(base64.b64decode(client.session_cookie(), validate=True).decode())
+    check = subprocess.run(
+        ['psql', '-XqAt', '-v', 'ON_ERROR_STOP=1', '--dbname', args.database],
+        input=f"SELECT EXISTS (SELECT 1 FROM spring_session WHERE session_id = '{session}' "
+              "AND principal_name IS NOT NULL) AND NOT EXISTS (SELECT 1 FROM knowledge_document);",
+        text=True, capture_output=True, check=True,
+    )
+    if check.stdout.strip() != 't':
+        parser.error('HTTP session does not match the selected empty database')
+    _, raw = client.expect(API, 200)
+    assert json.loads(raw)['items'] == []
+    total_chunks = 0
+    first = True
+
+    for source, item in entries:
+        path = (MANIFEST.parent / item['path']).resolve()
+        assert path.is_relative_to(MANIFEST.parent.resolve())
+        content = path.read_bytes()
+        text = content.decode('utf-8')
+        assert sha256(content).hexdigest() == item['sha256']
+        title = item['title']
+        if len(source['import_files']) > 1:
+            title += f" [Part {item['sequence']}/{len(source['import_files'])}]"
+        body, headers = multipart({'title': title, 'source': item['source'], 'license': item['license'],
+                                   'visibility': item['visibility']}, path.name, content)
+        _, raw = client.expect(API, 201, method='POST', data=body, headers=headers)
+        uploaded = json.loads(raw)
+        document = API + '/' + uploaded['documentId']
+        version = document + '/versions/' + uploaded['version']['id']
+        _, raw = client.expect(document, 200)
+        info = json.loads(raw)
+        assert (info['status'], info['source'], info['license'], info['visibility']) == (
+            'CHUNKED', item['source'], item['license'], item['visibility'])
+        _, raw = client.expect(version, 200)
+        detail = json.loads(raw)
+        assert detail['content'] == text and detail['contentHash'] == item['sha256']
+        assert detail['version']['characterCount'] == len(text)
+        chunks = []
+        page = 0
+        while True:
+            _, raw = client.expect(f'{version}/chunks?page={page}&size=100', 200)
+            result = json.loads(raw)
+            chunks.extend(result['items'])
+            if not result['hasNext']:
+                break
+            page += 1
+        assert 0 < len(chunks) == uploaded['version']['chunkCount'] <= manifest['limits']['max_chunks']
+        assert any(chunk['headingPath'] for chunk in chunks), item['path']
+        if item['chunk_count'] is not None:
+            assert item['chunk_count'] == len(chunks), item['path']
+        for index, chunk in enumerate(chunks):
+            start, end = chunk['sourceStart'], chunk['sourceEnd']
+            assert chunk['chunkIndex'] == index and 0 <= start < end <= len(text)
+            assert text[start:end] == chunk['content'] and end-start == chunk['characterCount']
+            assert 0 < chunk['characterCount'] <= manifest['limits']['chunk_size']
+        if first:
+            duplicate, headers = multipart({}, path.name, content)
+            _, raw = client.expect(document + '/versions', 200, method='POST', data=duplicate, headers=headers)
+            replay = json.loads(raw)
+            assert replay['duplicate'] and replay['version']['id'] == uploaded['version']['id']
+            first = False
+        total_chunks += len(chunks)
+        item['chunk_count'] = len(chunks)
+        item['chunk_count_method'] = 'java_http_import'
+        print(f"PASS {source['source_id']} {item['path']} ({len(chunks)} chunks)", flush=True)
+    if args.record_counts:
+        MANIFEST.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+    print(f'PASS: {len(entries)} HTTP imports, {total_chunks} Java chunks, full offsets, metadata, SHA-256 and replay.')
+
+
+if __name__ == '__main__':
+    main()

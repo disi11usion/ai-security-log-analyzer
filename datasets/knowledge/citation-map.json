@@ -1,0 +1,477 @@
+{
+  "schema_version": 1,
+  "citations": [
+    {
+      "playbook_id": "PLAYBOOK-SSH-001",
+      "section": "Purpose and threat context",
+      "source_id": "STD-MITRE-001",
+      "source_locator": "T1110 overview and sub-techniques",
+      "claim_locator": "Use this playbook to triage a burst of rejected SSH authentication attempts. Password guessing, password spraying and reuse of previously exposed",
+      "review_status": "source_checked; maintainer review pending"
+    },
+    {
+      "playbook_id": "PLAYBOOK-SSH-001",
+      "section": "Project detection and evidence",
+      "source_id": "PROJECT-EVIDENCE",
+      "source_locator": "AlertQueryService.find; DetectionRepository; in-rule-window.sql; in-status-range.sql; paginate-evidence.sql",
+      "claim_locator": "`RULE-SSH-001` emits a HIGH alert when one `sourceKey` (configured log stream) and one normalized `sourceIp` have at least five stored `AUTH_FAIL",
+      "review_status": "source_checked; maintainer review pending"
+    },
+    {
+      "playbook_id": "PLAYBOOK-SSH-001",
+      "section": "Project detection and evidence",
+      "source_id": "PROJECT-RULES",
+      "source_locator": "DetectionRule definitions; matches; windowStart",
+      "claim_locator": "`RULE-SSH-001` emits a HIGH alert when one `sourceKey` (configured log stream) and one normalized `sourceIp` have at least five stored `AUTH_FAIL",
+      "review_status": "source_checked; maintainer review pending"
+    },
+    {
+      "playbook_id": "PLAYBOOK-SSH-001",
+      "section": "Project detection and evidence",
+      "source_id": "PROJECT-SSH",
+      "source_locator": "SshTextParser.parse and parseTime; SecurityEvent fields",
+      "claim_locator": "`RULE-SSH-001` emits a HIGH alert when one `sourceKey` (configured log stream) and one normalized `sourceIp` have at least five stored `AUTH_FAIL",
+      "review_status": "source_checked; maintainer review pending"
+    },
+    {
+      "playbook_id": "PLAYBOOK-SSH-001",
+      "section": "Investigation workflow",
+      "source_id": "STD-MITRE-002",
+      "source_locator": "T1078 overview and detection context",
+      "claim_locator": "1. Open **Alert Evidence**, record the source, IP, UTC interval and event IDs, and page through the matches. In **Log Explorer**, filter by the s",
+      "review_status": "source_checked; maintainer review pending"
+    },
+    {
+      "playbook_id": "PLAYBOOK-SSH-001",
+      "section": "Mitigation and limitations",
+      "source_id": "PROJECT-INGEST",
+      "source_locator": "DemoIngestionService.importEvents; insert-event.sql; threshold-and-conflict.sql",
+      "claim_locator": "Preserve bounded evidence and coordinate response with the service owner. Investigate automation failures before interrupting a shared access pat",
+      "review_status": "source_checked; maintainer review pending"
+    },
+    {
+      "playbook_id": "PLAYBOOK-SSH-001",
+      "section": "Mitigation and limitations",
+      "source_id": "PROJECT-SSH",
+      "source_locator": "SshTextParser.parse and parseTime; SecurityEvent fields",
+      "claim_locator": "Preserve bounded evidence and coordinate response with the service owner. Investigate automation failures before interrupting a shared access pat",
+      "review_status": "source_checked; maintainer review pending"
+    },
+    {
+      "playbook_id": "PLAYBOOK-SSH-001",
+      "section": "Mitigation and limitations",
+      "source_id": "STD-NIST-002",
+      "source_locator": "CSF 2.0 outcomes Detect, Respond and Recover",
+      "claim_locator": "Preserve bounded evidence and coordinate response with the service owner. Investigate automation failures before interrupting a shared access pat",
+      "review_status": "source_checked; maintainer review pending"
+    },
+    {
+      "playbook_id": "PLAYBOOK-SSH-002",
+      "section": "Technical background",
+      "source_id": "STD-IETF-002",
+      "source_locator": "§5 Authentication Requests; §7 Public Key; §8 Password",
+      "claim_locator": "The SSH user authentication protocol defines separate password and public-key mechanisms. A public-key authentication exchange can involve checki",
+      "review_status": "source_checked; maintainer review pending"
+    },
+    {
+      "playbook_id": "PLAYBOOK-SSH-002",
+      "section": "Project data model",
+      "source_id": "PROJECT-MODEL",
+      "source_locator": "SecurityEvent; LogController.list; select-events.sql",
+      "claim_locator": "The text importer recognizes supported `sshd` password/public-key messages with `Failed` or `Accepted` outcomes. The normalized types are `AUTH_F",
+      "review_status": "source_checked; maintainer review pending"
+    },
+    {
+      "playbook_id": "PLAYBOOK-SSH-002",
+      "section": "Project data model",
+      "source_id": "PROJECT-SSH",
+      "source_locator": "SshTextParser.parse and parseTime; SecurityEvent fields",
+      "claim_locator": "The text importer recognizes supported `sshd` password/public-key messages with `Failed` or `Accepted` outcomes. The normalized types are `AUTH_F",
+      "review_status": "source_checked; maintainer review pending"
+    },
+    {
+      "playbook_id": "PLAYBOOK-SSH-002",
+      "section": "Evidence and workflow",
+      "source_id": "STD-MITRE-002",
+      "source_locator": "T1078 overview and detection context",
+      "claim_locator": "1. Locate the alert in Alert Evidence. In Log Explorer, query `AUTH_FAILURE` and `AUTH_SUCCESS` for the same source and address around `windowSta",
+      "review_status": "source_checked; maintainer review pending"
+    },
+    {
+      "playbook_id": "PLAYBOOK-SSH-002",
+      "section": "Handling and limitations",
+      "source_id": "PROJECT-EVIDENCE",
+      "source_locator": "AlertQueryService.find; DetectionRepository; in-rule-window.sql; in-status-range.sql; paginate-evidence.sql",
+      "claim_locator": "Log successes and failures with appropriate privacy boundaries and verify that changes preserve coverage [STD-OWASP-001, Which events to log]. Ke",
+      "review_status": "source_checked; maintainer review pending"
+    },
+    {
+      "playbook_id": "PLAYBOOK-SSH-002",
+      "section": "Handling and limitations",
+      "source_id": "PROJECT-RULES",
+      "source_locator": "DetectionRule definitions; matches; windowStart",
+      "claim_locator": "Log successes and failures with appropriate privacy boundaries and verify that changes preserve coverage [STD-OWASP-001, Which events to log]. Ke",
+      "review_status": "source_checked; maintainer review pending"
+    },
+    {
+      "playbook_id": "PLAYBOOK-SSH-002",
+      "section": "Handling and limitations",
+      "source_id": "STD-OWASP-001",
+      "source_locator": "Which events to log; Event attributes; Data to exclude",
+      "claim_locator": "Log successes and failures with appropriate privacy boundaries and verify that changes preserve coverage [STD-OWASP-001, Which events to log]. Ke",
+      "review_status": "source_checked; maintainer review pending"
+    },
+    {
+      "playbook_id": "PLAYBOOK-SSH-003",
+      "section": "Scope and technical background",
+      "source_id": "STD-OPENSSH-001",
+      "source_locator": "AllowGroups, AuthenticationMethods, PermitRootLogin, PubkeyAuthentication",
+      "claim_locator": "Use this playbook when SSH failures increase near an administrative access, key or authentication-policy change. OpenSSH exposes specific control",
+      "review_status": "source_checked; maintainer review pending"
+    },
+    {
+      "playbook_id": "PLAYBOOK-SSH-003",
+      "section": "Scope and technical background",
+      "source_id": "STD-OWASP-002",
+      "source_locator": "Protect Against Automated Attacks; Logging and Monitoring",
+      "claim_locator": "Use this playbook when SSH failures increase near an administrative access, key or authentication-policy change. OpenSSH exposes specific control",
+      "review_status": "source_checked; maintainer review pending"
+    },
+    {
+      "playbook_id": "PLAYBOOK-SSH-003",
+      "section": "Project interpretation",
+      "source_id": "PROJECT-INGEST",
+      "source_locator": "DemoIngestionService.importEvents; insert-event.sql; threshold-and-conflict.sql",
+      "claim_locator": "`RULE-SSH-001` counts five or more rejected attempts within a five-minute UTC window for one source and IP. A higher count following a rollout co",
+      "review_status": "source_checked; maintainer review pending"
+    },
+    {
+      "playbook_id": "PLAYBOOK-SSH-003",
+      "section": "Project interpretation",
+      "source_id": "PROJECT-RULES",
+      "source_locator": "DetectionRule definitions; matches; windowStart",
+      "claim_locator": "`RULE-SSH-001` counts five or more rejected attempts within a five-minute UTC window for one source and IP. A higher count following a rollout co",
+      "review_status": "source_checked; maintainer review pending"
+    },
+    {
+      "playbook_id": "PLAYBOOK-SSH-003",
+      "section": "Required evidence and workflow",
+      "source_id": "STD-NIST-002",
+      "source_locator": "CSF 2.0 outcomes Detect, Respond and Recover",
+      "claim_locator": "1. Record the alert window and source in UTC. Compare Log Explorer's failures and successes before and after the approved change. The project doe",
+      "review_status": "source_checked; maintainer review pending"
+    },
+    {
+      "playbook_id": "PLAYBOOK-SSH-003",
+      "section": "Required evidence and workflow",
+      "source_id": "STD-OPENSSH-001",
+      "source_locator": "AllowGroups, AuthenticationMethods, PermitRootLogin, PubkeyAuthentication",
+      "claim_locator": "1. Record the alert window and source in UTC. Compare Log Explorer's failures and successes before and after the approved change. The project doe",
+      "review_status": "source_checked; maintainer review pending"
+    },
+    {
+      "playbook_id": "PLAYBOOK-SSH-003",
+      "section": "Risk and caveats",
+      "source_id": "PROJECT-MODEL",
+      "source_locator": "SecurityEvent; LogController.list; select-events.sql",
+      "claim_locator": "A shared egress address is a weak attribution signal. Prioritize findings affecting privileged identities when corroborated by host or identity e",
+      "review_status": "source_checked; maintainer review pending"
+    },
+    {
+      "playbook_id": "PLAYBOOK-HTTP-001",
+      "section": "Purpose and scope",
+      "source_id": "PAPER-008",
+      "source_locator": "§3 Denial of Service Attacks; scope in §2",
+      "claim_locator": "A request-rate alert indicates volume observed at the chosen log source. Application-layer availability problems can stem from expensive requests",
+      "review_status": "source_checked; maintainer review pending"
+    },
+    {
+      "playbook_id": "PLAYBOOK-HTTP-001",
+      "section": "Purpose and scope",
+      "source_id": "STD-OWASP-004",
+      "source_locator": "Application attacks; Software Design Concepts; Network attacks / Rate limiting",
+      "claim_locator": "A request-rate alert indicates volume observed at the chosen log source. Application-layer availability problems can stem from expensive requests",
+      "review_status": "source_checked; maintainer review pending"
+    },
+    {
+      "playbook_id": "PLAYBOOK-HTTP-001",
+      "section": "Project detection logic",
+      "source_id": "PROJECT-EVIDENCE",
+      "source_locator": "AlertQueryService.find; DetectionRepository; in-rule-window.sql; in-status-range.sql; paginate-evidence.sql",
+      "claim_locator": "`RULE-HTTP-001` emits MEDIUM at 120 stored `HTTP_REQUEST` events for the same `sourceKey` and `sourceIp` in a fixed, one-minute UTC interval. It ",
+      "review_status": "source_checked; maintainer review pending"
+    },
+    {
+      "playbook_id": "PLAYBOOK-HTTP-001",
+      "section": "Project detection logic",
+      "source_id": "PROJECT-INGEST",
+      "source_locator": "DemoIngestionService.importEvents; insert-event.sql; threshold-and-conflict.sql",
+      "claim_locator": "`RULE-HTTP-001` emits MEDIUM at 120 stored `HTTP_REQUEST` events for the same `sourceKey` and `sourceIp` in a fixed, one-minute UTC interval. It ",
+      "review_status": "source_checked; maintainer review pending"
+    },
+    {
+      "playbook_id": "PLAYBOOK-HTTP-001",
+      "section": "Project detection logic",
+      "source_id": "PROJECT-RULES",
+      "source_locator": "DetectionRule definitions; matches; windowStart",
+      "claim_locator": "`RULE-HTTP-001` emits MEDIUM at 120 stored `HTTP_REQUEST` events for the same `sourceKey` and `sourceIp` in a fixed, one-minute UTC interval. It ",
+      "review_status": "source_checked; maintainer review pending"
+    },
+    {
+      "playbook_id": "PLAYBOOK-HTTP-001",
+      "section": "Investigation workflow",
+      "source_id": "STD-NGINX-001",
+      "source_locator": "log_format and predefined combined format",
+      "claim_locator": "1. Open Alert Evidence and confirm the source, count and minute. In Log Explorer filter to the same source/IP and event range. Break down status ",
+      "review_status": "source_checked; maintainer review pending"
+    },
+    {
+      "playbook_id": "PLAYBOOK-HTTP-001",
+      "section": "Mitigation and limitations",
+      "source_id": "PROJECT-INGEST",
+      "source_locator": "DemoIngestionService.importEvents; insert-event.sql; threshold-and-conflict.sql",
+      "claim_locator": "Use approved controls appropriate to measured service load, such as route-specific rate limits and retry/backoff tuning. Validate the effect on l",
+      "review_status": "source_checked; maintainer review pending"
+    },
+    {
+      "playbook_id": "PLAYBOOK-HTTP-001",
+      "section": "Mitigation and limitations",
+      "source_id": "STD-NGINX-002",
+      "source_locator": "limit_req and rate-limiting behavior",
+      "claim_locator": "Use approved controls appropriate to measured service load, such as route-specific rate limits and retry/backoff tuning. Validate the effect on l",
+      "review_status": "source_checked; maintainer review pending"
+    },
+    {
+      "playbook_id": "PLAYBOOK-HTTP-002",
+      "section": "Technical background",
+      "source_id": "STD-IETF-001",
+      "source_locator": "§15.5; §15.5.2–§15.5.5",
+      "claim_locator": "A 4xx code reports that a request was not fulfilled under client-related protocol or policy conditions. 401 concerns authentication credentials, ",
+      "review_status": "source_checked; maintainer review pending"
+    },
+    {
+      "playbook_id": "PLAYBOOK-HTTP-002",
+      "section": "Technical background",
+      "source_id": "STD-IETF-003",
+      "source_locator": "§4 429 Too Many Requests",
+      "claim_locator": "A 4xx code reports that a request was not fulfilled under client-related protocol or policy conditions. 401 concerns authentication credentials, ",
+      "review_status": "source_checked; maintainer review pending"
+    },
+    {
+      "playbook_id": "PLAYBOOK-HTTP-002",
+      "section": "Project detection logic",
+      "source_id": "PROJECT-EVIDENCE",
+      "source_locator": "AlertQueryService.find; DetectionRepository; in-rule-window.sql; in-status-range.sql; paginate-evidence.sql",
+      "claim_locator": "`RULE-HTTP-002` emits MEDIUM after 20 or more stored `HTTP_REQUEST` rows with status 400–499 inclusive for one source and normalized IP in a five",
+      "review_status": "source_checked; maintainer review pending"
+    },
+    {
+      "playbook_id": "PLAYBOOK-HTTP-002",
+      "section": "Project detection logic",
+      "source_id": "PROJECT-RULES",
+      "source_locator": "DetectionRule definitions; matches; windowStart",
+      "claim_locator": "`RULE-HTTP-002` emits MEDIUM after 20 or more stored `HTTP_REQUEST` rows with status 400–499 inclusive for one source and normalized IP in a five",
+      "review_status": "source_checked; maintainer review pending"
+    },
+    {
+      "playbook_id": "PLAYBOOK-HTTP-002",
+      "section": "Evidence and workflow",
+      "source_id": "STD-NIST-002",
+      "source_locator": "CSF 2.0 outcomes Detect, Respond and Recover",
+      "claim_locator": "1. Capture `sourceKey`, `sourceIp`, `windowStart`, `hitCount`, and evidence IDs. In Log Explorer, filter by source and time and then partition by",
+      "review_status": "source_checked; maintainer review pending"
+    },
+    {
+      "playbook_id": "PLAYBOOK-HTTP-002",
+      "section": "Mitigation and limits",
+      "source_id": "PROJECT-NGINX",
+      "source_locator": "NginxCombinedParser.parse and redactPath",
+      "claim_locator": "Coordinate fixes to stale links, authentication handling or client backoff based on the verified cause. Avoid copying tokens, cookies or query st",
+      "review_status": "source_checked; maintainer review pending"
+    },
+    {
+      "playbook_id": "PLAYBOOK-HTTP-002",
+      "section": "Mitigation and limits",
+      "source_id": "STD-OWASP-001",
+      "source_locator": "Which events to log; Event attributes; Data to exclude",
+      "claim_locator": "Coordinate fixes to stale links, authentication handling or client backoff based on the verified cause. Avoid copying tokens, cookies or query st",
+      "review_status": "source_checked; maintainer review pending"
+    },
+    {
+      "playbook_id": "PLAYBOOK-WEB-001",
+      "section": "Technical background",
+      "source_id": "STD-IETF-001",
+      "source_locator": "§15.5; §15.5.2–§15.5.5",
+      "claim_locator": "Authentication establishes an identity for an application request; authorization evaluates that identity's access to a specific action or resourc",
+      "review_status": "source_checked; maintainer review pending"
+    },
+    {
+      "playbook_id": "PLAYBOOK-WEB-001",
+      "section": "Technical background",
+      "source_id": "STD-OWASP-005",
+      "source_locator": "Deny by Default; Validate the Permissions on Every Request",
+      "claim_locator": "Authentication establishes an identity for an application request; authorization evaluates that identity's access to a specific action or resourc",
+      "review_status": "source_checked; maintainer review pending"
+    },
+    {
+      "playbook_id": "PLAYBOOK-WEB-001",
+      "section": "Project scope and evidence",
+      "source_id": "PROJECT-MODEL",
+      "source_locator": "SecurityEvent; LogController.list; select-events.sql",
+      "claim_locator": "The demo imports supported Nginx Combined rows as `HTTP_REQUEST` events. It stores event time, source address, status, method, source identifier ",
+      "review_status": "source_checked; maintainer review pending"
+    },
+    {
+      "playbook_id": "PLAYBOOK-WEB-001",
+      "section": "Project scope and evidence",
+      "source_id": "PROJECT-NGINX",
+      "source_locator": "NginxCombinedParser.parse and redactPath",
+      "claim_locator": "The demo imports supported Nginx Combined rows as `HTTP_REQUEST` events. It stores event time, source address, status, method, source identifier ",
+      "review_status": "source_checked; maintainer review pending"
+    },
+    {
+      "playbook_id": "PLAYBOOK-WEB-001",
+      "section": "Project scope and evidence",
+      "source_id": "STD-NGINX-001",
+      "source_locator": "log_format and predefined combined format",
+      "claim_locator": "The demo imports supported Nginx Combined rows as `HTTP_REQUEST` events. It stores event time, source address, status, method, source identifier ",
+      "review_status": "source_checked; maintainer review pending"
+    },
+    {
+      "playbook_id": "PLAYBOOK-WEB-001",
+      "section": "Project scope and evidence",
+      "source_id": "PROJECT-EVIDENCE",
+      "source_locator": "AlertQueryService.find; DetectionRepository; in-rule-window.sql; in-status-range.sql; paginate-evidence.sql",
+      "claim_locator": "Both HTTP rules may apply to one window incident narrative. They measure different predicates and may share exact event IDs. Treat a frequency al",
+      "review_status": "source_checked; maintainer review pending"
+    },
+    {
+      "playbook_id": "PLAYBOOK-WEB-001",
+      "section": "Project scope and evidence",
+      "source_id": "PROJECT-RULES",
+      "source_locator": "DetectionRule definitions; matches; windowStart",
+      "claim_locator": "Both HTTP rules may apply to one window incident narrative. They measure different predicates and may share exact event IDs. Treat a frequency al",
+      "review_status": "source_checked; maintainer review pending"
+    },
+    {
+      "playbook_id": "PLAYBOOK-WEB-001",
+      "section": "Investigation and safe response",
+      "source_id": "STD-OWASP-001",
+      "source_locator": "Which events to log; Event attributes; Data to exclude",
+      "claim_locator": "1. Determine which source received the requests and compare the redacted route, method and status with normal behavior. Review authentication and",
+      "review_status": "source_checked; maintainer review pending"
+    },
+    {
+      "playbook_id": "PLAYBOOK-WEB-001",
+      "section": "Investigation and safe response",
+      "source_id": "STD-OWASP-005",
+      "source_locator": "Deny by Default; Validate the Permissions on Every Request",
+      "claim_locator": "1. Determine which source received the requests and compare the redacted route, method and status with normal behavior. Review authentication and",
+      "review_status": "source_checked; maintainer review pending"
+    },
+    {
+      "playbook_id": "PLAYBOOK-IR-001",
+      "section": "Purpose",
+      "source_id": "PAPER-002",
+      "source_locator": "§4 Generalized Components in Intrusion Alert Correlation Models",
+      "claim_locator": "Use this playbook to turn alert observations into a reproducible investigation record. NIST's incident-response profile frames detection, respons",
+      "review_status": "source_checked; maintainer review pending"
+    },
+    {
+      "playbook_id": "PLAYBOOK-IR-001",
+      "section": "Purpose",
+      "source_id": "STD-NIST-002",
+      "source_locator": "CSF 2.0 outcomes Detect, Respond and Recover",
+      "claim_locator": "Use this playbook to turn alert observations into a reproducible investigation record. NIST's incident-response profile frames detection, respons",
+      "review_status": "source_checked; maintainer review pending"
+    },
+    {
+      "playbook_id": "PLAYBOOK-IR-001",
+      "section": "Investigation workflow",
+      "source_id": "PROJECT-EVIDENCE",
+      "source_locator": "AlertQueryService.find; DetectionRepository; in-rule-window.sql; in-status-range.sql; paginate-evidence.sql",
+      "claim_locator": "1. Open Alert Evidence and page through the returned IDs. Use Log Explorer to inspect adjacent windows and related event types. An evidence reque",
+      "review_status": "source_checked; maintainer review pending"
+    },
+    {
+      "playbook_id": "PLAYBOOK-IR-001",
+      "section": "Investigation workflow",
+      "source_id": "PROJECT-MODEL",
+      "source_locator": "SecurityEvent; LogController.list; select-events.sql",
+      "claim_locator": "1. Open Alert Evidence and page through the returned IDs. Use Log Explorer to inspect adjacent windows and related event types. An evidence reque",
+      "review_status": "source_checked; maintainer review pending"
+    },
+    {
+      "playbook_id": "PLAYBOOK-IR-001",
+      "section": "Investigation workflow",
+      "source_id": "STD-NIST-001",
+      "source_locator": "§2.2 and §3 (log management infrastructure)",
+      "claim_locator": "1. Open Alert Evidence and page through the returned IDs. Use Log Explorer to inspect adjacent windows and related event types. An evidence reque",
+      "review_status": "source_checked; maintainer review pending"
+    },
+    {
+      "playbook_id": "PLAYBOOK-IR-001",
+      "section": "Investigation workflow",
+      "source_id": "STD-NIST-002",
+      "source_locator": "CSF 2.0 outcomes Detect, Respond and Recover",
+      "claim_locator": "1. Open Alert Evidence and page through the returned IDs. Use Log Explorer to inspect adjacent windows and related event types. An evidence reque",
+      "review_status": "source_checked; maintainer review pending"
+    },
+    {
+      "playbook_id": "PLAYBOOK-IR-001",
+      "section": "Investigation workflow",
+      "source_id": "STD-OWASP-001",
+      "source_locator": "Which events to log; Event attributes; Data to exclude",
+      "claim_locator": "1. Open Alert Evidence and page through the returned IDs. Use Log Explorer to inspect adjacent windows and related event types. An evidence reque",
+      "review_status": "source_checked; maintainer review pending"
+    },
+    {
+      "playbook_id": "PLAYBOOK-QA-001",
+      "section": "Technical background",
+      "source_id": "PAPER-001",
+      "source_locator": "§2 Evaluation of a Single IDS; §5 Conclusions",
+      "claim_locator": "A detection rule produces a reproducible observation for the data it received. A false positive depends on the operational event label and indepe",
+      "review_status": "source_checked; maintainer review pending"
+    },
+    {
+      "playbook_id": "PLAYBOOK-QA-001",
+      "section": "Technical background",
+      "source_id": "PAPER-REF-AXELSSON",
+      "source_locator": "Publisher abstract, base-rate framing only",
+      "claim_locator": "A detection rule produces a reproducible observation for the data it received. A false positive depends on the operational event label and indepe",
+      "review_status": "source_checked; maintainer review pending"
+    },
+    {
+      "playbook_id": "PLAYBOOK-QA-001",
+      "section": "Project sources of ambiguity",
+      "source_id": "PROJECT-INGEST",
+      "source_locator": "DemoIngestionService.importEvents; insert-event.sql; threshold-and-conflict.sql",
+      "claim_locator": "- Multiple users or services may share a translated address, bastion or HTTP proxy. A normalized IP is an aggregation key, not a user identity.",
+      "review_status": "source_checked; maintainer review pending"
+    },
+    {
+      "playbook_id": "PLAYBOOK-QA-001",
+      "section": "Project sources of ambiguity",
+      "source_id": "PROJECT-NGINX",
+      "source_locator": "NginxCombinedParser.parse and redactPath",
+      "claim_locator": "- Multiple users or services may share a translated address, bastion or HTTP proxy. A normalized IP is an aggregation key, not a user identity.",
+      "review_status": "source_checked; maintainer review pending"
+    },
+    {
+      "playbook_id": "PLAYBOOK-QA-001",
+      "section": "Project sources of ambiguity",
+      "source_id": "PROJECT-RULES",
+      "source_locator": "DetectionRule definitions; matches; windowStart",
+      "claim_locator": "- Multiple users or services may share a translated address, bastion or HTTP proxy. A normalized IP is an aggregation key, not a user identity.",
+      "review_status": "source_checked; maintainer review pending"
+    },
+    {
+      "playbook_id": "PLAYBOOK-QA-001",
+      "section": "Audit and calibration workflow",
+      "source_id": "PAPER-001",
+      "source_locator": "§2 Evaluation of a Single IDS; §5 Conclusions",
+      "claim_locator": "1. Verify evidence and count against rule predicate, UTC interval and source coverage. Use Log Explorer to examine neighboring windows and servic",
+      "review_status": "source_checked; maintainer review pending"
+    }
+  ]
+}

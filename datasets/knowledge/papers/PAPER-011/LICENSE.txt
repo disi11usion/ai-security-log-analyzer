@@ -1,0 +1,6 @@
+The dashboard says “perfect:” a systematic audit of label-free model monitoring and test-time adaptation under temporal distribution shift in network intrusion detection
+Wali Ahmed; Md Azizul Rahaman; Pappu Roy; Parves Alam
+Frontiers in Artificial Intelligence, 2026 — https://doi.org/10.3389/frai.2026.1928858
+Verified 2026-12-08 in the deposited article’s permissions block.
+
+Copyright © 2026 Ahmed, Rahaman, Roy and Alam.2026Ahmed, Rahaman, Roy and Alamhttps://creativecommons.org/licenses/by/4.0/This is an open-access article distributed under the terms of the Creative Commons Attribution License (CC BY). The use, distribution or reproduction in other forums is permitted, provided the original author(s) and the copyright owner(s) are credited and that the original publication in this journal is cited, in accordance with accepted academic practice. No use, distribution or reproduction is permitted which does not comply with these terms.

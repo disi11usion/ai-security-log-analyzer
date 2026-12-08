@@ -1,20 +1,33 @@
-# SSH 安全加固与验证
+# Investigating SSH alerts after access-control changes
 
-来源：AI Security Log Analyzer 原创合成语料。许可：CC BY 4.0。
+Project playbook PLAYBOOK-SSH-003 · AI Security Log Analyzer · CC BY 4.0
 
-## 概念与常见异常
+## Scope and technical background
 
-加固目标是缩小管理面、提高身份验证可靠性和保留审计能力。SSH 失败告警突然升高，可能是访问控制变更后任务仍在访问旧入口，或重复认证来自共享出口。
+Use this playbook when SSH failures increase near an administrative access, key or authentication-policy change. OpenSSH exposes specific controls for access eligibility and authentication methods, including `AllowGroups`, `PermitRootLogin`, `PubkeyAuthentication` and `AuthenticationMethods`. Their effects depend on the installed daemon and active configuration [STD-OPENSSH-001]. Web authentication guidance on monitoring failures and reviewing stronger authentication informs the process, but it is not a literal sshd configuration [STD-OWASP-002].
 
-## 调查与误报
+## Project interpretation
 
-先列出服务器的合法登录来源、管理员、自动化账号和紧急维护通道。用上线时间对比失败告警，检查是否同时出现密钥或授权变更。一次合成迁移会令多个自动化任务在同一跳板地址发生失败，单地址高计数可能覆盖多个合法任务。
+`RULE-SSH-001` counts five or more rejected attempts within a five-minute UTC window for one source and IP. A higher count following a rollout could indicate obsolete automation, legitimate clients losing access, continued unauthorized attempts or replayed text. It is unsafe to infer that a credential or host was compromised from that count [PROJECT-RULES], [PROJECT-INGEST].
 
-## 处理与缓解
+## Required evidence and workflow
 
-优先限制管理入口到批准的网络。按组织策略使用受管理公钥或证书，移除过期账号，给高权限维护启用合适的强认证。变更前准备验证账号和回滚路径，通过受控演练确认日志仍能区分失败和成功。把规则告警作为验证策略变更的一个信号。
+1. Record the alert window and source in UTC. Compare Log Explorer's failures and successes before and after the approved change. The project does not retain authentication method or identity, so use approved host audit records for that comparison.
+2. Confirm the actual target, approved administrative networks, automation owners, and service health. Synthetic example: several scheduled jobs are represented by one bastion address and fail after access groups change. Verify owners and change timestamps before treating this as a false positive.
+3. Establish whether intended access still works via an authorized recovery path. Record the change plan, rollback criteria, testing evidence and responsible approver. Do not use the alert alone as a trigger for account or network changes.
+4. If approved, limit unnecessary exposure and replace stale access; use organization-approved authentication and maintain an independent recovery path. Verify afterwards that legitimate access and security logging both still work [STD-NIST-002], [STD-OPENSSH-001].
 
-## 参考
+## Risk and caveats
 
-- [CISA · 管理员身份与访问管理建议](https://www.cisa.gov/sites/default/files/2023-12/ESF%20IDENTITY%20AND%20ACCESS%20MANAGEMENT%20RECOMMENDED%20BEST%20PRACTICES%20FOR%20ADMINISTRATORS%20PP-23-0248_508C.pdf)
-- [RFC 4252 · SSH 用户认证](https://datatracker.ietf.org/doc/html/rfc4252)
+A shared egress address is a weak attribution signal. Prioritize findings affecting privileged identities when corroborated by host or identity evidence. The project records no live configuration, firewall state, keys or session post-authentication activity [PROJECT-MODEL].
+
+## References
+
+Project source references verified at commit 764deeb14fbaad5f7025be271ce52e11de123dd0.
+
+- [PROJECT-INGEST — Transaction, window updates and input deduplication](https://github.com/disi11usion/ai-security-log-analyzer/blob/764deeb14fbaad5f7025be271ce52e11de123dd0/backend/src/main/java/com/aisecurityloganalyzer/demo/application/DemoIngestionService.java)
+- [PROJECT-MODEL — Normalized event and available Log Explorer filters](https://github.com/disi11usion/ai-security-log-analyzer/blob/764deeb14fbaad5f7025be271ce52e11de123dd0/backend/src/main/java/com/aisecurityloganalyzer/log/model/SecurityEvent.java)
+- [PROJECT-RULES — Detection rule thresholds and windows](https://github.com/disi11usion/ai-security-log-analyzer/blob/764deeb14fbaad5f7025be271ce52e11de123dd0/backend/src/main/java/com/aisecurityloganalyzer/detection/model/DetectionRule.java)
+- [STD-NIST-002 — NIST SP 800-61 Rev. 3: Incident Response Recommendations and Considerations for Cybersecurity Risk Management](https://csrc.nist.gov/pubs/sp/800/61/r3/final)
+- [STD-OPENSSH-001 — OpenBSD manual: sshd_config](https://man.openbsd.org/sshd_config)
+- [STD-OWASP-002 — Authentication Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html)

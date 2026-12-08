@@ -18,7 +18,7 @@ public class HeadingParagraphChunker implements TextChunker {
 
     private static final int MAX_CHUNKS = 512;
     private static final Pattern ATX = Pattern.compile(" {0,3}(#{1,6})(?:[ \\t]+(.*)|[ \\t]*)");
-    private static final Pattern FENCE = Pattern.compile(" {0,3}(\u0060{3,}|~{3,})(.*)");
+    private static final Pattern FENCE = Pattern.compile(" {0,3}(`{3,}|~{3,})(.*)");
     private static final Pattern SETEXT = Pattern.compile(" {0,3}(=+|-+)[ \\t]*");
     private static final Pattern BLOCK_MARKER = Pattern.compile(
             "^ {0,3}(?:>[ \\t]?|(?:[-+*]|[0-9]+[.)])[ \\t]+|#{1,6}(?:[ \\t]|$)).*");
@@ -28,7 +28,7 @@ public class HeadingParagraphChunker implements TextChunker {
 
     public HeadingParagraphChunker(@Value("${knowledge.chunking.size:800}") int size,
                                    @Value("${knowledge.chunking.overlap:100}") int overlap) {
-        if (size < 1 || size > 4096 || overlap < 0 || overlap >= size) {
+        if (size > 4096 || overlap < 0 || overlap >= size) {
             throw new IllegalArgumentException("Chunk size must be 1–4096 and overlap must be smaller");
         }
         this.size = size;

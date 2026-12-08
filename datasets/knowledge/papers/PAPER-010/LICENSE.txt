@@ -1,0 +1,6 @@
+Anomaly-based intrusion detection on benchmark datasets for network security: a comprehensive evaluation
+L. K. Suresh Kumar; Srihith Reddy Nethi; Ravi Uyyala; Padmavathi Vurubindi; Sujatha Canavoy Narahari; Ashok Kumar Das; Vivekananda Bhat K; Mohammed J. F. Alenazi
+Scientific Reports, 2026 — https://doi.org/10.1038/s41598-026-38317-w
+Verified 2026-12-08 in the deposited article’s permissions block.
+
+© The Author(s) 20262026https://creativecommons.org/licenses/by/4.0/Open Access This article is licensed under a Creative Commons Attribution 4.0 International License, which permits use, sharing, adaptation, distribution and reproduction in any medium or format, as long as you give appropriate credit to the original author(s) and the source, provide a link to the Creative Commons licence, and indicate if changes were made. The images or other third party material in this article are included in the article’s Creative Commons licence, unless indicated otherwise in a credit line to the material. If material is not included in the article’s Creative Commons licence and your intended use is not permitted by statutory regulation or exceeds the permitted use, you will need to obtain permission directly from the copyright holder. To view a copy of this licence, visit http://creativecommons.org/licenses/by/4.0/.

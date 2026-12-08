@@ -1,0 +1,119 @@
+{
+  "source_id": "PAPER-015",
+  "title": "MeCoLog: Meta-contrastive learning for cross-system few-shot log-based anomaly detection",
+  "authors": [
+    "Manh Tuan Nguyen",
+    "Tuan Phong Tran",
+    "Le Dinh Trang Dang",
+    "Van Loi Cao"
+  ],
+  "year": 2026,
+  "publication": "PLOS One",
+  "publication_type": "academic_article",
+  "peer_reviewed": true,
+  "doi": "10.1371/journal.pone.0356907",
+  "source_url": "https://doi.org/10.1371/journal.pone.0356907",
+  "full_text_url": "https://pmc.ncbi.nlm.nih.gov/api/oai/v1/mh/?verb=GetRecord&identifier=oai:pubmedcentral.nih.gov:13521359&metadataPrefix=pmc",
+  "language": "en",
+  "license": "CC-BY-4.0",
+  "license_url": "https://creativecommons.org/licenses/by/4.0/",
+  "license_verified_at": "2026-12-08",
+  "redistribution_allowed": true,
+  "retrieved_at": "2026-12-08",
+  "publication_version": "Publisher journal article in PMC Open Access JATS via OAI-PMH",
+  "retraction_status": "No matching DOI in the checked Retraction Watch snapshot; no update flag in Crossref or JATS front matter. Publisher updates may follow.",
+  "topics": [
+    "cross-system log drift and low-label evaluation"
+  ],
+  "quality_score": 79,
+  "quality_assessment": {
+    "relevance": {
+      "points": 24,
+      "max": 30,
+      "basis": "cross-system log drift and low-label evaluation"
+    },
+    "methods_and_experiments": {
+      "points": 23,
+      "max": 25,
+      "basis": "Cross-system comparisons across HDFS, BGL, Thunderbird, Hadoop and AIT-LDS v2.0, with a named protocol."
+    },
+    "venue_and_review": {
+      "points": 13,
+      "max": 15,
+      "basis": "Published journal article in PLOS One; DOI and version metadata checked."
+    },
+    "reproducibility_and_data": {
+      "points": 14,
+      "max": 15,
+      "basis": "Few-shot benchmark detection metrics and comparative baselines. Artifacts were not independently rerun."
+    },
+    "influence_and_follow_up": {
+      "points": null,
+      "max": 10,
+      "basis": "Not independently verified; contributes zero to the screening total."
+    },
+    "recency": {
+      "points": 5,
+      "max": 5,
+      "basis": "Publication year 2026; the project retains relevant earlier studies."
+    }
+  },
+  "relevance": "cross-system log drift and low-label evaluation",
+  "research_limitations": "System mix and experimental setup limit direct transfer to the project.",
+  "content_sha256": "b7a56be3c863aa70b375843e1ef54613d4745ffccf99bdde8c1d75036f39b59d",
+  "original_file_sha256": "e3c1de92c05176ac79ff4c2e1e5b6b2a3cf946b745931bfc76892cb5f730b8cd",
+  "extraction_method": "PMC JATS XML to UTF-8 Markdown (deterministic Python)",
+  "conversion_notes": {
+    "media_markers": {
+      "fig": 11,
+      "nested-graphics": 12
+    },
+    "structured_tables_retained": 6,
+    "credited_or_unstructured_tables_omitted": 0,
+    "reference_entries": 32,
+    "description": "Normalized layout whitespace; kept source text, headings, citations, structured tables, captions, TeX or MathML. Media files, linked material, assets and standalone editor/peer-review records are outside this text edition. Review complex table grids and formulas against the source."
+  },
+  "import_files": [
+    {
+      "path": "papers/PAPER-015/part-01.md",
+      "title": "MeCoLog: Meta-contrastive learning for cross-system few-shot log-based anomaly detection",
+      "source": "https://doi.org/10.1371/journal.pone.0356907",
+      "license": "CC-BY-4.0",
+      "byte_count": 63218,
+      "unicode_code_points": 62812,
+      "sha256": "5abe36fe23be9274d2ae517f7ea0f042c0844bec8f04ff8f7d91b43b1b0ccc56",
+      "sequence": 1,
+      "sections": [
+        "Abstract and keywords",
+        "Introduction",
+        "Background and motivation",
+        "Methodology"
+      ],
+      "visibility": "SHARED",
+      "chunk_count": 125,
+      "chunk_count_method": "java_http_import"
+    },
+    {
+      "path": "papers/PAPER-015/part-02.md",
+      "title": "MeCoLog: Meta-contrastive learning for cross-system few-shot log-based anomaly detection",
+      "source": "https://doi.org/10.1371/journal.pone.0356907",
+      "license": "CC-BY-4.0",
+      "byte_count": 52248,
+      "unicode_code_points": 51952,
+      "sha256": "e61bea5d71cb67416593ddbe5fe43ad990b4f0c63ed3c56f28d1ab4b9e1f26e2",
+      "sequence": 2,
+      "sections": [
+        "Experiments",
+        "Conclusion",
+        "References"
+      ],
+      "visibility": "SHARED",
+      "chunk_count": 98,
+      "chunk_count_method": "java_http_import"
+    }
+  ],
+  "license_evidence_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13521359/",
+  "research_question": "Can few-shot cross-system adaptation benefit log anomaly detection?",
+  "research_method_and_data": "Cross-system comparisons across HDFS, BGL, Thunderbird, Hadoop and AIT-LDS v2.0, with a named protocol.",
+  "metrics_and_contribution": "Few-shot benchmark detection metrics and comparative baselines."
+}

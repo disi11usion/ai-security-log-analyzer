@@ -1,0 +1,6 @@
+High-Speed Network DDoS Attack Detection: A Survey
+Rana M. Abdul Haseeb-ur-rehman; Azana Hafizah Mohd Aman; Mohammad Kamrul Hasan; Khairul Akram Zainol Ariffin; Abdallah Namoun; Ali Tufail; Ki-Hyung Kim
+Sensors (Basel, Switzerland), 2023 — https://doi.org/10.3390/s23156850
+Verified 2026-12-08 in the deposited article’s permissions block.
+
+© 2023 by the authors.2023https://creativecommons.org/licenses/by/4.0/Licensee MDPI, Basel, Switzerland. This article is an open access article distributed under the terms and conditions of the Creative Commons Attribution (CC BY) license (https://creativecommons.org/licenses/by/4.0/).

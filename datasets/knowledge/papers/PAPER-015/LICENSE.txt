@@ -1,0 +1,6 @@
+MeCoLog: Meta-contrastive learning for cross-system few-shot log-based anomaly detection
+Manh Tuan Nguyen; Tuan Phong Tran; Le Dinh Trang Dang; Van Loi Cao
+PLOS One, 2026 — https://doi.org/10.1371/journal.pone.0356907
+Verified 2026-12-08 in the deposited article’s permissions block.
+
+© 2026 Nguyen et al2026Nguyen et alhttps://creativecommons.org/licenses/by/4.0/This is an open access article distributed under the terms of the Creative Commons Attribution License, which permits unrestricted use, distribution, and reproduction in any medium, provided the original author and source are credited.

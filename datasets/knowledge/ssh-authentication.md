@@ -1,19 +1,34 @@
-# 读懂 SSH 认证结果
+# Interpreting SSH authentication records
 
-来源：AI Security Log Analyzer 原创合成语料。许可：CC BY 4.0。
+Project playbook PLAYBOOK-SSH-002 · AI Security Log Analyzer · CC BY 4.0
 
-## 概念与异常原因
+## Technical background
 
-SSH 用户认证可使用公钥或密码。失败记录是某次认证尝试的结果，同一个连接可能有多条相关记录。RULE-SSH-001 只累计标准化后的 AUTH_FAILURE，AUTH_SUCCESS 不应计入失败阈值，但值得在时间线上一起查看。
+The SSH user authentication protocol defines separate password and public-key mechanisms. A public-key authentication exchange can involve checking whether a key is acceptable before submitting a signature. Protocol responses include success and failure, and method progression is distinct from subsequent user activity [STD-IETF-002, §§5–8]. Operational OpenSSH logs are another view of that process.
 
-## 调查与误报
+## Project data model
 
-将失败和成功按日志来源、时间和连接上下文关联。客户端可能先试一个未授权公钥，再使用获准的密钥成功；服务端账号禁用、权限调整、密钥轮换和连接迁移也会导致突增。日志只包含有限字段时，用部署记录和获准的主机审计补齐，避免从相邻事件直接推断同一个人。
+The text importer recognizes supported `sshd` password/public-key messages with `Failed` or `Accepted` outcomes. The normalized types are `AUTH_FAILURE` and `AUTH_SUCCESS`. Traditional syslog timestamps require a year and a time zone, with ambiguous daylight-saving transitions rejected; an ISO timestamp needs its own UTC offset. Stored event time is normalized for UTC comparison. The project does not retain the original message, method, user, target host string or source port as event fields [PROJECT-SSH], [PROJECT-MODEL].
 
-## 处理与缓解
+## Evidence and workflow
 
-最先确认服务器支持的认证方式与授权清单是否一致。将自动化与人工账号分开，给各自凭据设置负责人和变更记录。针对成功记录发现的异常，按照事件响应流程保留证据并限制可疑账号权限。定期排查失效密钥和重试配置。
+1. Locate the alert in Alert Evidence. In Log Explorer, query `AUTH_FAILURE` and `AUTH_SUCCESS` for the same source and address around `windowStart`. Remember that an evidence list for the failure rule contains failures only.
+2. Compare each normalized event with authorized target-host records using time, source and change context. Group protocol attempts using corroborating connection information if available; a sequence of adjacent rows is insufficient to identify one SSH connection.
+3. Verify expected identity and credential lifecycle with authorized records. An approved client might offer an unacceptable key before the intended key, or a service could still have an outdated configuration after rotation. Record the distinction as a hypothesis until confirmed.
+4. To evaluate suspected successful misuse, seek session or process audit records and expected administrative work. A successful authentication establishes neither the user's identity beyond the credential nor the commands subsequently run [STD-MITRE-002].
 
-## 参考
+## Handling and limitations
 
-- [RFC 4252 · 用户认证方式与结果](https://datatracker.ietf.org/doc/html/rfc4252)
+Log successes and failures with appropriate privacy boundaries and verify that changes preserve coverage [STD-OWASP-001, Which events to log]. Keep sensitive identifiers in authorized systems and cite protected evidence by reference in the incident record. `RULE-SSH-001` counts matching stored attempts per source and IP. It does not count unique users, SSH connections or keys [PROJECT-RULES], [PROJECT-EVIDENCE].
+
+## References
+
+Project source references verified at commit 764deeb14fbaad5f7025be271ce52e11de123dd0.
+
+- [PROJECT-EVIDENCE — Evidence window, status predicate and consistent pagination](https://github.com/disi11usion/ai-security-log-analyzer/blob/764deeb14fbaad5f7025be271ce52e11de123dd0/backend/src/main/java/com/aisecurityloganalyzer/detection/repository/DetectionRepository.java)
+- [PROJECT-MODEL — Normalized event and available Log Explorer filters](https://github.com/disi11usion/ai-security-log-analyzer/blob/764deeb14fbaad5f7025be271ce52e11de123dd0/backend/src/main/java/com/aisecurityloganalyzer/log/model/SecurityEvent.java)
+- [PROJECT-RULES — Detection rule thresholds and windows](https://github.com/disi11usion/ai-security-log-analyzer/blob/764deeb14fbaad5f7025be271ce52e11de123dd0/backend/src/main/java/com/aisecurityloganalyzer/detection/model/DetectionRule.java)
+- [PROJECT-SSH — SSH log parser and retained fields](https://github.com/disi11usion/ai-security-log-analyzer/blob/764deeb14fbaad5f7025be271ce52e11de123dd0/backend/src/main/java/com/aisecurityloganalyzer/demo/ingestion/SshTextParser.java)
+- [STD-IETF-002 — RFC 4252: The Secure Shell (SSH) Authentication Protocol](https://www.rfc-editor.org/rfc/rfc4252.html)
+- [STD-MITRE-002 — MITRE ATT&CK T1078: Valid Accounts](https://attack.mitre.org/techniques/T1078/)
+- [STD-OWASP-001 — Logging Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html)

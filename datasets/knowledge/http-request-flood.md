@@ -1,20 +1,34 @@
-# HTTP 请求频率告警与资源压力
+# Investigating high HTTP request frequency
 
-来源：AI Security Log Analyzer 原创合成语料。许可：CC BY 4.0。
+Project playbook PLAYBOOK-HTTP-001 · AI Security Log Analyzer · CC BY 4.0
 
-## 概念与异常原因
+## Purpose and scope
 
-应用层资源压力可能表现为连接积压、响应变慢和错误率上升。RULE-HTTP-001 在同一来源和源 IP 的 1 分钟 UTC 窗内累计 120 次请求时告警。计数涵盖成功与失败，无论背后是突发访问、重试还是异常自动化。
+A request-rate alert indicates volume observed at the chosen log source. Application-layer availability problems can stem from expensive requests, queuing or downstream constraints. Review service metrics and capacity alongside volume [STD-OWASP-004], [PAPER-008, denial-of-service survey scope]. Neither a single-source count nor the survey establishes an attack in this deployment.
 
-## 调查与误报
+## Project detection logic
 
-按事件时间对比请求数、延迟、响应状态分布和主要脱敏路由，核查是否同时发生缓存失效、发布或依赖抖动。合成情景中，发布后代理地址在一分钟内出现 120 次请求，但大多是成功的健康检查，服务耗时保持稳定。共享网关可能把许多客户端合并到同一个源 IP，固定窗还可能把短时活动切到两个窗口。
+`RULE-HTTP-001` emits MEDIUM at 120 stored `HTTP_REQUEST` events for the same `sourceKey` and `sourceIp` in a fixed, one-minute UTC interval. It has no status-code restriction. The same 4xx row may also be evidence for `RULE-HTTP-002` and is stored only once. `windowStart` denotes the first included instant. Evidence follows event time and ID order and is paginated [PROJECT-RULES], [PROJECT-INGEST], [PROJECT-EVIDENCE].
 
-## 处理与缓解
+## Investigation workflow
 
-在服务负责人确认影响后，结合容量和基线调整入口限流及客户端退避。将基础健康检查与高成本请求分别观察，监控限制触发后的错误与可用性。进行负载回放前先在隔离环境约定窗口和停止标准。
+1. Open Alert Evidence and confirm the source, count and minute. In Log Explorer filter to the same source/IP and event range. Break down status and redacted paths, then inspect adjacent windows and other addresses separately. Adjacent intervals can reveal a burst split by a UTC boundary.
+2. Request corroborating service evidence if authorized, such as queue depth, tail latency, error rate, resource use, cache behavior and load balancer attribution. The project captures none of those measurements. Nginx log fields depend on the configured format [STD-NGINX-001].
+3. Ask whether a planned launch, health checker, shared reverse proxy, retry storm or cache flush can explain the observed rate. In a synthetic case, 120 rows from `198.51.100.7` are mostly health-check responses and no corroborating service degradation is found.
+4. Evaluate whether there is a sustained impact or credible abusive behavior. Document what is known, what is plausibly benign and which measurements are missing.
 
-## 参考
+## Mitigation and limitations
 
-- [Application Layer Denial-of-Service Attacks and Defense Mechanisms · ACM Computing Surveys](https://doi.org/10.1145/3448291)
-- [OWASP API Security · 资源消耗](https://devguide.owasp.org/en/07-training-education/07-api-top-ten/)
+Use approved controls appropriate to measured service load, such as route-specific rate limits and retry/backoff tuning. Validate the effect on legitimate clients before broadening controls. Nginx `limit_req` is a separate configurable rate limiter [STD-NGINX-002]. The demo threshold is not a capacity baseline. Per-IP grouping can mask distributed traffic, fixed windows split bursts, and text replay adds rows [PROJECT-INGEST].
+
+## References
+
+Project source references verified at commit 764deeb14fbaad5f7025be271ce52e11de123dd0.
+
+- [PAPER-008 — High-Speed Network DDoS Attack Detection: A Survey](https://doi.org/10.3390/s23156850)
+- [PROJECT-EVIDENCE — Evidence window, status predicate and consistent pagination](https://github.com/disi11usion/ai-security-log-analyzer/blob/764deeb14fbaad5f7025be271ce52e11de123dd0/backend/src/main/java/com/aisecurityloganalyzer/detection/repository/DetectionRepository.java)
+- [PROJECT-INGEST — Transaction, window updates and input deduplication](https://github.com/disi11usion/ai-security-log-analyzer/blob/764deeb14fbaad5f7025be271ce52e11de123dd0/backend/src/main/java/com/aisecurityloganalyzer/demo/application/DemoIngestionService.java)
+- [PROJECT-RULES — Detection rule thresholds and windows](https://github.com/disi11usion/ai-security-log-analyzer/blob/764deeb14fbaad5f7025be271ce52e11de123dd0/backend/src/main/java/com/aisecurityloganalyzer/detection/model/DetectionRule.java)
+- [STD-NGINX-001 — Module ngx_http_log_module](https://nginx.org/en/docs/http/ngx_http_log_module.html)
+- [STD-NGINX-002 — Module ngx_http_limit_req_module](https://nginx.org/en/docs/http/ngx_http_limit_req_module.html)
+- [STD-OWASP-004 — Denial of Service Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Denial_of_Service_Cheat_Sheet.html)

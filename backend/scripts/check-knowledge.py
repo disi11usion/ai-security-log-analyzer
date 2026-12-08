@@ -171,7 +171,9 @@ assert call(admin, f'/{doc}/versions/{first_version}')[1] == detail
 assert call(analyst)[1]['items'] == []
 
 dataset = Path(__file__).resolve().parents[2] / 'datasets' / 'knowledge'
-examples = [file for file in sorted(dataset.glob('*.md')) if file.name != 'README.md']
+corpus = json.loads((dataset / 'manifest.json').read_text(encoding='utf-8'))
+examples = [dataset / item['path'] for entry in corpus['sources']
+            if entry['publication_type'] == 'project_playbook' for item in entry['import_files']]
 assert len(examples) >= 8
 for file in examples:
     _, result = upload(admin, content=file.read_bytes(), filename=file.name, title=file.stem)

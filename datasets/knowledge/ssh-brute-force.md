@@ -1,20 +1,34 @@
-# SSH 密码猜测告警调查
+# Investigating repeated SSH authentication failures
 
-来源：AI Security Log Analyzer 原创合成语料。许可：CC BY 4.0。
+Project playbook PLAYBOOK-SSH-001 · AI Security Log Analyzer · CC BY 4.0
 
-## 概念与异常原因
+## Purpose and threat context
 
-多次 SSH 认证失败可能来自密码猜测、已过期的服务凭据或客户端重复重连。项目的 RULE-SSH-001 对同一日志来源和源 IP 在 5 分钟 UTC 窗内累计 5 次失败发出 HIGH 告警。这条规则描述失败频次，无法单凭计数判断登录者身份或是否有成功入侵。
+Use this playbook to triage a burst of rejected SSH authentication attempts. Password guessing, password spraying and reuse of previously exposed credentials are different hypotheses. The ATT&CK Brute Force technique distinguishes them [STD-MITRE-001]. A frequency alert from this project provides a reason to investigate. It cannot establish the technique, operator or outcome.
 
-## 调查与误报
+## Project detection and evidence
 
-先逐条查看证据的 UTC 时间，再对照管理员维护记录、身份系统和目标主机的成功认证记录。检查失败是否集中在一个账号、是否紧接成功登录，以及审计日志有没有空档。合成例子中，192.0.2.44 在两分钟内出现 5 条失败，随后确认是轮换后未更新的备份任务。共享跳板机、密码输错和自动化重试都可能造成类似图形。
+`RULE-SSH-001` emits a HIGH alert when one `sourceKey` (configured log stream) and one normalized `sourceIp` have at least five stored `AUTH_FAILURE` events in a five-minute, UTC-aligned window. `windowStart` is inclusive, the end is exclusive, and `hitCount` is the current number of matching rows. A stored `AUTH_SUCCESS` does not contribute to the count. Failed public-key attempts also count. Treat HIGH as a project prioritization choice [PROJECT-RULES], [PROJECT-SSH], [PROJECT-EVIDENCE].
 
-## 处理与缓解
+## Investigation workflow
 
-对异常来源提高观察优先级。发现可疑成功登录时，保留日志并按批准的响应流程验证会话和账号变更，再决定隔离或凭据轮换。对重复误报修复失败的自动化任务，避免一律阻断共享出口。定期检查公钥和账号生命周期。
+1. Open **Alert Evidence**, record the source, IP, UTC interval and event IDs, and page through the matches. In **Log Explorer**, filter by the same source and IP. Inspect success and failure separately, including the adjacent windows.
+2. Confirm the source maps to the expected host or collector. Compare the timestamp and import metadata with authorized host authentication and identity records. Preserve the distinction between the event time and the time an observer ingested it.
+3. Check approved maintenance, bastion/NAT mappings and automation owners. A synthetic example is five failures from `192.0.2.44` after a backup credential rotation. An owner and a deployment record are stronger evidence for that explanation than the address or count alone.
+4. Escalate for corroboration if an unexpected successful authentication, privileged operation or unauthorized change aligns with the failure burst. A success from the same IP could belong to a different user behind a shared gateway [STD-MITRE-002].
 
-## 参考
+## Mitigation and limitations
 
-- [RFC 4252 · SSH 认证协议](https://datatracker.ietf.org/doc/html/rfc4252)
-- [NIST SP 800-61 Rev. 3 · 事件响应](https://csrc.nist.gov/pubs/sp/800/61/r3/final)
+Preserve bounded evidence and coordinate response with the service owner. Investigate automation failures before interrupting a shared access path. If accounts or sessions are credibly affected, follow the approved incident process for restriction, revocation or recovery [STD-NIST-002]. This application retains neither SSH usernames nor session identifiers, so it cannot establish account attribution. Text imports have no stable external event IDs. Reimported text and late arrivals can alter a historical count [PROJECT-SSH], [PROJECT-INGEST].
+
+## References
+
+Project source references verified at commit 764deeb14fbaad5f7025be271ce52e11de123dd0.
+
+- [PROJECT-EVIDENCE — Evidence window, status predicate and consistent pagination](https://github.com/disi11usion/ai-security-log-analyzer/blob/764deeb14fbaad5f7025be271ce52e11de123dd0/backend/src/main/java/com/aisecurityloganalyzer/detection/repository/DetectionRepository.java)
+- [PROJECT-INGEST — Transaction, window updates and input deduplication](https://github.com/disi11usion/ai-security-log-analyzer/blob/764deeb14fbaad5f7025be271ce52e11de123dd0/backend/src/main/java/com/aisecurityloganalyzer/demo/application/DemoIngestionService.java)
+- [PROJECT-RULES — Detection rule thresholds and windows](https://github.com/disi11usion/ai-security-log-analyzer/blob/764deeb14fbaad5f7025be271ce52e11de123dd0/backend/src/main/java/com/aisecurityloganalyzer/detection/model/DetectionRule.java)
+- [PROJECT-SSH — SSH log parser and retained fields](https://github.com/disi11usion/ai-security-log-analyzer/blob/764deeb14fbaad5f7025be271ce52e11de123dd0/backend/src/main/java/com/aisecurityloganalyzer/demo/ingestion/SshTextParser.java)
+- [STD-MITRE-001 — MITRE ATT&CK T1110: Brute Force](https://attack.mitre.org/techniques/T1110/)
+- [STD-MITRE-002 — MITRE ATT&CK T1078: Valid Accounts](https://attack.mitre.org/techniques/T1078/)
+- [STD-NIST-002 — NIST SP 800-61 Rev. 3: Incident Response Recommendations and Considerations for Cybersecurity Risk Management](https://csrc.nist.gov/pubs/sp/800/61/r3/final)

@@ -1,0 +1,6 @@
+The Westermo network traffic data set
+Per Erik Strandberg; David Söderman; Alireza Dehlaghi-Ghadim; Miguel Leon; Tijana Markovic; Sasikumar Punnekkat; Mahshid Helali Moghadam; David Buffoni
+Data in Brief, 2023 — https://doi.org/10.1016/j.dib.2023.109512
+Verified 2026-12-08 in the deposited article’s permissions block.
+
+© 2023 The Authors2023https://creativecommons.org/licenses/by/4.0/This is an open access article under the CC BY license (http://creativecommons.org/licenses/by/4.0/).

@@ -1,0 +1,146 @@
+{
+  "source_id": "PAPER-008",
+  "title": "High-Speed Network DDoS Attack Detection: A Survey",
+  "authors": [
+    "Rana M. Abdul Haseeb-ur-rehman",
+    "Azana Hafizah Mohd Aman",
+    "Mohammad Kamrul Hasan",
+    "Khairul Akram Zainol Ariffin",
+    "Abdallah Namoun",
+    "Ali Tufail",
+    "Ki-Hyung Kim"
+  ],
+  "year": 2023,
+  "publication": "Sensors (Basel, Switzerland)",
+  "publication_type": "academic_article",
+  "peer_reviewed": true,
+  "doi": "10.3390/s23156850",
+  "source_url": "https://doi.org/10.3390/s23156850",
+  "full_text_url": "https://pmc.ncbi.nlm.nih.gov/api/oai/v1/mh/?verb=GetRecord&identifier=oai:pubmedcentral.nih.gov:10422513&metadataPrefix=pmc",
+  "language": "en",
+  "license": "CC-BY-4.0",
+  "license_url": "https://creativecommons.org/licenses/by/4.0/",
+  "license_verified_at": "2026-12-08",
+  "redistribution_allowed": true,
+  "retrieved_at": "2026-12-08",
+  "publication_version": "Publisher journal article in PMC Open Access JATS via OAI-PMH",
+  "retraction_status": "No matching DOI in the checked Retraction Watch snapshot; no update flag in Crossref or JATS front matter. Publisher updates may follow.",
+  "topics": [
+    "DDoS context and traffic detection"
+  ],
+  "quality_score": 76,
+  "quality_assessment": {
+    "relevance": {
+      "points": 26,
+      "max": 30,
+      "basis": "DDoS context and traffic detection"
+    },
+    "methods_and_experiments": {
+      "points": 21,
+      "max": 25,
+      "basis": "Survey taxonomy summarizes high-speed network detection, data sources and performance considerations."
+    },
+    "venue_and_review": {
+      "points": 13,
+      "max": 15,
+      "basis": "Published journal article in Sensors (Basel, Switzerland); DOI and version metadata checked."
+    },
+    "reproducibility_and_data": {
+      "points": 11,
+      "max": 15,
+      "basis": "Survey comparisons, including detection and throughput considerations. Artifacts were not independently rerun."
+    },
+    "influence_and_follow_up": {
+      "points": null,
+      "max": 10,
+      "basis": "Not independently verified; contributes zero to the screening total."
+    },
+    "recency": {
+      "points": 5,
+      "max": 5,
+      "basis": "Publication year 2023; the project retains relevant earlier studies."
+    }
+  },
+  "relevance": "DDoS context and traffic detection",
+  "research_limitations": "Network-level conditions and reviewed testbeds do not calibrate application-layer HTTP thresholds.",
+  "content_sha256": "baf0a8c1e4fae94484ae2dac431e9f9c16245fe63ab1c38a5f328c2ce5fa62f3",
+  "original_file_sha256": "5c9731c3a4a59925e18a337a09253653875c0514364f5fd7731fbc978ba150f4",
+  "extraction_method": "PMC JATS XML to UTF-8 Markdown (deterministic Python)",
+  "conversion_notes": {
+    "media_markers": {
+      "fig": 7,
+      "nested-graphics": 7
+    },
+    "structured_tables_retained": 8,
+    "credited_or_unstructured_tables_omitted": 0,
+    "reference_entries": 120,
+    "description": "Normalized layout whitespace; kept source text, headings, citations, structured tables, captions, TeX or MathML. Media files, linked material, assets and standalone editor/peer-review records are outside this text edition. Review complex table grids and formulas against the source."
+  },
+  "import_files": [
+    {
+      "path": "papers/PAPER-008/part-01.md",
+      "title": "High-Speed Network DDoS Attack Detection: A Survey",
+      "source": "https://doi.org/10.3390/s23156850",
+      "license": "CC-BY-4.0",
+      "byte_count": 78731,
+      "unicode_code_points": 77768,
+      "sha256": "add1e6f4f1005c18821d52c3a149a0ae928987de44d6e6679e6ac4d39c7f311e",
+      "sequence": 1,
+      "sections": [
+        "Abstract and keywords",
+        "1. Introduction",
+        "2. Background of High-Speed Network",
+        "3. Denial of Service Attacks",
+        "4. DDOS Attack Detection in High-Speed Network",
+        "5. Issues and Challenges",
+        "6. Conclusions and Future Directions",
+        "Acknowledgments",
+        "Back matter",
+        "Author Contributions",
+        "Institutional Review Board Statement",
+        "Informed Consent Statement",
+        "Data Availability Statement",
+        "Conflicts of Interest",
+        "Abbreviations",
+        "References",
+        "Figure 1 Article floats",
+        "Figure 2 Article floats",
+        "Figure 3 Article floats",
+        "Figure 4 Article floats",
+        "Figure 5 Article floats",
+        "Figure 6 Article floats",
+        "Figure 7 Article floats",
+        "Table 1 Article floats",
+        "Table 2 Article floats",
+        "Table 3 Article floats"
+      ],
+      "visibility": "SHARED",
+      "chunk_count": 150,
+      "chunk_count_method": "java_http_import"
+    },
+    {
+      "path": "papers/PAPER-008/part-02.md",
+      "title": "High-Speed Network DDoS Attack Detection: A Survey",
+      "source": "https://doi.org/10.3390/s23156850",
+      "license": "CC-BY-4.0",
+      "byte_count": 10758,
+      "unicode_code_points": 10379,
+      "sha256": "ad15c0cd9b86064b4ad8358d081d0b37ff1975555e3948394732d71bc9281480",
+      "sequence": 2,
+      "sections": [
+        "Table 4 Article floats",
+        "Table 5 Article floats",
+        "Table 6 Article floats",
+        "Table 7 Article floats",
+        "Table 8 Article floats"
+      ],
+      "visibility": "SHARED",
+      "chunk_count": 19,
+      "chunk_count_method": "java_http_import"
+    }
+  ],
+  "license_evidence_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10422513/",
+  "research_question": "What techniques are used for high-speed DDoS detection?",
+  "research_method_and_data": "Survey taxonomy summarizes high-speed network detection, data sources and performance considerations.",
+  "metrics_and_contribution": "Survey comparisons, including detection and throughput considerations."
+}

@@ -1,0 +1,6 @@
+A survey of streaming data anomaly detection in network security
+Pengju Zhou
+PeerJ Computer Science, 2025 — https://doi.org/10.7717/peerj-cs.3066
+Verified 2026-12-08 in the deposited article’s permissions block.
+
+© 2025 Zhou2025Zhouhttps://creativecommons.org/licenses/by/4.0/This is an open access article distributed under the terms of the Creative Commons Attribution License, which permits unrestricted use, distribution, reproduction and adaptation in any medium and for any purpose provided that it is properly attributed. For attribution, the original author(s), title, publication source (PeerJ Computer Science) and either DOI or URL of the article must be cited.
