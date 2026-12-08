@@ -6,14 +6,14 @@
 
 ## 本地运行
 
-准备 Java 21 和正在运行的本机 PostgreSQL，确保 PostgreSQL 服务端已安装与其主版本匹配的 pgvector。首次使用时创建一个空的 `security_log_analyzer` 数据库，然后运行：
+准备 Java 21 和正在运行的本机 PostgreSQL，确保 PostgreSQL 服务端已安装与其主版本匹配的 pgvector。首次使用时创建一个空的 `security_log_analyzer` 数据库，并将 [backend/.env.example](backend/.env.example) 复制到 Git 忽略的 `backend/.env`。填写本机 PostgreSQL 的用户名和密码，确认 JDBC 地址，再运行：
 
 ```bash
 cd backend
 ./mvnw spring-boot:run
 ```
 
-默认连接 `127.0.0.1:5432/security_log_analyzer`，数据库用户名取当前系统用户名，密码为空。账号不同可在 IDEA 运行配置或终端中设置 `DATABASE_USERNAME`，有密码时设置 `DATABASE_PASSWORD`，连接地址可用 `DATABASE_URL` 覆盖。启动时 Flyway 创建三张演示表并启用 `vector` 扩展。若迁移账号无权创建该扩展，由数据库管理员在项目库预先启用。
+Spring Boot 从项目根目录或 `backend/` 启动时都会读取 `.env`，配置值不加引号。`SERVER_ADDRESS` 是后端的监听地址，本地演示使用 `127.0.0.1`。`DATABASE_URL` 是 JDBC 地址，`DATABASE_USERNAME` 和 `DATABASE_PASSWORD` 用于数据库认证。启动时 Flyway 创建三张演示表并启用 `vector` 扩展。若迁移账号无权创建该扩展，由数据库管理员在项目库预先启用。
 
 ## 前端告警工作台
 

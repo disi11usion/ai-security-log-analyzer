@@ -63,6 +63,10 @@ IDEA 直接启动时若未注入 `DATABASE_USERNAME`，后端现在默认使用 
 - 新增 [v0.1.0 演示说明](releases/v0.1.0.md) 并从 README 链接。`git ls-remote` 确认标签 `v0.1.0` 指向发布提交 `7e5076e`。通过 Chrome 发布并验证 [GitHub Release](https://github.com/disi11usion/ai-security-log-analyzer/releases/tag/v0.1.0)。
 - 从 `dev` 创建本地 `release/v0.1.0`，沿用 IDEA 后端及 Vite 前端，在 Chrome 复验本机已有样本。重复导入显示新增 0 条、重复 5 条，原告警仍有 5 条证据。
 
+## 本机数据库密码认证
+
+2026-12-08 为 `wqf` 设置数据库密码，项目库 `security_log_analyzer` 的本机 IPv4、IPv6 和 Unix Socket 连接均要求 SCRAM 认证。已验证无密码连接被拒绝，以及正确密码下 `psql` 登录、Spring Boot 非 Web 启动和 Flyway 两条迁移校验通过。本机密码已迁移到 Git 忽略的 `backend/.env`，文件权限为 `0600`。Spring Boot 将其作为 Properties 格式读取。Java 21 下重新打包后，移除数据库环境变量，分别从项目根目录和 `backend/` 运行 JAR，两次启动和 Flyway 校验均通过。使用 IDEA 原有运行配置启动，告警接口返回 HTTP 200。 随后将 `SERVER_ADDRESS`、`DATABASE_URL` 和 `DATABASE_USERNAME` 也集中到 `backend/.env`，提供无密码的 `backend/.env.example`。重新打包后，在无对应环境变量时验证项目根目录启动只监听 `127.0.0.1`、告警接口 HTTP 200，`backend/` 非 Web 启动与 Flyway 校验通过。
+
 ## 后续切片
 
 1. 增加实际日志格式解析与查询，补最小登录后再扩大使用范围。
