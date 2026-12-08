@@ -1,6 +1,6 @@
 # 开发进度
 
-更新日期 2026-12-08
+更新日期 2026-12-09
 
 ## 当前交付
 
@@ -140,8 +140,26 @@ IDEA 直接启动时若未注入 `DATABASE_USERNAME`，后端现在默认使用 
 - 离线验证覆盖许可、哈希、正文重复、59 条引用映射与评估引用。检索用例为 30 组独立业务问题，每组中英文各 1 条，单独存放。嵌入、检索和生成评估尚未执行。[检索评估集](../datasets/evaluation/knowledge-retrieval/README.md)
 - FR-KB-05 增加了可追溯的英文演示语料。复杂公式和图表以出版社原文为准。负责人待复核引用强度、可能遗漏的更正和评估标注。KB-002 可使用清单按语料层选择材料，保留共同 source ID 和 DOI，测试来源级去重与跨语言检索。[知识语料学习笔记](learning/knowledge-corpus.md)
 
-## 后续切片
+## REV-001 自动化安全分析架构修订 · DRAFT DELIVERED
 
-1. KB-002 依托稳定版本 ID、块 ID 和发布修订，增加独立的索引/模型空间、向量写入及检索验证。云端调用仍需按 [ADR-001](adr/ADR-001-AI-Provider-Selection.md) 单独确认。
-2. 知识检索有可重复评估后，再推进 Mock 分析与 Markdown 报告。
-3. 正式告警调查、数据清理与容器部署按独立切片推进。
+2026-12-09 在 `dev` 以 `4b2dfda05957976efc0bdcca1f8b17361d9350da` 为实现基线。由分析员按需发起的设计，演进为固定规则及 Java Z-Score 驱动、支持自动与人工入口的证据化分析流程。知识库定位为分析基础设施。当前实现与目标设计分别标记。本切片交付范围为定位、SRS、架构、数据库规划、路线与下一切片指令。[ADR-006](adr/ADR-006-Automated-Security-Analysis-and-Statistical-Anomaly-Detection.md)
+
+- UC-05、FR-AI-01/09 增补自动策略、幂等、聚合、冷却、预算、权限、限流、失败恢复及版本追溯。FR-ANO-01～04、FR-LOG-08、DR-08/09、AT-11～13 追踪统计检测、持续采集、自动化及端到端验收。
+- 自动流程先复用固定规则和分页证据，后续接收统计信号。V002、V006 的扩展、版本及分块为 KB-002 数据基础。供应商、模型、价格、预算和数据许可待确认，真实云端自动分析默认关闭。
+- 验证依据为 Git 基线和实际源代码，执行 `git diff --check`、Markdown 本地链接及锚点检查、需求/验收与任务路线编号对照，并验证改动仅包含 Markdown。运行 `python3 datasets/knowledge/tools/validate_corpus.py` 通过。新增业务测试、模型调用和端到端验收为 NOT RUN。
+
+## 修订后的开发路线
+
+以下均为规划任务。先用当前日志样本完成固定规则到自动 AI 分析的闭环，再接统计检测和持续采集。
+
+| 任务 | 交付范围 | 主要依赖 |
+|---|---|---|
+| KB-002 · Embedding and Semantic Retrieval | Embedding 适配、模型空间、pgvector 检索、内部接口和人工搜索 | KB-001、KB-001A、V002/V006、ADR-004/005/006。[完整实施指令](plans/KB-002-Embedding-and-Semantic-Retrieval.md) |
+| AI-001 · Evidence Builder and Mock RAG Analysis | 证据版本、自动构建检索输入、Mock 分析和引用契约 | KB-002 内部接口和当前规则/告警证据 |
+| AI-002 · Real LLM Integration and Structured Analysis | Spring AI Chat、结构化输出验证、用量和出站控制 | AI-001、ADR-001/004。真实调用另需负责人授权 |
+| AI-003 · Automated Analysis Orchestration | 固定规则事件自动进入策略、队列和分析，支持人工重分析 | AI-001/002 的分析合同及当前告警。Mock 闭环不以真实云端获批为前提 |
+| ANO-001 · Z-Score Statistical Anomaly Detection | Java 指标、基线、解释性评分与证据，接入统一分析 | AI-003 告警/调度合同与现有日志。先以合成覆盖数据验收 |
+| LOG-003 · Continuous Log Collection | 持续批量接收、增量读取、检查点、权限和来源覆盖 | 当前解析、ADR-002/003。接入 ANO-001 覆盖契约 |
+| ALT-001 · Alert Investigation and Lifecycle | 关联组调查、规则/统计/AI 展示和人工状态历史 | 固定规则及统计告警、AI 历史和认证规范 |
+| REP-001 · Security Dashboard and Automated Reports | Dashboard 入口、趋势、分析状态以及自动汇总与 Markdown 报告 | LOG-003、ANO-001、AI-003、ALT-001 |
+| DEP-001 · Deployment and Continuous Operation | 部署、运行监控、备份/恢复、预算保护及连续验证 | 以上运行切片及授权后的部署方案 |

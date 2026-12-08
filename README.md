@@ -1,8 +1,12 @@
 # AI Security Log Analyzer
 
-个人学习和作品展示项目。当前可在本地登录、导入合成 SSH 与 Nginx 日志、查询事件并查看三条内置规则的告警证据。本地知识库支持文档版本和分块预览。
+> **AI-Powered Automated Security Log Analysis Platform** · AI 驱动的自动化安全日志分析平台
 
-当前后端采用 Java 21、Spring Boot、Maven Wrapper、PostgreSQL、Flyway、Spring Security 和 Spring Session JDBC。macOS 本地开发，容器部署后置。
+面向小规模安全运营、AI 安全工程学习和作品展示。目标是持续接收日志，通过确定性规则与 Java Z-Score 发现异常，自动收集证据、检索相关知识、调用受控的外部 LLM，并生成可追溯分析和报告。人工调查和状态处置由授权人员负责。项目覆盖有限的检测场景，不能替代生产级商业 SIEM。
+
+**当前可运行。** 本地认证、合成 SSH/Nginx 导入、三条固定窗口规则、证据分页、日志查询、知识文档版本与分块。开发环境使用 Java 21、Spring Boot、JdbcClient、PostgreSQL、Flyway 和 React/Vite。
+
+**后续规划。** 首先完成 KB-002 的 Embedding 与检索，然后落地固定规则到自动 AI 分析的闭环，再接入 Z-Score、持续采集和自动报告。知识库是证据分析基础设施，手工检索用于辅助调查。开发默认 Mock，真实云端自动分析需另行授权。[架构](docs/ARCHITECTURE.md) · [开发路线](docs/PROGRESS.md#修订后的开发路线) · [KB-002 实施指令](docs/plans/KB-002-Embedding-and-Semantic-Retrieval.md)
 
 ## 本地运行
 
