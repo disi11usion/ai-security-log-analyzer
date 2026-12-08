@@ -4,7 +4,7 @@
 
 ## 当前交付
 
-开发按个人项目节奏推进。已跑通本机合成 SSH JSON 导入、阈值告警和证据查询，并提供单页前端。已增加 SSH 认证文本导入。已增加日志列表、筛选与详情。后续继续做认证和知识库。公开访问和真实日志接入依赖认证。
+开发按个人项目节奏推进。已跑通本机合成 SSH JSON 导入、阈值告警和证据查询，并提供单页前端。已增加 SSH 认证文本导入。已增加日志列表、筛选与详情。已交付本地基础认证。后续按独立切片推进其他日志格式和知识库，环境继续限于本机合成数据。
 
 | ID | 任务 | 状态 | 依据 / 下一步 |
 |---|---|---|---|
@@ -101,8 +101,18 @@ IDEA 直接启动时若未注入 `DATABASE_USERNAME`，后端现在默认使用 
 
 从新构建目录执行 Java 21 Maven Wrapper 打包，4 项测试通过。`bun run build` 通过。使用新打包 JAR 在隔离库执行 `check-demo.py`、`check-ssh-text.py`、`check-log-explorer.py`，并通过 Chrome 复验日志查询。负责人已审查本次整理。[源码目录学习笔记](learning/source-layout.md)
 
+## AUTH-001 基础用户认证 · DONE
+
+2026-12-08 在 `dev` 完成本地认证切片。Spring Boot 4.1.3 解析到 Spring Security 7.1.3 和 Spring Session JDBC 4.1.2。V004 追加用户、角色和 PostgreSQL 会话结构，由 JdbcClient 与独立 SQL 读写账号。本地配置首次创建管理员，BCrypt 成本为 12。
+
+- 登录验证 CSRF 并轮换会话 ID，注销销毁当前会话。账号禁用、密码哈希变化和角色关系修改更新权限版本，旧会话在下一次请求时失效。ADMIN、ANALYST 都能访问现有演示业务，管理员身份检查接口只允许 ADMIN。
+- 前端新增登录、路由保护、身份展示、退出和会话失效处理。浏览器通过同源 Vite 代理访问 API，认证凭据由 HttpOnly Cookie 承载。
+- Java 21 执行 Maven Wrapper `package`，4 项现有 SQL 测试通过。前端 `bun run build` 通过，主 JS 包仍有体积提示。四个独立 PostgreSQL 测试库运行打包 JAR，`check-auth.py` 验证密码、401、403、CSRF、跨源预检、Cookie、JDBC 会话、轮换、空闲过期、注销重放、角色变化和禁用。JSON 导入、SSH 文本导入及日志查询回归均通过。
+- Chrome 通过 Vite 构建预览验证 390 px 宽度下的路由保护、密码错误、登录后导入、刷新保持登录、退出和账号禁用后的重定向。V004 在隔离库应用，实际开发库将在下次启动新版后端时迁移。
+- FR-AUTH-01 的本地登录闭环已验证，FR-AUTH-02 的基础 RBAC 与账号禁用已验证。完整用户管理和授权变更 API、机器凭据（FR-AUTH-03）、持久化审计（FR-AUTH-04）、登录限流与 HTTPS 部署验收后续交付，AT-01 仍为部分覆盖。[学习笔记](learning/spring-security.md)
+
 ## 后续切片
 
-1. 补最小登录并逐步覆盖更多日志格式。
+1. 单独推进 Nginx 日志解析及其合成数据回归。
 2. 在确定性流程稳定后，接 Markdown/TXT 检索、Mock 分析和 Markdown 报告。
 3. 有实际需要时再增加异步检测、数据清理与容器部署。真实云端接入按 [ADR-001](adr/ADR-001-AI-Provider-Selection.md) 单独确认。

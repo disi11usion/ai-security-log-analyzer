@@ -9,6 +9,8 @@
 # Java
 **/target/
 *.class
+# Python verification scripts
+__pycache__/
 # Frontend
 **/node_modules/
 **/dist/

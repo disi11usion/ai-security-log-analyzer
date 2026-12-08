@@ -4,16 +4,20 @@ import urllib.error
 from urllib.parse import urlencode
 import urllib.request
 
+from auth_test_client import TestSession
+
 parser = argparse.ArgumentParser(description='Check SSH text ingestion against a fresh local test database.')
 parser.add_argument('--port', type=int, default=8080)
-base = f'http://127.0.0.1:{parser.parse_args().port}/api/v1/demo'
+client = TestSession(parser.parse_args().port)
+client.login()
+base = client.origin + '/api/v1/demo'
 
 
 def request(path, body=None, status=200):
     headers = {'Content-Type': 'text/plain; charset=UTF-8'} if body is not None else {}
     req = urllib.request.Request(base + path, data=body, headers=headers)
     try:
-        with urllib.request.urlopen(req, timeout=6) as response:
+        with client.open(req, timeout=6) as response:
             assert response.status == status, (path, response.status, status)
             return json.load(response)
     except urllib.error.HTTPError as error:

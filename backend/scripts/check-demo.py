@@ -4,16 +4,20 @@ import json
 import urllib.error
 import urllib.request
 
+from auth_test_client import TestSession
+
 parser = argparse.ArgumentParser(description='Check the local SSH demo against a fresh test database.')
 parser.add_argument('--port', type=int, default=8080)
-base = f'http://127.0.0.1:{parser.parse_args().port}/api/v1/demo'
+client = TestSession(parser.parse_args().port)
+client.login()
+base = client.origin + '/api/v1/demo'
 
 
 def request(path, body=None, status=200):
     data = json.dumps(body).encode() if body is not None else None
     query = urllib.request.Request(f'{base}{path}', data=data, headers={'Content-Type': 'application/json'})
     try:
-        with urllib.request.urlopen(query, timeout=6) as response:
+        with client.open(query, timeout=6) as response:
             assert response.status == status, (path, response.status, status)
             return json.load(response)
     except urllib.error.HTTPError as error:

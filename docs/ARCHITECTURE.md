@@ -10,11 +10,11 @@
 
 ## 当前本地版本
 
-当前交付合成 JSON 与 SSH 认证文本导入、单条 SSH 固定窗口规则、证据查询和日志探索。后端仅监听本机，接收和检测在一个事务内处理小批量输入。当前迁移、接口限制和运行方式见 [数据库设计](DATABASE.md) 与 [README](../README.md)。
+当前交付合成 JSON 与 SSH 认证文本导入、单条 SSH 固定窗口规则、证据查询、日志探索和基础用户认证。后端仅监听本机，接收和检测在一个事务内处理小批量输入。当前迁移、接口限制和运行方式见 [数据库设计](DATABASE.md) 与 [README](../README.md)。
 
 ### 源码目录
 
-- 后端 Java 源码以 `demo` 和 `log` 为功能边界，各功能按需使用 `api`、`application`、`ingestion`、`model` 和 `repository`。SQL 与 Flyway 分别位于 `resources/sql/` 和 `resources/db/migration/`。
+- 后端 Java 源码以 `auth`、`demo` 和 `log` 为功能边界，各功能按需使用 `api`、`application`、`ingestion`、`model` 和 `repository`。SQL 与 Flyway 分别位于 `resources/sql/` 和 `resources/db/migration/`。
 - 前端 `src/app/` 放入口和路由，`src/features/{alerts,ingestion,logs}/` 放功能组件与各自 API，`src/shared/` 放通用请求逻辑、样式和时间工具。[源码目录学习笔记](learning/source-layout.md)
 
 ### SSH Demo 数据访问
@@ -29,7 +29,7 @@ Repository 构造时通过 `SqlLoader` 从 classpath 读取并缓存 UTF-8 SQL�
 
 前端 `/logs` 由 TanStack Router 导航，TanStack Query 按已应用筛选与页大小和页码缓存，TanStack Table 与 HeroUI 呈现服务器返回的单页。接口只暴露当前事件表的标准化字段。[LOG-001 学习笔记](learning/log-explorer.md) · [索引验收](DATABASE.md#日志查询索引)
 
-下文保留阶段性演进设计。任务租约、历史留存、正式认证和 AI 账本在相关功能实现时再选用需要的部分。
+下文保留阶段性演进设计。任务租约、历史留存、机器采集身份和 AI 账本在相关功能实现时再选用需要的部分。
 
 ## 1. 系统边界与设计原则
 
@@ -124,6 +124,16 @@ sequenceDiagram
 同源浏览器使用服务端会话，将会话存于同一 PostgreSQL，见 [ADR-002](adr/ADR-002-User-Sessions-and-Source-Credentials.md)。会话中的账户版本与数据库当前启用状态及权限版本逐请求比对，角色变化、密码重置或禁用令既有会话失效。注销使当前会话失效。登录时轮换会话 ID，建议空闲 30 分钟、最长 8 小时，到期重新登录。认证失败响应避免账户枚举，口令使用 Spring Security 支持的自适应哈希，参数在目标硬件测量。
 
 浏览器会话 Cookie 采用 `HttpOnly`、`SameSite=Lax` 与非本地 HTTPS 下的 `Secure`，作用域限制在应用主机。通过 `GET /auth/csrf` 取得 CSRF Token，登录、注销及其他写请求使用请求头提交，登录和注销后重新取 Token。通过同源代理运行前端和后端，默认封闭跨域。会话失效或遭撤销后的新请求返回 `401`，角色不满足返回 `403`。已经持久化的检测与知识任务是系统已接受的工作。人工发起的 AI 在执行和出站边界复核发起人的当前权限，权限失效时跳过。已发送的外部请求无法由注销或撤权撤回。[Spring Security CSRF](https://docs.spring.io/spring-security/reference/servlet/exploits/csrf.html) · [Spring Security Logout](https://docs.spring.io/spring-security/reference/servlet/authentication/logout.html)
+
+### AUTH-001 本地实现
+
+Spring Boot 4.1.3 管理 Spring Security 与 Spring Session JDBC 的依赖版本。账号查询和初始化使用 JdbcClient、Repository 和 `sql/auth/` 资源，V004 建立用户、角色和会话表。登录采用表单请求和 BCrypt 成本因子 12。Spring Security 轮换会话 ID 并保存 `SecurityContext`。会话在空闲 30 分钟后由 Spring Session 过期，最长 8 小时由请求过滤器检查。过滤器在 CSRF 和角色授权之前查询账号状态及权限版本。
+
+会话 Cookie 限制在当前主机。同源 Vite 代理供开发使用，Cookie 在安全请求上设置 `Secure`。已认证请求缺少或提交无效 CSRF Token 返回 403，未登录的受保护请求返回 401。匿名登录本身也需要有效 Token。前端只在内存缓存当前用户，注销或受保护请求返回 401 时清理业务查询缓存并回到登录页。
+
+`ADMIN` 和 `ANALYST` 都能调用现有 `/api/v1/demo/**` 人类会话接口。只读的 `GET /api/v1/auth/admin/status` 提供 ADMIN 授权检查。完整管理、登录限流、持久化审计、机器凭据及 HTTPS 部署验收尚未交付。本次认证结果不覆盖整项 AT-01。 [Spring Security 学习笔记](learning/spring-security.md)
+
+### 后续机器采集与审计
 
 采集使用独立的无会话鉴权链，仅接受写入指定来源的 Bearer 凭据。凭据由公开查找 ID 和高熵随机秘密组成，秘密仅创建时返回一次。数据库保存带独立服务端密钥的 HMAC 验证值，常量时间比较。管理员可轮换或撤销，轮换原子启用新凭据并撤销旧凭据。写入事务复核绑定、凭据和来源状态，凭据轮换按相同来源锁顺序协调。机器导入路由不接受人类会话，浏览器业务路由不接受来源 Bearer。
 
