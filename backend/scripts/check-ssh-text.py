@@ -39,7 +39,8 @@ assert ingest('ssh-text', failures[4:], year=2026, zone='Australia/Sydney')['ale
 alert, = request('/alerts')
 assert alert['sourceKey'] == 'ssh-text' and alert['hitCount'] == 5
 assert alert['windowStart'].startswith('2026-12-08T07:00:00')
-assert len(request(f"/alerts/{alert['id']}")['evidence']) == 5
+evidence = request(f"/alerts/{alert['id']}")['evidence']
+assert len(evidence) == 5 and all(row['externalEventId'] is None for row in evidence)
 assert ingest('ssh-text', [f'2026-12-08T07:05:00Z {failure}'])['alertsUpdated'] == 0
 assert request(f"/alerts/{alert['id']}")['alert']['hitCount'] == 5
 

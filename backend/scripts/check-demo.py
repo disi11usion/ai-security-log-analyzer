@@ -30,14 +30,20 @@ def event(sequence, seconds='00', ip='192.0.2.44'):
 
 
 assert request('/alerts') == [], 'Run the check against an empty demo database.'
-assert ingest('synthetic-ssh', [event(n) for n in range(4)]) == {'accepted': 4, 'duplicate': 0, 'alertsUpdated': 0}
+first_window = [event(n, seconds=f'{n:02d}') for n in range(5)]
+assert ingest('synthetic-ssh', first_window[:4]) == {'accepted': 4, 'duplicate': 0, 'alertsUpdated': 0}
 assert request('/alerts') == []
-assert ingest('synthetic-ssh', [event(4)]) == {'accepted': 1, 'duplicate': 0, 'alertsUpdated': 1}
+assert ingest('synthetic-ssh', first_window[4:]) == {'accepted': 1, 'duplicate': 0, 'alertsUpdated': 1}
 alerts = request('/alerts')
 assert len(alerts) == 1 and alerts[0]['ruleCode'] == 'RULE-SSH-001' and alerts[0]['hitCount'] == 5
 alert_id = alerts[0]['id']
-assert len(request(f'/alerts/{alert_id}')['evidence']) == 5
-assert ingest('synthetic-ssh', [event(n) for n in range(5)]) == {'accepted': 0, 'duplicate': 5, 'alertsUpdated': 0}
+detail = request(f'/alerts/{alert_id}')
+assert detail['alert'] == alerts[0]
+assert set(detail['alert']) == {'id', 'sourceKey', 'sourceIp', 'ruleCode', 'windowStart', 'hitCount'}
+assert [record['externalEventId'] for record in detail['evidence']] == [f'event-{n}' for n in range(5)]
+assert all(set(record) == {'id', 'externalEventId', 'eventTime'} for record in detail['evidence'])
+request('/alerts/00000000-0000-0000-0000-000000000000', status=404)
+assert ingest('synthetic-ssh', first_window) == {'accepted': 0, 'duplicate': 5, 'alertsUpdated': 0}
 assert ingest('synthetic-ssh', [event(5), dict(event(6), eventTime='2026-12-06T07:05:00Z')])['alertsUpdated'] == 1
 assert request(f'/alerts/{alert_id}')['alert']['hitCount'] == 6
 assert ingest('other-source', [event(0)])['alertsUpdated'] == 0

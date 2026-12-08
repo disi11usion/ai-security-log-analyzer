@@ -44,7 +44,7 @@ class DemoController {
     }
 
     @GetMapping("/alerts")
-    List<SshDemoService.Alert> alerts() {
+    List<SshAlert> alerts() {
         return service.alerts();
     }
 

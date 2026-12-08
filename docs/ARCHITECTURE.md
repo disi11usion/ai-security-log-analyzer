@@ -10,7 +10,13 @@
 
 ## 当前本地版本
 
-按个人项目的节奏先交付合成 JSON 导入、单条 SSH 固定窗口规则和证据查询。后端仅监听本机，接收和检测在一个事务内处理小批量输入。当前迁移、接口限制和运行方式见 [数据库设计](DATABASE.md) 与 [README](../README.md)。
+当前交付合成 JSON 与 SSH 认证文本导入、单条 SSH 固定窗口规则和证据查询。后端仅监听本机，接收和检测在一个事务内处理小批量输入。当前迁移、接口限制和运行方式见 [数据库设计](DATABASE.md) 与 [README](../README.md)。
+
+### SSH Demo 数据访问
+
+`SshDemoService` 保留规则参数、批次编排和事务边界。按 feature 分包的 `LogSourceRepository`、`SshEventRepository`、`SshAlertRepository` 分别负责来源注册和加锁、事件写入和证据查询、告警写入及读取。Repository 都使用 Spring JdbcClient 的命名参数和手动行映射。独立 SQL 文件集中在 `backend/src/main/resources/sql/{source,event,alert}/`，方便审查 PostgreSQL 查询及索引使用。
+
+Repository 构造时通过 `SqlLoader` 从 classpath 读取并缓存 UTF-8 SQL，启动阶段即可发现缺失资源。写事务覆盖来源 `FOR UPDATE`、事件去重入库和告警更新。详情查询的 `REPEATABLE_READ` 事务覆盖告警及其证据，两次读取共享快照。[SSH Demo 数据访问学习笔记](learning/ssh-jdbc-repositories.md)
 
 下文保留阶段性演进设计。任务租约、历史留存、正式认证和 AI 账本在相关功能实现时再选用需要的部分。
 

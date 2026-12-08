@@ -76,6 +76,15 @@ IDEA 直接启动时若未注入 `DATABASE_USERNAME`，后端现在默认使用 
 - Chrome 在另一空测试库复验原有 JSON 导入和重放，并通过文本表单验证 7 条中入库 6 条、拒绝 1 条，告警详情显示 5 条证据。另用 `check-demo.py --port 58047` 复跑 JSON 阈值、去重、输入回滚和并发测试，全部通过。测试未写入日常开发库。
 - 当前支持贴入本地合成 SSH 认证文本。无事件 ID 的文本重放会重新计数。登录、正式上传、其他 Linux 服务和 Nginx 解析仍待开发。
 
+## SSH Demo 数据访问重构
+
+2026-12-08 在 `dev` 完成重构，待负责人审查。新增三个 JdbcClient Repository、共享 `SqlLoader`、七个 SQL 文件及加载测试。服务层继续管理事务和固定窗口规则，HTTP 契约和 Flyway 迁移保持原样。沿用 FR-LOG-05、FR-DET-02/03/04 的行为要求。[学习笔记](learning/ssh-jdbc-repositories.md)
+
+- Java 21 下执行 `./mvnw package`，4 项 SQL 加载测试通过。核对 JAR 内的 7 个 SQL 条目和源文件一致，并与重构前语句逐条比对。
+- 从仓库外执行 `java -jar`，用不同的空 PostgreSQL 库分别运行 `python3 backend/scripts/check-demo.py --port 58047` 和 `python3 backend/scripts/check-ssh-text.py --port 58047`，均通过。新增断言覆盖告警详情响应字段、证据排序、未知告警返回 404 和文本证据的空外部 ID。
+- 在独立库用数据库锁控制并发时序，实测告警详情事务在另一事务提交新事件后仍返回原快照的 5 条证据。下一次请求返回 6 条。
+- 等待审查后，再继续日志列表与查询。
+
 ## 后续切片
 
 1. 增加日志列表与查询，补最小登录后再扩大使用范围，并逐步覆盖更多日志格式。
