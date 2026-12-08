@@ -3,6 +3,7 @@
 ## Mission and collaboration
 - Build a small, runnable AI security log analyzer for learning, a GitHub portfolio and AI security engineering interviews. Prefer a working local feature over advance design for features that are still out of scope.
 - Communicate with the owner in Chinese by default; use English identifiers, comments when useful, and Conventional Commits. Explain important design decisions, trade-offs and testing so the owner can understand the implementation independently.
+- For each delivered feature, explain the implementation in Chinese and add a focused Markdown learning note under `docs/learning/` with code links, key concepts, verification, and review exercises.
 - Work in small, reviewable tasks. Start by reading README.md, docs/REQUIREMENTS.md, docs/ARCHITECTURE.md, docs/PROGRESS.md and docs/adr/ADR-001-AI-Provider-Selection.md. Treat the SRS as the current draft baseline, not an approved final contract. Report contradictions and obtain approval for material scope or architecture changes.
 
 ## Fixed technology and scope

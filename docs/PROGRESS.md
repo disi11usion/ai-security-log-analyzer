@@ -4,7 +4,7 @@
 
 ## 当前交付
 
-开发按个人项目节奏推进。已跑通本机合成 SSH JSON 导入、阈值告警和证据查询，并提供单页前端。下一段开发补常用日志解析，再接入认证与知识库。公开访问和真实日志接入依赖认证。
+开发按个人项目节奏推进。已跑通本机合成 SSH JSON 导入、阈值告警和证据查询，并提供单页前端。已增加 SSH 认证文本导入。后续继续补日志查询、认证和知识库。公开访问和真实日志接入依赖认证。
 
 | ID | 任务 | 状态 | 依据 / 下一步 |
 |---|---|---|---|
@@ -67,8 +67,17 @@ IDEA 直接启动时若未注入 `DATABASE_USERNAME`，后端现在默认使用 
 
 2026-12-08 为 `wqf` 设置数据库密码，项目库 `security_log_analyzer` 的本机 IPv4、IPv6 和 Unix Socket 连接均要求 SCRAM 认证。已验证无密码连接被拒绝，以及正确密码下 `psql` 登录、Spring Boot 非 Web 启动和 Flyway 两条迁移校验通过。本机密码已迁移到 Git 忽略的 `backend/.env`，文件权限为 `0600`。Spring Boot 将其作为 Properties 格式读取。Java 21 下重新打包后，移除数据库环境变量，分别从项目根目录和 `backend/` 运行 JAR，两次启动和 Flyway 校验均通过。使用 IDEA 原有运行配置启动，告警接口返回 HTTP 200。 随后将 `SERVER_ADDRESS`、`DATABASE_URL` 和 `DATABASE_USERNAME` 也集中到 `backend/.env`，提供无密码的 `backend/.env.example`。重新打包后，在无对应环境变量时验证项目根目录启动只监听 `127.0.0.1`、告警接口 HTTP 200，`backend/` 非 Web 启动与 Flyway 校验通过。
 
+## SSH 认证文本导入
+
+2026-12-08 在 `dev` 完成首个日志解析切片，对应 FR-LOG-02～05、FR-DET-02/03。新增逐行解析及 UTF-8、行数和大小限制，复用现有数据库事务和 5 分钟告警窗口。前端显示入库数、拒绝数和原始行号。学习路径和练习见 [SSH 文本导入学习笔记](learning/ssh-text-ingestion.md)。
+
+- Java 21 下 Maven Wrapper 打包、`bun run build` 和 `git diff --check` 通过。
+- 在独立空测试库执行 `python3 backend/scripts/check-ssh-text.py --port 58047`，验证混合批次、成功事件排除、IPv4/IPv6、时区与夏令时异常、UTF-8 和请求上限。
+- Chrome 在另一空测试库复验原有 JSON 导入和重放，并通过文本表单验证 7 条中入库 6 条、拒绝 1 条，告警详情显示 5 条证据。另用 `check-demo.py --port 58047` 复跑 JSON 阈值、去重、输入回滚和并发测试，全部通过。测试未写入日常开发库。
+- 当前支持贴入本地合成 SSH 认证文本。无事件 ID 的文本重放会重新计数。登录、正式上传、其他 Linux 服务和 Nginx 解析仍待开发。
+
 ## 后续切片
 
-1. 增加实际日志格式解析与查询，补最小登录后再扩大使用范围。
+1. 增加日志列表与查询，补最小登录后再扩大使用范围，并逐步覆盖更多日志格式。
 2. 在确定性流程稳定后，接 Markdown/TXT 检索、Mock 分析和 Markdown 报告。
 3. 有实际需要时再增加异步检测、数据清理与容器部署。真实云端接入按 [ADR-001](adr/ADR-001-AI-Provider-Selection.md) 单独确认。

@@ -69,3 +69,25 @@ code, time { font-variant-numeric: tabular-nums; }
   .alert-table .compact-hidden { display: none; }
   .alert-table .table__column, .alert-table .table__cell { padding-inline: .55rem; }
 }
+
+.text-import {
+  margin-top: 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: #fafffc;
+}
+.text-import summary { padding: 1rem 1.25rem; cursor: pointer; font-weight: 700; }
+.text-import summary svg { display: inline; margin-inline: .2rem .5rem; vertical-align: text-bottom; }
+.text-import-form { display: grid; gap: 1rem; padding: 0 1.25rem 1.25rem; }
+.import-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: .75rem; }
+.text-import-form label { display: grid; gap: .35rem; font-size: .875rem; font-weight: 650; }
+.text-import-form input, .text-import-form textarea {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: .55rem .7rem;
+  background: #fff;
+  font-weight: 400;
+}
+.text-import-form textarea { font-family: ui-monospace, monospace; resize: vertical; }
+.line-errors { list-style: disc inside; color: #952c29; font-size: .875rem; }

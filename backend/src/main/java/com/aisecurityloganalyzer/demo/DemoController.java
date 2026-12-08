@@ -37,7 +37,10 @@ class DemoController {
             @PathVariable @Pattern(regexp = "[a-z0-9][a-z0-9_-]{0,79}") String sourceKey,
             @Valid @RequestBody Batch batch
     ) {
-        return service.importFailures(sourceKey, batch.events());
+        return service.importEvents(sourceKey, batch.events().stream()
+                .map(event -> new SshEvent(event.externalEventId(), event.eventTime(), event.sourceIp(),
+                        SshEvent.Type.AUTH_FAILURE))
+                .toList());
     }
 
     @GetMapping("/alerts")

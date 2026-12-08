@@ -6,6 +6,7 @@ import {
 import { Activity, ArrowDownToLine, ArrowUpRight, CircleAlert, FileSearch, RefreshCw, ShieldCheck } from 'lucide-react'
 import { useState } from 'react'
 import { getAlert, importSample, listAlerts, type SecurityAlert } from './demo-api'
+import { SshTextImport } from './SshTextImport'
 
 const alertsKey = ['alerts']
 const emptyAlerts: SecurityAlert[] = []
@@ -70,6 +71,7 @@ export function App() {
         </section>
         {sample.isSuccess && <p className="notice success" role="status">导入完成，新增 {sample.data.accepted} 条，重复 {sample.data.duplicate} 条。</p>}
         {sample.isError && <p className="notice error" role="alert">{sample.error.message}</p>}
+        <SshTextImport onImported={() => queryClient.invalidateQueries({ queryKey: alertsKey })} />
         <section className="alerts-panel" aria-labelledby="alerts-title">
           <div className="panel-heading">
             <div><h2 id="alerts-title">告警列表</h2><p>{alerts.data ? `当前显示 ${data.length} 条告警` : '按规则、来源和检测窗口查看告警'}</p></div>

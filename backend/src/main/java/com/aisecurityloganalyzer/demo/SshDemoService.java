@@ -18,7 +18,6 @@ class SshDemoService {
 
     private static final int WINDOW_MINUTES = 5;
     private static final int FAILURE_THRESHOLD = 5;
-    private static final String EVENT_TYPE = "AUTH_FAILURE";
     private static final String RULE_CODE = "RULE-SSH-001";
     private static final String ALERT_SELECT = """
             SELECT alert.id, source.source_key, host(alert.source_ip) AS source_ip,
@@ -42,7 +41,10 @@ class SshDemoService {
     }
 
     @Transactional
-    public ImportResult importFailures(String sourceKey, List<SshFailure> events) {
+    public ImportResult importEvents(String sourceKey, List<SshEvent> events) {
+        if (events.isEmpty()) {
+            return new ImportResult(0, 0, 0);
+        }
         jdbc.sql("INSERT INTO log_source (source_key) VALUES (:key) ON CONFLICT DO NOTHING")
                 .param("key", sourceKey)
                 .update();
@@ -55,7 +57,7 @@ class SshDemoService {
 
         var windows = new LinkedHashSet<Window>();
         int accepted = 0;
-        for (SshFailure event : events) {
+        for (SshEvent event : events) {
             Optional<Window> window = jdbc.sql("""
                     INSERT INTO security_event (source_id, external_event_id, event_time, source_ip, event_type)
                     VALUES (:sourceId, :externalId, :eventTime, CAST(:sourceIp AS inet), :eventType)
@@ -67,7 +69,7 @@ class SshDemoService {
                     .param("externalId", event.externalEventId(), Types.VARCHAR)
                     .param("eventTime", event.eventTime())
                     .param("sourceIp", event.sourceIp())
-                    .param("eventType", EVENT_TYPE)
+                    .param("eventType", event.type().name())
                     .param("minutes", WINDOW_MINUTES)
                     .query((row, index) -> new Window(
                             row.getString("source_ip"), row.getObject("window_start", OffsetDateTime.class)))
@@ -75,7 +77,9 @@ class SshDemoService {
 
             if (window.isPresent()) {
                 accepted++;
-                windows.add(window.get());
+                if (event.type() == SshEvent.Type.AUTH_FAILURE) {
+                    windows.add(window.get());
+                }
             }
         }
 
@@ -115,7 +119,7 @@ class SshDemoService {
                 .param("sourceId", sourceId)
                 .param("sourceIp", window.sourceIp())
                 .param("ruleCode", RULE_CODE)
-                .param("eventType", EVENT_TYPE)
+                .param("eventType", SshEvent.Type.AUTH_FAILURE.name())
                 .param("windowStart", window.start())
                 .param("windowEnd", window.start().plusMinutes(WINDOW_MINUTES))
                 .param("threshold", FAILURE_THRESHOLD)
@@ -135,7 +139,7 @@ class SshDemoService {
                 """)
                 .param("sourceKey", alert.sourceKey())
                 .param("sourceIp", alert.sourceIp())
-                .param("eventType", EVENT_TYPE)
+                .param("eventType", SshEvent.Type.AUTH_FAILURE.name())
                 .param("windowStart", alert.windowStart())
                 .param("windowEnd", alert.windowStart().plusMinutes(WINDOW_MINUTES))
                 .query((row, index) -> new Evidence(

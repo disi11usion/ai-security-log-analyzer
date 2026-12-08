@@ -29,6 +29,8 @@ bun run dev
 
 在 `frontend/` 执行 `bun run build` 可检查 TypeScript 并构建静态文件。
 
+页面也支持导入原始 SSH 文本。展开“导入 SSH 文本日志”，用“填入合成样本”观察有效记录、拒绝原因和告警证据。传统 syslog 时间需要日志来源的年份和时区。[SSH 文本导入学习笔记](docs/learning/ssh-text-ingestion.md)
+
 ## 使用 curl 测试接口
 
 后端默认只监听 `127.0.0.1`。当前接口用于无登录的本地合成数据演示。
