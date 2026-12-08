@@ -1,6 +1,6 @@
 # AI Security Log Analyzer
 
-个人学习和作品展示项目。当前可在本地登录、导入合成 SSH 与 Nginx 日志、查询事件并查看三条内置规则的告警证据。知识库与 AI 分析是后续切片。
+个人学习和作品展示项目。当前可在本地登录、导入合成 SSH 与 Nginx 日志、查询事件并查看三条内置规则的告警证据。本地知识库支持文档版本和分块预览。
 
 当前后端采用 Java 21、Spring Boot、Maven Wrapper、PostgreSQL、Flyway、Spring Security 和 Spring Session JDBC。macOS 本地开发，容器部署后置。
 
@@ -53,6 +53,16 @@ bun run dev
 
 底层设计、索引和验收步骤见 [LOG-001 学习笔记](docs/learning/log-explorer.md)。
 
+## 安全知识库
+
+登录后打开“知识库”。管理员可导入严格 UTF-8 的 Markdown/TXT，填写标题、来源、许可和可见性。可直接试用仓库的八篇原创材料。上传成功后立即显示“已分块”，可查看历史版本、分块内容、Unicode 码点数及原文区间。[演示材料](datasets/knowledge/)
+
+- 上传支持 `.md` 和 `.txt`，上限 256 KiB、100,000 个 Unicode 码点、512 块。默认分块上限 800 码点，连续分块最多重叠 100 码点。可通过 `knowledge.chunking.size` 和 `knowledge.chunking.overlap` 调整后续版本。
+- 对同一文档上传重复内容时，返回已有版本。撤回、逻辑删除均保留历史。分析员可读取共享且未撤回或删除的文档与历史，管理员可查看所有历史。
+- 知识库 API 位于 `/api/v1/knowledge/documents`。创建支持 multipart 字段 `title`、`source`、`license`、`visibility` 和 `file`，上传新版本只需 `file`。写入均需同源 CSRF 请求头。新文档和新版本返回 `201`，内容重复返回 `200`，撤回及逻辑删除返回 `204`。[完整 API 契约](docs/ARCHITECTURE.md#kb-001-本地知识文档与分块)
+
+本阶段状态为 `CHUNKED`。Embedding、语义检索和索引发布留到 KB-002。[知识库笔记](docs/learning/knowledge-base.md) · [分块笔记](docs/learning/text-chunking.md)
+
 ## 认证接口与本地验收
 
 认证接口位于 `/api/v1/auth`。浏览器通过同源代理请求 API。
@@ -79,7 +89,7 @@ bun run dev
 
 `GET /api/v1/demo/rules` 返回规则名称和严重度。`GET /api/v1/demo/alerts/{id}?page=0&size=100` 返回告警、该页证据和 `hasNext`，最多 200 条/页，可逐页查看完整证据。[检测模块学习笔记](docs/learning/detection-engine.md)
 
-如需复验，将打包后端连接到新建的隔离数据库，用初始管理员启动。将同一组合成测试用户名和密码注入脚本进程的 `AUTH_TEST_USERNAME` 和 `AUTH_TEST_PASSWORD`，避免写入命令历史。每套脚本使用独立的空库。认证脚本会创建并修改测试账号，要求库名以 `auth_test_` 开头，且 `psql` 通过 `PGHOST`、`PGPORT` 和 `PGUSER` 连接到与后端相同的测试库。
+如需复验，将打包后端连接到新建的隔离数据库，用初始管理员启动。将同一组合成测试用户名和密码注入脚本进程的 `AUTH_TEST_USERNAME` 和 `AUTH_TEST_PASSWORD`，避免写入命令历史。每套脚本使用独立的空库。认证脚本会创建并修改测试账号，要求库名以 `auth_test_` 开头，且 `psql` 通过 `PGHOST`、`PGPORT` 和 `PGUSER` 连接到与后端相同的测试库。知识库测试要求空库名以 `auth_test_knowledge_` 开头，测试会在该库创建账号和事务回滚用的临时测试触发器。
 
 ```bash
 python3 backend/scripts/check-auth.py --database auth_test_local
@@ -87,6 +97,7 @@ python3 backend/scripts/check-demo.py
 python3 backend/scripts/check-ssh-text.py
 python3 backend/scripts/check-log-explorer.py
 python3 backend/scripts/check-nginx.py
+python3 backend/scripts/check-knowledge.py --database auth_test_knowledge_local
 ```
 
 当前仅支持本机合成数据演示。正式用户管理、机器采集凭据、登录限流和持久化认证审计仍待实现。[Spring Security 学习笔记](docs/learning/spring-security.md)

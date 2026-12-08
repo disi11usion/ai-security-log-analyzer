@@ -57,3 +57,18 @@
 | Log Explorer 方法 + 状态 + 路径首页 | `security_event_time_id_idx` 倒序扫描，返回 51 行，过滤 2,071 行，无 Sort | 0.341 ms |
 
 样本计划支持沿用现有索引。更深的 OFFSET、分布偏斜或更大的数据量需要重新测量。
+
+
+## 知识文档、版本和分块
+
+[V006](../backend/src/main/resources/db/migration/V006__knowledge_documents_and_chunks.sql) 新增以下三表。UUID 用于对外标识，原有 V001–V005 继续应用。
+
+| 表 | 关系与约束 |
+|---|---|
+| `knowledge_document` | 文档标题、来源、许可、可见性及生命周期。外键指向创建账号。常规列表和共享有效列表各有稳定排序索引 |
+| `knowledge_version` | 文档的一对多历史版本。每个文档内版本号、SHA-256 唯一，保存规范化文本、类型及分块数。数据库生成码点数量 |
+| `knowledge_chunk` | 版本的一对多稳定分块，`(version_id, chunk_index)` 唯一，保存标题路径、策略、策略版本和原文定位。约束验证块长度与区间长度一致 |
+
+定位单位为规范化原文的 Unicode 码点，从 0 开始，`[source_start, source_end)` 包含起点、排除终点。所有块文本均可由指定版本按区间重建。规范化只处理 BOM 和换行，不折叠空白、列表或代码片段。
+
+创建、上传新版本和生命周期变更使用同一文档事务边界。新版本及状态变更按文档行锁串行化。新版本、撤回和删除递增 `publication_revision`。未来 `knowledge_index` 可以绑定文档、版本和该修订，独立维护构建和发布状态；`embedding_space` 隔离模型和维度，向量存储可关联稳定的 chunk UUID。KB-001 不建立索引、向量或发布表。

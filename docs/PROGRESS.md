@@ -4,7 +4,7 @@
 
 ## 当前交付
 
-开发按个人项目节奏推进。已跑通本机合成 SSH JSON 导入、阈值告警和证据查询，并提供单页前端。已增加 SSH 认证文本导入。已增加日志列表、筛选与详情并交付本地基础认证。LOG-002 新增 Nginx Combined 导入和三条规则检测。环境继续限于本机合成数据。
+开发按个人项目节奏推进。已跑通本机合成 SSH JSON 导入、阈值告警和证据查询，并提供单页前端。已增加 SSH 认证文本导入。已增加日志列表、筛选与详情并交付本地基础认证。LOG-002 新增 Nginx Combined 导入和三条规则检测。KB-001 增加知识文档导入、版本与分块。环境继续限于本机合成数据。
 
 | ID | 任务 | 状态 | 依据 / 下一步 |
 |---|---|---|---|
@@ -121,8 +121,19 @@ IDEA 直接启动时若未注入 `DATABASE_USERNAME`，后端现在默认使用 
 - 对 60,000 条合成 HTTP 记录运行 `EXPLAIN (ANALYZE, BUFFERS)`。频率计数、4xx 证据和 HTTP 查询首页继续使用既有索引，V005 未增加索引。[执行计划](DATABASE.md#http-事件与规则查询)
 - 追踪 FR-LOG-02～06、FR-DET-02～04 和 FR-ALT-01 的本地交付范围。内置规则仅覆盖 FR-DET-01 的固定定义，规则配置与版本仍待做。Combined 文本无事件 ID，重放重新计数。迟到截止线、正式告警调查和完整 AT-02/03 验收仍待后续切片。[Nginx 学习笔记](learning/nginx-log-ingestion.md) · [检测学习笔记](learning/detection-engine.md)
 
+## KB-001 安全知识库与文档分块 · DONE
+
+2026-12-08 在 `dev` 实现 `knowledge` 模块、V006 和 `/knowledge` 页面。V006 新增文档、不可覆盖版本和有稳定 UUID 的分块三表。应用以 JdbcClient 和独立 SQL 执行。文档行锁保护并发版本号及生命周期，规范化内容的 SHA-256 识别重复版本。上传使用同步 201，文档状态为 CHUNKED。保留 6–36 字节初始化密码限制和会话、RBAC、CSRF 防护。
+
+- ADMIN 可导入、上传版本、预览、撤回及逻辑删除。ANALYST 仅读取共享且未撤回或删除的文档与历史。预览以纯文本显示。上传限制为 256 KiB、100,000 码点、512 块，默认块长 800、重叠 100 码点。
+- Java 21 Maven Wrapper `package`（12 项测试）和 `bun run build` 通过，Vite 仍有主 JS 包体积提示。独立 PostgreSQL 空库完整迁移成功，含已有管理员、SSH 事件和证据的 V005 库升级成功。
+- 隔离库执行 `check-knowledge.py`，覆盖文件限制、并发版本、重复内容、块唯一性、事务回滚、越权与 CSRF、生命周期和八篇原创文档。Chrome 390 px 构建预览验证了登录保护、上传、历史与翻页、HTML 纯文本呈现、撤回和逻辑删除。SSH JSON、SSH 文本、Nginx、日志查询及认证 HTTP 回归通过。
+- FR-KB-01 覆盖本地文档导入与版本记录，FR-KB-05 提供八篇有来源和许可的演示知识。FR-KB-02 只覆盖分块和原文定位，FR-KB-04 只覆盖撤回、逻辑删除和历史保留。FR-KB-03、Embedding、索引发布与 AT-05 验收仍待后续切片。日常开发库将在新版后端启动时应用 V006。
+
+[知识库学习笔记](learning/knowledge-base.md) · [分块学习笔记](learning/text-chunking.md) · [ADR-005](adr/ADR-005-Knowledge-Version-And-Chunk-Identity.md)
+
 ## 后续切片
 
-1. 可先补标准 JSON 事件契约或推进 Markdown/TXT 检索切片。
-2. 在确定性流程稳定后，接 Markdown/TXT 检索、Mock 分析和 Markdown 报告。
-3. 有实际需要时再增加异步检测、数据清理与容器部署。真实云端接入按 [ADR-001](adr/ADR-001-AI-Provider-Selection.md) 单独确认。
+1. KB-002 依托稳定版本 ID、块 ID 和发布修订，增加独立的索引/模型空间、向量写入及检索验证。云端调用仍需按 [ADR-001](adr/ADR-001-AI-Provider-Selection.md) 单独确认。
+2. 知识检索有可重复评估后，再推进 Mock 分析与 Markdown 报告。
+3. 正式告警调查、数据清理与容器部署按独立切片推进。

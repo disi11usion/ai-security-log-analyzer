@@ -10,11 +10,11 @@
 
 ## 当前本地版本
 
-当前交付合成 SSH JSON、SSH 认证文本和 Nginx Combined 导入，三条内置固定窗口规则，告警证据分页、日志探索和基础用户认证。后端仅监听本机，接收和检测在一个事务内处理小批量输入。当前迁移、接口限制和运行方式见 [数据库设计](DATABASE.md) 与 [README](../README.md)。
+当前交付合成 SSH JSON、SSH 认证文本和 Nginx Combined 导入，三条内置固定窗口规则，告警证据分页、日志探索、基础用户认证和知识文档版本与分块。后端仅监听本机，接收和检测在一个事务内处理小批量输入。当前迁移、接口限制和运行方式见 [数据库设计](DATABASE.md) 与 [README](../README.md)。
 
 ### 源码目录
 
-- 后端 Java 源码以 `auth`、`demo`、`log` 和 `detection` 为功能边界，各功能按需使用 `api`、`application`、`ingestion`、`model` 和 `repository`。SQL 与 Flyway 分别位于 `resources/sql/` 和 `resources/db/migration/`。
+- 后端 Java 源码以 `auth`、`demo`、`log`、`detection` 和 `knowledge` 为功能边界，各功能按需使用 `api`、`application`、`ingestion`、`model` 和 `repository`。SQL 与 Flyway 分别位于 `resources/sql/` 和 `resources/db/migration/`。
 - 前端 `src/app/` 放入口和路由，`src/features/{alerts,ingestion,logs}/` 放功能组件与各自 API，`src/shared/` 放通用请求逻辑、样式和时间工具。[源码目录学习笔记](learning/source-layout.md)
 
 ### 导入、检测与证据
@@ -151,6 +151,27 @@ Spring Boot 4.1.3 管理 Spring Security 与 Spring Session JDBC 的依赖版本
 
 ### 6.1 知识库与向量空间
 
+#### KB-001 本地知识文档与分块
+
+管理员通过同源 multipart 上传 Markdown/TXT，知识库严格校验 UTF-8、文件名、类型、字节和码点数，并规范化 BOM 与换行。解析不执行 HTML、脚本或链接。默认分块 800 个 Unicode 码点、重叠 100，优先分节、段落、自然边界，最多 512 块。文本与原文位置保留到版本及分块表。网页以纯文本显示内容。
+
+单次事务保存文档、版本和分块。新版本对文档行加锁，按规范化内容 SHA-256 去重后分配版本号。读取历史时在同一读快照检查可见性与文档归属。ADMIN 可管理所有文档并查看撤回或删除历史，ANALYST 仅可读共享且状态为 `CHUNKED` 的文档及其历史。撤回和逻辑删除将递增发布修订号，保留原版本和分块。
+
+下表路径相对于 `/api/v1/knowledge/documents`。列表支持从 0 开始的 `page` 和 `size`，默认 20、最大 100，通过 `hasNext` 标识后续页。
+
+| 方法和资源 | 成功响应 | 说明 |
+|---|---|---|
+| `POST /` | 201 | multipart 创建文档、初始版本并同步分块，返回 `Location` |
+| `GET /`，`GET /{id}` | 200 | 文档列表和详情 |
+| `POST /{id}/versions` | 201 / 200 | 上传新版本，重复哈希返回原版本 |
+| `GET /{id}/versions`，`GET /{id}/versions/{versionId}` | 200 | 版本列表和指定版本详情 |
+| `GET /{id}/versions/{versionId}/chunks` | 200 | 按序号分页读取分块 |
+| `POST /{id}/withdraw`，`DELETE /{id}` | 204 | 撤回与逻辑删除 |
+
+不可见或归属错误返回 404，已撤回或删除时上传新版本返回 409。非法文档、超限与不支持格式分别返回 400、413、415。当前采用同步 `201`，没有待查询的索引任务，状态为 `CHUNKED`。后续异步索引的 `202` 契约见下一节。[知识库学习笔记](learning/knowledge-base.md)
+
+#### KB-002 及后续向量索引设计
+
 管理员上传受限 UTF-8 Markdown/TXT 及标题、来源、版本和许可说明，文档输入、版本与索引任务一并提交。分块先按标题与段落切分，长段再按 Token 上限拆分并配置少量重叠。保存分块策略版本、原文定位和版本 ID，重复执行相同任务时使用稳定分块标识。知识索引为 `PENDING → INDEXING → READY / FAILED`。完成全部校验和向量写入后，仅在发布修订号仍匹配且文档可见时原子发布。撤回和删除使旧索引任务失去发布资格。检索投影读取当前发布指针。撤回后的历史分析只呈现允许保留的来源元数据或失效标记。
 
 一次检索固定向量空间及文档发布版本。空间标识绑定供应商、模型及可用的版本、维度、距离算法和预处理版本。索引文本与查询使用同一空间，拒绝维度不符、非有限值和无法用于余弦比较的向量。小规模知识集默认在 pgvector 做精确余弦距离排序，先过滤可见的 READY 分块，再取 Top-K，平分按分块 ID 排序。默认 K 的建议为 5，上限 10。相关性下限由标注集校准，低于下限或无可用向量时返回空。相似度仅用于排序和筛选。重建在独立空间准备，校验后切换活动指针。查询向量计算期间遇到空间切换时重新检查指针和可见性，禁止使用旧空间向量查询新空间。已有分析保留版本化引用。只有实测需要时才评估近似索引。[pgvector 精确检索与索引](https://github.com/pgvector/pgvector#querying)
@@ -194,7 +215,7 @@ Spring Boot 4.1.3 管理 Spring Security 与 Spring Session JDBC 的依赖版本
 | `GET /logs`，`GET /logs/{id}` | 200 | 人类主体，受控日志详情与检测限制 |
 | `GET /rules`，`PATCH /rules/{id}`，`POST /detection-jobs/{id}/retry` | 200 / 202 | 规则写入和失败检测重试限 ADMIN |
 | `GET /alerts`，`GET /alerts/{id}`，`GET /alerts/{id}/history`，`POST /alerts/{id}/transitions` | 200 / 201 | 人类主体，状态命令包含目标状态、原因和预期状态修订号 |
-| `POST /knowledge/documents`，`POST /knowledge/documents/{id}/versions`，`GET /knowledge/documents`，`GET /knowledge/documents/{id}/versions/{versionId}` | 202 / 200 | ADMIN 管理文档、异步索引与失败状态 |
+| `POST /knowledge/documents`，`POST /knowledge/documents/{id}/versions`，`GET /knowledge/documents`，`GET /knowledge/documents/{id}/versions/{versionId}` | 202 / 200 | 长期契约。KB-001 本地契约见 6.1 |
 | `POST /knowledge/documents/{id}/versions/{versionId}/reindex`，`POST /knowledge/documents/{id}/withdraw`，`DELETE /knowledge/documents/{id}` | 202 / 204 | ADMIN，重建、撤回和删除 |
 | `POST /knowledge/search` | 200 | 人类主体，查询文本置于请求体，结果含 chunk ID、标题、版本、来源定位、相关性 |
 | `POST /alerts/{id}/analyses`，`GET /alerts/{id}/analyses`，`GET /analyses/{id}`，`POST /analyses/{id}/retry` | 202 / 200 | 人类主体，重试创建新的分析，原分析历史可查，支持请求幂等键 |

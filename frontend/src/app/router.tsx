@@ -5,6 +5,7 @@ import { ShieldCheck } from 'lucide-react'
 import { AlertWorkspace } from '../features/alerts/AlertWorkspace'
 import { LoginPage } from '../features/auth/LoginPage'
 import { currentUserQuery, logout } from '../features/auth/auth-api'
+import { KnowledgeWorkspace } from '../features/knowledge/KnowledgeWorkspace'
 import { LogExplorer } from '../features/logs/LogExplorer'
 import { clearSession } from './query-client'
 
@@ -32,6 +33,7 @@ function AuthenticatedWorkspace() {
           <nav aria-label="主导航">
             <Link to="/" activeOptions={{ exact: true }}>告警工作台</Link>
             <Link to="/logs">日志查询</Link>
+            <Link to="/knowledge">知识库</Link>
           </nav>
           <div className="session-controls">
             <span>{user.data.username} · {user.data.roles.join(' / ')}</span>
@@ -57,8 +59,10 @@ const workspaceRoute = createRoute({
 const alertsRoute = createRoute({ getParentRoute: () => workspaceRoute, path: '/', component: AlertWorkspace })
 const logsRoute = createRoute({ getParentRoute: () => workspaceRoute, path: '/logs', component: LogExplorer })
 
+const knowledgeRoute = createRoute({ getParentRoute: () => workspaceRoute, path: '/knowledge', component: KnowledgeWorkspace })
+
 export const router = createRouter({
-  routeTree: rootRoute.addChildren([loginRoute, workspaceRoute.addChildren([alertsRoute, logsRoute])]),
+  routeTree: rootRoute.addChildren([loginRoute, workspaceRoute.addChildren([alertsRoute, logsRoute, knowledgeRoute])]),
 })
 
 declare module '@tanstack/react-router' {

@@ -15,7 +15,7 @@ class TestSession:
         self.opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(self.cookies))
 
     def open(self, request, timeout=8, *, with_csrf=True):
-        if request.get_method() == 'POST' and with_csrf:
+        if request.get_method() in {'POST', 'DELETE'} and with_csrf:
             with self.opener.open(self.origin + '/api/v1/auth/csrf', timeout=timeout) as response:
                 csrf = json.load(response)
             request.add_header(csrf['headerName'], csrf['token'])

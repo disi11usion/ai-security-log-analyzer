@@ -25,6 +25,7 @@ class AuthSecurityConfiguration {
     private static final String AUTH = "/api/v1/auth";
     private static final String LOGIN = AUTH + "/login";
     static final String LOGOUT = AUTH + "/logout";
+    private static final String DOCUMENTS = "/api/v1/knowledge/documents";
 
     @Bean
     SecurityFilterChain apiSecurity(HttpSecurity http, UserAccountRepository accounts) {
@@ -37,6 +38,12 @@ class AuthSecurityConfiguration {
                         .requestMatchers(HttpMethod.POST, LOGIN).permitAll()
                         .requestMatchers(HttpMethod.GET, AUTH + "/admin/status").hasRole("ADMIN")
                         .requestMatchers(AUTH + "/me", "/api/v1/demo/**").hasAnyRole("ADMIN", "ANALYST")
+                        .requestMatchers(HttpMethod.GET, DOCUMENTS, DOCUMENTS + "/*", DOCUMENTS + "/*/versions",
+                                DOCUMENTS + "/*/versions/*", DOCUMENTS + "/*/versions/*/chunks")
+                        .hasAnyRole("ADMIN", "ANALYST")
+                        .requestMatchers(HttpMethod.POST, DOCUMENTS, DOCUMENTS + "/*/versions", DOCUMENTS + "/*/withdraw")
+                        .hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.DELETE, DOCUMENTS + "/*").hasRole("ADMIN")
                         .anyRequest().denyAll())
                 .exceptionHandling(errors -> errors
                         .authenticationEntryPoint((request, response, error) ->
