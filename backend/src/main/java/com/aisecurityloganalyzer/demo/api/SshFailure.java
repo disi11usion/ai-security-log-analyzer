@@ -1,4 +1,4 @@
-package com.aisecurityloganalyzer.demo;
+package com.aisecurityloganalyzer.demo.api;
 
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;

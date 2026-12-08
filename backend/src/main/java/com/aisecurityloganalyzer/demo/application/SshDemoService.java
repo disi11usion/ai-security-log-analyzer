@@ -1,5 +1,11 @@
-package com.aisecurityloganalyzer.demo;
+package com.aisecurityloganalyzer.demo.application;
 
+import com.aisecurityloganalyzer.demo.model.SshAlert;
+import com.aisecurityloganalyzer.demo.model.SshEvent;
+import com.aisecurityloganalyzer.demo.model.SshEvidence;
+import com.aisecurityloganalyzer.demo.repository.LogSourceRepository;
+import com.aisecurityloganalyzer.demo.repository.SshAlertRepository;
+import com.aisecurityloganalyzer.demo.repository.SshEventRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -10,7 +16,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 @Service
-class SshDemoService {
+public class SshDemoService {
 
     private static final int WINDOW_MINUTES = 5;
     private static final int FAILURE_THRESHOLD = 5;
@@ -54,7 +60,7 @@ class SshDemoService {
         return new ImportResult(accepted, batch.size() - accepted, alertsUpdated);
     }
 
-    List<SshAlert> alerts() {
+    public List<SshAlert> alerts() {
         return alerts.listRecent();
     }
 
@@ -66,6 +72,6 @@ class SshDemoService {
                         alert.windowStart(), alert.windowStart().plusMinutes(WINDOW_MINUTES))));
     }
 
-    record ImportResult(int accepted, int duplicate, int alertsUpdated) { }
-    record AlertDetails(SshAlert alert, List<SshEvidence> evidence) { }
+    public record ImportResult(int accepted, int duplicate, int alertsUpdated) { }
+    public record AlertDetails(SshAlert alert, List<SshEvidence> evidence) { }
 }

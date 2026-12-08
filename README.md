@@ -31,6 +31,20 @@ bun run dev
 
 页面也支持导入原始 SSH 文本。展开“导入 SSH 文本日志”，用“填入合成样本”观察有效记录、拒绝原因和告警证据。传统 syslog 时间需要日志来源的年份和时区。[SSH 文本导入学习笔记](docs/learning/ssh-text-ingestion.md)
 
+## 日志查询
+
+在工作台点击“日志查询”，也可以打开 [Log Explorer](http://127.0.0.1:5173/logs)。筛选支持来源、源 IP、事件类型和 UTC 时间范围。每页默认 50 条，最多 200 条。点击“详情”可以查看事件时间、接收时间及事件 ID。
+
+后端接口位于 `/api/v1/demo`：
+
+| 路径 | 用途 |
+|---|---|
+| `GET /logs` | 查询参数为 `sourceKey`、`sourceIp`、`eventType`、`from`、`to`、`page`、`size`。页码从 0 开始，时间使用带偏移的 ISO 8601，范围为 `[from, to)` |
+| `GET /logs/{id}` | 按 UUID 获取日志详情 |
+| `GET /log-sources` | 获取日志来源列表 |
+
+例如，`curl -fsS 'http://127.0.0.1:8080/api/v1/demo/logs?sourceKey=ssh-sample&eventType=AUTH_FAILURE'`。底层设计、索引和验收步骤见 [LOG-001 学习笔记](docs/learning/log-explorer.md)。
+
 ## 使用 curl 测试接口
 
 后端默认只监听 `127.0.0.1`。当前接口用于无登录的本地合成数据演示。

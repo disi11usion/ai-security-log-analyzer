@@ -3,19 +3,16 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   type ColumnDef, type SortingState, flexRender, getCoreRowModel, getSortedRowModel, useReactTable,
 } from '@tanstack/react-table'
-import { Activity, ArrowDownToLine, ArrowUpRight, CircleAlert, FileSearch, RefreshCw, ShieldCheck } from 'lucide-react'
+import { Activity, ArrowDownToLine, ArrowUpRight, CircleAlert, FileSearch, RefreshCw } from 'lucide-react'
 import { useState } from 'react'
-import { getAlert, importSample, listAlerts, type SecurityAlert } from './demo-api'
-import { SshTextImport } from './SshTextImport'
+import { getAlert, listAlerts, type SecurityAlert } from './alert-api'
+import { importSample } from '../ingestion/ingestion-api'
+import { SshTextImport } from '../ingestion/SshTextImport'
+import { formatTime } from '../../shared/time/format-time'
+import { logExplorerKey } from '../logs/log-api'
 
 const alertsKey = ['alerts']
 const emptyAlerts: SecurityAlert[] = []
-const utc = new Intl.DateTimeFormat('zh-CN', {
-  timeZone: 'UTC', year: 'numeric', month: '2-digit', day: '2-digit',
-  hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23',
-})
-const formatTime = (value: string) => utc.format(new Date(value))
-
 const compactHiddenColumns = new Set(['sourceKey', 'windowStart', 'hitCount'])
 
 const columns: ColumnDef<SecurityAlert>[] = [
@@ -29,14 +26,18 @@ const columns: ColumnDef<SecurityAlert>[] = [
   { id: 'details', header: '操作', enableSorting: false },
 ]
 
-export function App() {
+export function AlertWorkspace() {
   const [selected, setSelected] = useState<SecurityAlert | null>(null)
   const [sorting, setSorting] = useState<SortingState>([{ id: 'windowStart', desc: true }])
   const queryClient = useQueryClient()
   const alerts = useQuery({ queryKey: alertsKey, queryFn: ({ signal }) => listAlerts(signal) })
+  const refreshImportedData = () => Promise.all([
+    queryClient.invalidateQueries({ queryKey: alertsKey }),
+    queryClient.invalidateQueries({ queryKey: logExplorerKey }),
+  ]).then(() => undefined)
   const sample = useMutation({
     mutationFn: importSample,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: alertsKey }),
+    onSuccess: refreshImportedData,
   })
   const data = alerts.data ?? emptyAlerts
   const sort = sorting[0]
@@ -47,12 +48,6 @@ export function App() {
 
   return (
     <>
-      <header className="site-header">
-        <div className="shell flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3"><span className="brand-icon"><ShieldCheck size={21} aria-hidden /></span><span className="brand">安全日志分析</span></div>
-          <span className="local-label"><span />本地演示</span>
-        </div>
-      </header>
       <main className="shell workspace">
         <section className="intro">
           <h1>告警工作台</h1>
@@ -71,7 +66,7 @@ export function App() {
         </section>
         {sample.isSuccess && <p className="notice success" role="status">导入完成，新增 {sample.data.accepted} 条，重复 {sample.data.duplicate} 条。</p>}
         {sample.isError && <p className="notice error" role="alert">{sample.error.message}</p>}
-        <SshTextImport onImported={() => queryClient.invalidateQueries({ queryKey: alertsKey })} />
+        <SshTextImport onImported={refreshImportedData} />
         <section className="alerts-panel" aria-labelledby="alerts-title">
           <div className="panel-heading">
             <div><h2 id="alerts-title">告警列表</h2><p>{alerts.data ? `当前显示 ${data.length} 条告警` : '按规则、来源和检测窗口查看告警'}</p></div>

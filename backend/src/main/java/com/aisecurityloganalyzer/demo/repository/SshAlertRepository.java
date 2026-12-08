@@ -1,6 +1,8 @@
-package com.aisecurityloganalyzer.demo;
+package com.aisecurityloganalyzer.demo.repository;
 
 import com.aisecurityloganalyzer.common.SqlLoader;
+import com.aisecurityloganalyzer.demo.model.SshAlert;
+import com.aisecurityloganalyzer.demo.model.SshEvent;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -11,7 +13,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 @Repository
-class SshAlertRepository {
+public class SshAlertRepository {
 
     private static final RowMapper<SshAlert> ALERT_MAPPER = (row, index) -> new SshAlert(
             row.getObject("id", UUID.class),
@@ -34,7 +36,7 @@ class SshAlertRepository {
         this.findById = sql.load("alert/find-by-id.sql");
     }
 
-    int upsert(UUID sourceId, String sourceIp, String ruleCode, SshEvent.Type type,
+    public int upsert(UUID sourceId, String sourceIp, String ruleCode, SshEvent.Type type,
                OffsetDateTime windowStart, OffsetDateTime windowEnd, int threshold) {
         return jdbc.sql(upsertWindowAlert)
                 .param("sourceId", sourceId)
@@ -47,11 +49,11 @@ class SshAlertRepository {
                 .update();
     }
 
-    List<SshAlert> listRecent() {
+    public List<SshAlert> listRecent() {
         return jdbc.sql(listRecent).query(ALERT_MAPPER).list();
     }
 
-    Optional<SshAlert> findById(UUID alertId) {
+    public Optional<SshAlert> findById(UUID alertId) {
         return jdbc.sql(findById).param("id", alertId).query(ALERT_MAPPER).optional();
     }
 }

@@ -9,7 +9,7 @@
 | Repository | 使用 JdbcClient 绑定参数、执行 SQL、将结果映射为 Java 记录 |
 | SQL 文件 | 定义 PostgreSQL 如何加锁、去重、按时间窗统计和查询证据 |
 
-先读 [SshDemoService](../../backend/src/main/java/com/aisecurityloganalyzer/demo/SshDemoService.java)，再顺着调用打开 [LogSourceRepository](../../backend/src/main/java/com/aisecurityloganalyzer/demo/LogSourceRepository.java)、[SshEventRepository](../../backend/src/main/java/com/aisecurityloganalyzer/demo/SshEventRepository.java) 和 [SshAlertRepository](../../backend/src/main/java/com/aisecurityloganalyzer/demo/SshAlertRepository.java)。每个 Repository 的构造器列出了它用到的 SQL 资源。
+先读 [SshDemoService](../../backend/src/main/java/com/aisecurityloganalyzer/demo/application/SshDemoService.java)，再顺着调用打开 [LogSourceRepository](../../backend/src/main/java/com/aisecurityloganalyzer/demo/repository/LogSourceRepository.java)、[SshEventRepository](../../backend/src/main/java/com/aisecurityloganalyzer/demo/repository/SshEventRepository.java) 和 [SshAlertRepository](../../backend/src/main/java/com/aisecurityloganalyzer/demo/repository/SshAlertRepository.java)。每个 Repository 的构造器列出了它用到的 SQL 资源。
 
 ## 1. 为什么 SQL 离开 Java 后仍需要绑定参数
 

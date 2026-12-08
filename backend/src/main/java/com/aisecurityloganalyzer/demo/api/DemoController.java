@@ -1,5 +1,8 @@
-package com.aisecurityloganalyzer.demo;
+package com.aisecurityloganalyzer.demo.api;
 
+import com.aisecurityloganalyzer.demo.application.SshDemoService;
+import com.aisecurityloganalyzer.demo.model.SshAlert;
+import com.aisecurityloganalyzer.demo.model.SshEvent;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;

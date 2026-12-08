@@ -2,7 +2,7 @@ import { Button, Spinner } from '@heroui/react'
 import { useMutation } from '@tanstack/react-query'
 import { FileText } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
-import { importSshText } from './demo-api'
+import { importSshText } from './ingestion-api'
 
 const syntheticSample = [
   ...Array.from({ length: 5 }, (_, index) =>

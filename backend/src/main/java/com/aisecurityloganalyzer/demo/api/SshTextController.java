@@ -1,5 +1,8 @@
-package com.aisecurityloganalyzer.demo;
+package com.aisecurityloganalyzer.demo.api;
 
+import com.aisecurityloganalyzer.demo.application.SshDemoService;
+import com.aisecurityloganalyzer.demo.ingestion.SshTextParser;
+import com.aisecurityloganalyzer.demo.model.SshEvent;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;

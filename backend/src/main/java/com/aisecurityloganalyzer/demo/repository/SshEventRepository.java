@@ -1,6 +1,8 @@
-package com.aisecurityloganalyzer.demo;
+package com.aisecurityloganalyzer.demo.repository;
 
 import com.aisecurityloganalyzer.common.SqlLoader;
+import com.aisecurityloganalyzer.demo.model.SshEvent;
+import com.aisecurityloganalyzer.demo.model.SshEvidence;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -11,7 +13,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 @Repository
-class SshEventRepository {
+public class SshEventRepository {
 
     private final JdbcClient jdbc;
     private final String insertReturningWindow;
@@ -23,7 +25,7 @@ class SshEventRepository {
         this.listAlertEvidence = sql.load("event/list-alert-evidence.sql");
     }
 
-    Optional<Window> insert(UUID sourceId, SshEvent event, int windowMinutes) {
+    public Optional<Window> insert(UUID sourceId, SshEvent event, int windowMinutes) {
         return jdbc.sql(insertReturningWindow)
                 .param("sourceId", sourceId)
                 .param("externalId", event.externalEventId(), Types.VARCHAR)
@@ -36,7 +38,7 @@ class SshEventRepository {
                 .optional();
     }
 
-    List<SshEvidence> listEvidence(String sourceKey, String sourceIp, SshEvent.Type type,
+    public List<SshEvidence> listEvidence(String sourceKey, String sourceIp, SshEvent.Type type,
                                    OffsetDateTime windowStart, OffsetDateTime windowEnd) {
         return jdbc.sql(listAlertEvidence)
                 .param("sourceKey", sourceKey)
@@ -51,5 +53,5 @@ class SshEventRepository {
                 .list();
     }
 
-    record Window(String sourceIp, OffsetDateTime start) { }
+    public record Window(String sourceIp, OffsetDateTime start) { }
 }

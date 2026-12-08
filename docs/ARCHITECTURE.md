@@ -10,13 +10,24 @@
 
 ## 当前本地版本
 
-当前交付合成 JSON 与 SSH 认证文本导入、单条 SSH 固定窗口规则和证据查询。后端仅监听本机，接收和检测在一个事务内处理小批量输入。当前迁移、接口限制和运行方式见 [数据库设计](DATABASE.md) 与 [README](../README.md)。
+当前交付合成 JSON 与 SSH 认证文本导入、单条 SSH 固定窗口规则、证据查询和日志探索。后端仅监听本机，接收和检测在一个事务内处理小批量输入。当前迁移、接口限制和运行方式见 [数据库设计](DATABASE.md) 与 [README](../README.md)。
+
+### 源码目录
+
+- 后端 Java 源码以 `demo` 和 `log` 为功能边界，各功能按需使用 `api`、`application`、`ingestion`、`model` 和 `repository`。SQL 与 Flyway 分别位于 `resources/sql/` 和 `resources/db/migration/`。
+- 前端 `src/app/` 放入口和路由，`src/features/{alerts,ingestion,logs}/` 放功能组件与各自 API，`src/shared/` 放通用请求逻辑、样式和时间工具。[源码目录学习笔记](learning/source-layout.md)
 
 ### SSH Demo 数据访问
 
 `SshDemoService` 保留规则参数、批次编排和事务边界。按 feature 分包的 `LogSourceRepository`、`SshEventRepository`、`SshAlertRepository` 分别负责来源注册和加锁、事件写入和证据查询、告警写入及读取。Repository 都使用 Spring JdbcClient 的命名参数和手动行映射。独立 SQL 文件集中在 `backend/src/main/resources/sql/{source,event,alert}/`，方便审查 PostgreSQL 查询及索引使用。
 
 Repository 构造时通过 `SqlLoader` 从 classpath 读取并缓存 UTF-8 SQL，启动阶段即可发现缺失资源。写事务覆盖来源 `FOR UPDATE`、事件去重入库和告警更新。详情查询的 `REPEATABLE_READ` 事务覆盖告警及其证据，两次读取共享快照。[SSH Demo 数据访问学习笔记](learning/ssh-jdbc-repositories.md)
+
+### LOG-001 日志查询读路径
+
+当前演示的 `/api/v1/demo/logs`、`/api/v1/demo/logs/{id}` 和 `/api/v1/demo/log-sources` 由 `log` 包提供。控制器校验查询和分页，Repository 使用 JdbcClient 读取对应投影，通过 SqlLoader 选择固定的 WHERE 条件片段，并绑定来源键、IP、事件类型及时间参数。时间为 `[from, to)`，排序固定为 `event_time DESC, id DESC`。通过 OFFSET 和 `size + 1` 查询实现零起始分页及 `hasNext`，每页默认 50 条、最多 200 条。
+
+前端 `/logs` 由 TanStack Router 导航，TanStack Query 按已应用筛选与页大小和页码缓存，TanStack Table 与 HeroUI 呈现服务器返回的单页。接口只暴露当前事件表的标准化字段。[LOG-001 学习笔记](learning/log-explorer.md) · [索引验收](DATABASE.md#日志查询索引)
 
 下文保留阶段性演进设计。任务租约、历史留存、正式认证和 AI 账本在相关功能实现时再选用需要的部分。
 
