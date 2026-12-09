@@ -6,6 +6,7 @@ import {
 import { Activity, ArrowDownToLine, ArrowUpRight, CircleAlert, FileSearch, RefreshCw } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { getAlert, listAlerts, listDetectionRules, type DetectionRule, type SecurityAlert } from './alert-api'
+import { AlertAnalysis } from '../analysis/AlertAnalysis'
 import { importSample } from '../ingestion/ingestion-api'
 import { NginxTextImport } from '../ingestion/NginxTextImport'
 import { SshTextImport } from '../ingestion/SshTextImport'
@@ -159,6 +160,7 @@ function Evidence({ alert }: { alert: AlertRow }) {
         <div><dt>命中次数</dt><dd>{current.hitCount}</dd></div>
         <div className="col-span-2"><dt>检测窗口起点（UTC）</dt><dd>{formatTime(current.windowStart)}</dd></div>
       </dl>
+      <AlertAnalysis alertId={alert.id} />
       {detail.isPending && <p className="table-state" role="status"><Spinner size="sm" />正在加载证据</p>}
       {detail.isError && (
         <div><p className="notice error" role="alert">{detail.error.message}</p><Button variant="outline" onPress={() => void detail.refetch()}>重试</Button></div>

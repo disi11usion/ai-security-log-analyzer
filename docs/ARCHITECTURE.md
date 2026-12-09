@@ -16,7 +16,7 @@
 ### 源码目录
 
 - 后端 Java 源码以 `auth`、`demo`、`log`、`detection` 和 `knowledge` 为功能边界，各功能按需使用 `api`、`application`、`ingestion`、`model` 和 `repository`。SQL 与 Flyway 分别位于 `resources/sql/` 和 `resources/db/migration/`。
-- 前端 `src/app/` 放入口和路由，`src/features/{alerts,auth,ingestion,knowledge,logs}/` 放功能组件与各自 API，`src/shared/` 放通用请求逻辑、样式和时间工具。[源码目录学习笔记](learning/source-layout.md)
+- 前端 `src/app/` 放入口和路由，`src/features/{alerts,analysis,auth,ingestion,knowledge,logs}/` 放功能组件与各自 API，`src/shared/` 放通用请求逻辑、样式和时间工具。[源码目录学习笔记](learning/source-layout.md)
 
 ### 导入、检测与证据
 
@@ -30,7 +30,7 @@ Repository 通过 `SqlLoader` 从 classpath 加载并缓存 SQL。告警计数�
 
 Nginx Combined 与 SSH 文本共享请求体限制及逐行报错。解析器将输入映射到 `SecurityEvent`，Nginx 在创建 HTTP 字段前移除查询及片段，并以受控路由前缀替换动态路径。API 只回显脱敏预览。三条规则属于本地内置配置，规则版本管理与迟到上限仍为后续范围。[Nginx 日志导入学习笔记](learning/nginx-log-ingestion.md)
 
-语料与评估沿用 KB-001A 的 41 个正文文件和 30 组中英文配对问题。V002 启用 pgvector，V006 保存文档、版本和文本块，V007 提供 Mock 向量空间、构建任务、发布指针和检索。本地版本的 `/` 是告警工作台，`/logs` 是 Log Explorer，`/knowledge` 支持管理文档和手工检索。可用接口包括 `/api/v1/auth/**`、`/api/v1/demo/**` 和 `/api/v1/knowledge/**` 下已列出的知识文档及向量端点。[语料与评估](../datasets/knowledge/README.md)
+语料与评估沿用 KB-001A 的 41 个正文文件和 30 组中英文配对问题。V002 启用 pgvector，V006 保存文档、版本和文本块，V007 提供 Mock 向量空间、构建任务、发布指针和检索。本地版本的 `/` 是告警工作台，`/logs` 是 Log Explorer，`/knowledge` 支持管理文档和手工检索。可用接口包括 `/api/v1/auth/**`、`/api/v1/demo/**` 以及下文列出的知识和 Mock 分析端点。[语料与评估](../datasets/knowledge/README.md)
 
 **下文为目标设计。** 持续采集、统计异常、真实模型检索、统一自动分析、调查生命周期、正式看板与自动报告均规划中。计划中的表、路由和任务不表示已有端点或通过验收。现有认证与知识库实现仍在各自小节标注。
 
@@ -215,7 +215,13 @@ KB-002 复用 KB-001 同步上传和不可变块，单独调度建索引。当�
 
 Spring Boot 4.1.3 搭配 Spring AI 2.0.3。Spring AI `EmbeddingModel` 适配器目前使用本地 Mock，未注册真实供应商客户端。工作器通过数据库租约认领任务，Embedding 在事务外执行，保存和发布使用短事务。调用超时为 5 秒，单进程最多同时 4 次调用。真实出站、Token 口径和原子预算账本依 ADR-004 实施。[检索学习笔记](learning/semantic-retrieval.md)
 
-### 6.2 自动调度与受控分析（AI-001～003，规划）
+### 6.2 本地 Mock 分析和后续自动调度
+
+**AI-001 已实现。** ADMIN 和 ANALYST 从告警发起异步 Mock 分析。提交时复用告警查询的 `REPEATABLE_READ` 快照，冻结规则严重度、窗口、命中数及最多 20 条有序日志事件。分析快照另存原始事件 UUID 和时间，模型输入只含规则、计数、状态类别与本次别名。源 IP、来源键、URL、原始事件 ID 和任意日志文本均不进入 Mock 模型输入及检索查询。
+
+同一个告警、操作者、UUID 请求键返回同一任务。后台工作器通过数据库租约领取并恢复过期任务，按规则和有限状态类别构建查询，以内部自动主体调用 `KnowledgeRetrieval`。候选知识按来源去重，先复核共享可见性，再把类别和别名交给 Mock。结构化响应接受严格字段、类型、长度与别名归属检查，通过后保存证据和引用。历史详情再次检查知识有效性，撤回或受限的来源仅标记对应别名失效。规则严重度、Mock 风险评估与人工调查结论独立。[学习笔记](learning/mock-rag-analysis.md)
+
+**AI-002 和 AI-003 规划。** 以下设计覆盖真实出站和策略自动触发。
 
 1. 固定规则或统计结果落库后进入统一的告警关联用例。按来源隔离，候选策略为有限窗口中的相容类别与重叠证据，以持久化成员关系和稳定组 ID 防止重复。不能确认同一事件时保留独立告警。规则与统计证据分别标注原始类型和版本。
 2. 在产生告警/修订的事务中登记可恢复的分析意图，或在同一存储中用等效的原子提交边界。AI-003 初期从现有固定规则接入。调度器评估 ADMIN 配置的启停、规则/指标、严重度、分组冷却和全局与主体配额。候选自动任务唯一键为组 ID、证据修订指纹与分析配置版本，策略版本和原因另存；同一组中新增证据只在满足冷却及显著变化策略后允许新分析。资格和唯一键检查在同一短事务内完成。
@@ -231,7 +237,7 @@ Spring Boot 4.1.3 搭配 Spring AI 2.0.3。Spring AI `EmbeddingModel` 适配器�
 4. 服务端严格校验输出 JSON、业务约束及敏感内容。每条引用必须匹配本次实际发送的证据或知识分块别名，映射到服务端校验过的引用集合。要求不存在知识时引用数组为空，并由服务端加入限制说明。关联失效引用明确显示失效，核验引用归属只证明该项存在于上下文，解释是否受证据支持仍需人工核对。
 5. 保存有效分析结果、引用和本次上下文标识。无效响应写安全错误类别与用量记录，禁止在日志和错误详情中暴露原始 Prompt、请求正文、模型原文或密钥。UI 和 Markdown 导出均对模型文本做安全呈现，禁用原始 HTML、远程嵌入和自动加载链接目标。
 
-**结构化业务契约（规划）。** `summary` 为 1–2,000 字符，`assessedSeverity` 属于 INFO、LOW、MEDIUM、HIGH、CRITICAL，`evidence` 为 1–20 项证据，`knowledgeReferences` 为 0–10 项知识引用。增加 `suspectedThreatType`、`alternativeExplanations`、`falsePositiveConsiderations`、`recommendedInvestigationSteps`、`recommendedMitigations` 和 `limitations`。暂定每个意见列表最多 10 项，理由或列表项最多 500 字符，AI-001/002 定稿。未知字段、重复 JSON 键、超限、重复或越权引用拒绝为成功结果。模型通过本次上下文别名引用，API 返回核验后的 ID 或失效标记。
+**结构化业务契约（AI-001 已实现本地验证）。** `summary` 为 1–2,000 字符，`assessedSeverity` 属于 INFO、LOW、MEDIUM、HIGH、CRITICAL，`evidence` 为 1–20 项证据，`knowledgeReferences` 为 0–10 项知识引用。增加 `suspectedThreatType`、`alternativeExplanations`、`falsePositiveConsiderations`、`recommendedInvestigationSteps`、`recommendedMitigations` 和 `limitations`。意见列表最多 10 项，理由或列表项最多 500 字符。未知字段、重复 JSON 键、超限、重复或越权引用拒绝为成功结果。模型通过本次上下文别名引用，API 返回核验后的 ID 或失效标记。
 
 ### 6.4 并发预留与结算
 
@@ -270,7 +276,9 @@ Spring Boot 4.1.3 搭配 Spring AI 2.0.3。Spring AI `EmbeddingModel` 适配器�
 | `GET /knowledge/index-jobs/{id}`、`GET /knowledge/index-spaces`、`POST /knowledge/index-spaces/{id}/activate` | 200 / 204 | ADMIN。查询任务、查看空间和激活满足发布覆盖的空间 |
 | `GET /anomalies`、`GET /anomalies/{id}` | 200 | ANO-001 规划，返回观测、基线、评分或跳过原因及证据 |
 | `GET /analysis-policies`、`PATCH /analysis-policies/{id}` | 200 | AI-003 规划，ADMIN 管理触发与限额，变更需审计 |
-| `POST /alerts/{id}/analyses`，`GET /alerts/{id}/analyses`，`GET /analyses/{id}`，`POST /analyses/{id}/retry` | 202 / 200 | 人类主体，重试创建新的分析，原分析历史可查，支持请求幂等键 |
+| `POST /alerts/{id}/analyses` | 202 | ADMIN、ANALYST，UUID 格式 `Idempotency-Key`，同操作者同告警重放返回原任务，`Location` 指向详情 |
+| `GET /alerts/{id}/analyses`，`GET /analyses/{id}` | 200 | ADMIN、ANALYST。历史从零分页，默认 20、最多 50，详情返回状态、脱敏证据和已验证输出 |
+| `POST /analyses/{id}/retry` | 202 | 规划；当前使用新的请求键在告警下发起新分析 |
 | `GET /dashboard`，`POST /reports`，`GET /reports/{id}`，`GET /reports/{id}/markdown` | 200 / 201 | 人类主体，看板范围查询、固化报告、预览和下载 |
 | `GET /audit-events`，`GET /retention`，`PATCH /retention`，`POST /retention/cleanups`，`GET /retention/cleanups/{id}` | 200 / 202 | ADMIN，查询审计与留存策略，执行受审计的清理 |
 

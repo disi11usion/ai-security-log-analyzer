@@ -173,9 +173,19 @@ IDEA 直接启动时若未注入 `DATABASE_USERNAME`，后端现在默认使用 
 
 Mock 结果未达到组合语料 Hit@5 ≥80% 的验收目标。真实模型质量和生产负载验证均为 NOT RUN。
 
+### AI-001 · Evidence Builder and Mock RAG Analysis
+
+2026-12-09 从 `dev` 的 `d5d266e` 建立 `codex/ai-001-mock-rag`。V008 新增 `alert_analysis`，异步保存手工分析任务、脱敏证据快照、结果和引用。告警抽屉可发起分析、重跑和切换历史。默认本地 Mock，`analysis.mock.enabled=false` 时任务以 `MODEL_DISABLED` 跳过。
+
+- **范围。** FR-AI-01 已覆盖人工发起、请求重放和分析历史。FR-AI-03/04 实现本地结构校验、别名映射和撤回遮蔽。FR-AI-05/07 实现当前 Mock 的字段白名单、上下文大小限制和无处置能力。AT-06/07 的真实模型出站、预算与真实质量验收仍待 AI-002。FR-AI-09 和 AT-12 的自动策略、跨告警聚合、调度限额及预算留给 AI-003。
+- **设计。** 每次固定告警规则、UTC 窗口、命中数和最多 20 条证据。按规则和状态类别生成检索查询，内部主体只取共享知识，最多取 5 个块并按来源去重。找不到知识时保留证据分析及限制说明。租约保证过期任务可恢复，并拒绝旧工作器的迟到写入。
+- **复现。** 运行 `cd backend && ./mvnw package` 和 `cd frontend && bun run build`。打包后端连接空的测试数据库，准备测试管理员账号和 PostgreSQL 客户端连接，运行 `python3 backend/scripts/check-mock-analysis.py --port <port> --database <auth_test_ai001_...>`。另启用 `analysis.mock.enabled=false` 的后端，使用独立库和脚本的 `--disabled` 验证停用状态。
+- **验证。** Java 21 下 Maven Wrapper 17 项测试通过并打包，Bun 构建通过。打包 JAR 在隔离 PostgreSQL 测试库验证空库迁移、V007 升级、请求并发重放、证据上限、重跑历史、RAG 引用溯源、共享权限、CSRF、撤回、租约恢复、账号失效与模型停用。认证、SSH、Nginx、日志查询、知识管理和向量索引回归通过。Chrome 390 px 验证告警抽屉中的异步分析、无知识回退、重新分析和历史切换。Flyway 仍提示 PostgreSQL 19 高于其已验证版本，Vite 仍报告单一构建产物超过 500 kB。日常开发库尚未应用 V008。
+- **交接。** AI-002 可在 `AnalysisModel` 和结果验证器的边界接入 Spring AI Chat，按 ADR-004 实现受控出站、Token 预算和用量账本。[学习笔记](learning/mock-rag-analysis.md)
+
 ## 修订后的开发路线
 
-KB-002 已交付本地 Mock 路径。其余切片继续按下表推进。先用当前日志样本完成固定规则到自动 AI 分析的闭环，再接统计检测和持续采集。
+KB-002 和 AI-001 已交付本地 Mock 路径。后续从 AI-002 开始。先用当前日志样本完成固定规则到自动 AI 分析的闭环，再接统计检测和持续采集。
 
 | 任务 | 交付范围 | 主要依赖 |
 |---|---|---|
