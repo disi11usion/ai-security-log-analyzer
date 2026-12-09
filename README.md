@@ -6,7 +6,7 @@
 
 **当前可运行。** 本地认证、合成 SSH/Nginx 导入、三条固定窗口规则、证据分页、日志查询、知识文档版本与分块。开发环境使用 Java 21、Spring Boot、JdbcClient、PostgreSQL、Flyway 和 React/Vite。
 
-**当前进度。** KB-002 已提供本地 Mock 向量索引和知识检索。下一步由 AI-001 将告警证据接入内部检索，再逐步完成自动 AI 分析、Z-Score、持续采集和自动报告。知识库是分析基础设施，手工检索用于辅助调查。[架构](docs/ARCHITECTURE.md) · [开发路线](docs/PROGRESS.md#修订后的开发路线) · [KB-002 实施指令](docs/plans/KB-002-Embedding-and-Semantic-Retrieval.md)
+**当前进度。** AI-001 已把告警证据、KB-002 内部检索和本地 Mock 分析接通。下一阶段 AI-002 验证真实模型出站边界和结构化分析，之后再接自动编排、Z-Score、持续采集和报告。知识库是分析基础设施，手工检索用于辅助调查。[架构](docs/ARCHITECTURE.md) · [开发路线](docs/PROGRESS.md#修订后的开发路线) · [KB-002 实施指令](docs/plans/KB-002-Embedding-and-Semantic-Retrieval.md)
 
 ## 本地运行
 
@@ -67,7 +67,13 @@ bun run dev
 
 文档上传后为 `CHUNKED`。管理员在文档详情的最新版本上点击「构建检索索引」，等待索引发布，再在「检索知识片段」输入查询并按语料类别筛选。结果带正文章节、原文区间和版本来源。分析员可检索已发布的共享文档。JAR 启动时由 Flyway 应用 V007，已有文档也可按同一方式建立索引。
 
-本地默认使用 256 维 Mock 词项向量验证检索流程。Mock 不具备语义推理能力，真实云端模型及预算接入待授权。可通过 Spring 属性 `knowledge.embedding.enabled=false` 禁用向量检索与构建。[检索学习笔记](docs/learning/semantic-retrieval.md)[知识库笔记](docs/learning/knowledge-base.md) · [分块笔记](docs/learning/text-chunking.md)
+本地默认使用 256 维 Mock 词项向量验证检索流程。Mock 不具备语义推理能力，真实云端模型及预算接入待授权。可通过 Spring 属性 `knowledge.embedding.enabled=false` 禁用向量检索与构建。[检索学习笔记](docs/learning/semantic-retrieval.md) · [知识库笔记](docs/learning/knowledge-base.md) · [分块笔记](docs/learning/text-chunking.md)
+
+## 本地 Mock 告警分析
+
+登录后在告警工作台导入 SSH 示例，选择「查看证据」→「开始 Mock 分析」。任务完成后可核对规则严重度、Mock 风险评估、证据引用、候选知识和调查建议。「重新分析」会保留原记录并采集新的证据快照。管理员可先给共享知识文档建立索引，观察本次分析是否引用了对应的文档版本；没有可用知识时提供仅基于告警证据的结果。
+
+新版后端启动时应用 V008。设置 Spring 属性 `analysis.mock.enabled=false` 可停用 Mock，任务状态会标记已跳过。该流程在本机运行，无需云端凭据。[Mock RAG 学习笔记](docs/learning/mock-rag-analysis.md)
 
 ## 认证接口与本地验收
 
