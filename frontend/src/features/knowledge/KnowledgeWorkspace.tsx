@@ -9,6 +9,7 @@ import {
   statusLabels, uploadVersion, visibilityLabels, withdrawDocument,
   type KnowledgeDocument, type KnowledgeVersion, type UploadResult,
 } from './knowledge-api'
+import { IndexVersion, KnowledgeSearch } from './KnowledgeSearch'
 import './knowledge.css'
 
 const noDocuments: KnowledgeDocument[] = []
@@ -40,6 +41,7 @@ export function KnowledgeWorkspace() {
         <h1>安全知识库</h1>
         <p>管理安全知识文档，查看历史版本和带原文定位的分块。</p>
       </section>
+      <KnowledgeSearch />
       {admin && (
         <details className="text-import">
           <summary>导入知识文档</summary>
@@ -160,6 +162,8 @@ function DocumentPanel({ id, admin, close }: { id: string; admin: boolean; close
                     <span>{version.contentType === 'MARKDOWN' ? 'Markdown' : 'TXT'} · {version.chunkCount} 块 · {version.characterCount} 字符</span>
                     <Button variant={selectedVersion?.id === version.id ? 'secondary' : 'outline'} size="sm"
                       onPress={() => setSelectedVersion(version)}>预览分块</Button>
+                    {admin && current.status === 'CHUNKED' && versionPage === 0 &&
+                      version.id === versions.data.items[0]?.id && <IndexVersion documentId={id} versionId={version.id} />}
                   </li>
                 ))}
               </ul>

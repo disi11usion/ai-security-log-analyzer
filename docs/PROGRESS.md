@@ -148,9 +148,34 @@ IDEA 直接启动时若未注入 `DATABASE_USERNAME`，后端现在默认使用 
 - 自动流程先复用固定规则和分页证据，后续接收统计信号。V002、V006 的扩展、版本及分块为 KB-002 数据基础。供应商、模型、价格、预算和数据许可待确认，真实云端自动分析默认关闭。
 - 验证依据为 Git 基线和实际源代码，执行 `git diff --check`、Markdown 本地链接及锚点检查、需求/验收与任务路线编号对照，并验证改动仅包含 Markdown。运行 `python3 datasets/knowledge/tools/validate_corpus.py` 通过。新增业务测试、模型调用和端到端验收为 NOT RUN。
 
+### KB-002 · Embedding 与语义检索
+
+本地 Mock 切片 DONE。Spring Boot 4.1.3、Spring AI 2.0.3 和 Java 21 通过构建验证。V007 新增模型空间、带租约的构建任务、分块向量、活动空间和文档发布指针。通过 JDBC 短事务提交批次及发布。ADMIN 可构建最新版本、查询任务及切换空间，ADMIN 和 ANALYST 可按语料类别搜索。后端 `KnowledgeRetrieval` 直接供 AI-001 调用。读取时验证可见性、活动空间和发布状态，返回 Source、Document、Version、Chunk ID 和原文码点区间。
+
+- **需求覆盖。** FR-KB-02 完成本地 Embedding、持久化和显式发布，FR-KB-03 完成内部服务和人工检索，FR-KB-04 完成撤回、删除遮蔽和独立空间切换。FR-KB-05 沿用 KB-001A，按规范化内容哈希匹配清单来源和类别。AT-05 的本地流程已验证，真实模型检索质量目标、出站授权、用量和预算原子扣减待实施。
+- **运行限制。** 词项 Mock 256 维，精确余弦排序默认 K=5、最大 10。批大小 24，最长 3 次自动尝试，60 秒租约，调用时限 5 秒，单进程并发最多 4。日常开发库尚未执行本次迁移或批量建索引。后端下次启动会应用 V007。
+- **复现方式。** 运行 `cd backend && ./mvnw package`、`cd frontend && bun run build`、`python3 datasets/knowledge/tools/validate_corpus.py`。用打包后端分别连接空的 `auth_test_vector_*` 和 `auth_test_knowledge_corpus_*` 隔离库，配置 `AUTH_TEST_USERNAME`、`AUTH_TEST_PASSWORD` 与相应 PostgreSQL 客户端连接。运行 `python3 backend/scripts/check-vector-retrieval.py --port <port> --database <vector-db>`；在另一库运行 `python3 backend/scripts/check-knowledge-corpus.py --port <port> --database <corpus-db> --index` 后执行 `python3 backend/scripts/evaluate-vector-retrieval.py --port <port>`。
+- **回归结果。** Maven Wrapper 14 项测试通过并打包，Bun 构建和语料验证通过。用打包后的 JAR 验证空库迁移、含旧告警的 V006 升级、并发重复提交、第二批失败后续跑、撤回与发布并发、空间切换、隔离与停用。知识管理、认证、SSH、Nginx 及日志查询集成回归通过。 Chrome 390 px 验证建索引、分类搜索、纯文本显示、版本切换、撤回和逻辑删除。Flyway 提示本次 PostgreSQL 19 高于其已验证的 18，Vite 提示单个构建产物超过 500 kB。
+- **AI-001 交接。** 从告警证据构建有界查询，使用内部自动主体及告警分析用途调用检索，将版本化引用纳入 Mock 分析证据快照。[检索学习笔记](learning/semantic-retrieval.md)
+
+在隔离 PostgreSQL + pgvector 中导入 41 个语料文件，发布 41 个索引及 3,138 个分块。使用 30 组中英文配对问题，组合、论文、指南与手册四种范围共执行 240 次检索。按来源去重后评分。无正例的问题不计入对应语料层的 Hit、Recall 和 MRR。延迟包含本机 HTTP 与 CSRF 获取。
+
+| 语料层 | 语言 | 有正例 / 查询 | Hit@5 | Recall@5 | MRR@5 | p95 毫秒 | 重复来源比例 |
+|---|---|---:|---:|---:|---:|---:|---:|
+| 组合 | EN | 30/30 | 0.233 | 0.117 | 0.169 | 26.7 | 0.140 |
+| 组合 | ZH | 30/30 | 0.067 | 0.050 | 0.042 | 25.2 | 0.247 |
+| 论文 | EN | 5/30 | 0.200 | 0.200 | 0.200 | 24.0 | 0.193 |
+| 论文 | ZH | 5/30 | 0.200 | 0.200 | 0.067 | 23.1 | 0.273 |
+| 指南 | EN | 6/30 | 0.333 | 0.333 | 0.208 | 6.6 | 0.387 |
+| 指南 | ZH | 6/30 | 0.500 | 0.500 | 0.194 | 5.7 | 0.407 |
+| 手册 | EN | 29/30 | 0.690 | 0.638 | 0.490 | 3.7 | 0.180 |
+| 手册 | ZH | 29/30 | 0.724 | 0.655 | 0.339 | 3.5 | 0.180 |
+
+Mock 结果未达到组合语料 Hit@5 ≥80% 的验收目标。真实模型质量和生产负载验证均为 NOT RUN。
+
 ## 修订后的开发路线
 
-以下均为规划任务。先用当前日志样本完成固定规则到自动 AI 分析的闭环，再接统计检测和持续采集。
+KB-002 已交付本地 Mock 路径。其余切片继续按下表推进。先用当前日志样本完成固定规则到自动 AI 分析的闭环，再接统计检测和持续采集。
 
 | 任务 | 交付范围 | 主要依赖 |
 |---|---|---|

@@ -30,9 +30,9 @@ Repository 通过 `SqlLoader` 从 classpath 加载并缓存 SQL。告警计数�
 
 Nginx Combined 与 SSH 文本共享请求体限制及逐行报错。解析器将输入映射到 `SecurityEvent`，Nginx 在创建 HTTP 字段前移除查询及片段，并以受控路由前缀替换动态路径。API 只回显脱敏预览。三条规则属于本地内置配置，规则版本管理与迟到上限仍为后续范围。[Nginx 日志导入学习笔记](learning/nginx-log-ingestion.md)
 
-语料与评估沿用 KB-001A 的 41 个正文文件和 30 组中英文配对问题。V002 已启用 pgvector，V006 保存文档、版本及普通文本块。本地版本的 `/` 是告警工作台，`/logs` 是 Log Explorer，`/knowledge` 支持管理文档。可用接口仍为 `/api/v1/auth/**`、`/api/v1/demo/**` 和现有知识文档接口。[语料与评估](../datasets/knowledge/README.md)
+语料与评估沿用 KB-001A 的 41 个正文文件和 30 组中英文配对问题。V002 启用 pgvector，V006 保存文档、版本和文本块，V007 提供 Mock 向量空间、构建任务、发布指针和检索。本地版本的 `/` 是告警工作台，`/logs` 是 Log Explorer，`/knowledge` 支持管理文档和手工检索。可用接口包括 `/api/v1/auth/**`、`/api/v1/demo/**` 和 `/api/v1/knowledge/**` 下已列出的知识文档及向量端点。[语料与评估](../datasets/knowledge/README.md)
 
-**下文为目标设计。** 持续采集、统计异常、语义检索、统一自动分析、调查生命周期、正式看板与自动报告均规划中。计划中的表、路由和任务不表示已有端点或通过验收。现有认证与知识库实现仍在各自小节标注。
+**下文为目标设计。** 持续采集、统计异常、真实模型检索、统一自动分析、调查生命周期、正式看板与自动报告均规划中。计划中的表、路由和任务不表示已有端点或通过验收。现有认证与知识库实现仍在各自小节标注。
 
 ## 1. 系统边界与设计原则
 
@@ -205,13 +205,15 @@ Spring Boot 4.1.3 管理 Spring Security 与 Spring Session JDBC 的依赖版本
 | `GET /{id}/versions/{versionId}/chunks` | 200 | 按序号分页读取分块 |
 | `POST /{id}/withdraw`，`DELETE /{id}` | 204 | 撤回与逻辑删除 |
 
-不可见或归属错误返回 404，已撤回或删除时上传新版本返回 409。非法文档、超限与不支持格式分别返回 400、413、415。当前采用同步 `201`，没有待查询的索引任务，状态为 `CHUNKED`。后续异步索引的 `202` 契约见下一节。[知识库学习笔记](learning/knowledge-base.md)
+不可见或归属错误返回 404，已撤回或删除时上传新版本返回 409。非法文档、超限与不支持格式分别返回 400、413、415。当前采用同步 `201`，文档状态为 `CHUNKED`。独立的异步索引使用 `202`，契约见下一节。[知识库学习笔记](learning/knowledge-base.md)
 
-#### KB-002 及后续向量索引设计
+#### KB-002 向量索引与检索
 
-KB-002 复用 KB-001 同步上传和不可变块，单独调度建索引，对 Embedding 输入施加 Token 上限。保存分块策略版本、原文定位和版本 ID，重复执行相同任务时使用稳定分块标识。知识索引为 `PENDING → INDEXING → READY / FAILED`。完成全部校验和向量写入后，仅在发布修订号仍匹配且文档可见时原子发布。撤回和删除使旧索引任务失去发布资格。检索投影读取当前发布指针。撤回后的历史分析只呈现允许保留的来源元数据或失效标记。
+KB-002 复用 KB-001 同步上传和不可变块，单独调度建索引。当前 Mock 使用已有分块长度、每批 24 块和查询最多 2,000 个 Java 字符的边界，真实模型的 Token 上限待接入时核定。保存分块策略版本、原文定位和版本 ID，重复执行相同任务时使用稳定分块标识。知识索引为 `PENDING → INDEXING → READY / FAILED`。完成全部校验和向量写入后，仅在发布修订号仍匹配且文档可见时原子发布。撤回和删除使旧索引任务失去发布资格。检索投影读取当前发布指针。撤回后的历史分析只呈现允许保留的来源元数据或失效标记。
 
-一次检索固定向量空间及文档发布版本。空间标识绑定供应商、模型及可用的版本、维度、距离算法和预处理版本。索引文本与查询使用同一空间，拒绝维度不符、非有限值和无法用于余弦比较的向量。小规模知识集默认在 pgvector 做精确余弦距离排序，先过滤可见的 READY 分块，再取 Top-K，平分按分块 ID 排序。默认 K 的建议为 5，上限 10。相关性下限由标注集校准，低于下限或无可用向量时返回空。相似度仅用于排序和筛选。重建在独立空间准备，校验后切换活动指针。查询向量计算期间遇到空间切换时重新检查指针和可见性，禁止使用旧空间向量查询新空间。已有分析保留版本化引用。只有实测需要时才评估近似索引。[pgvector 精确检索与索引](https://github.com/pgvector/pgvector#querying)
+一次检索固定向量空间及文档发布版本。空间标识绑定供应商、模型及可用的版本、维度、距离算法和预处理版本。索引文本与查询使用同一空间，拒绝维度不符、非有限值和无法用于余弦比较的向量。小规模知识集默认在 pgvector 做精确余弦距离排序，先过滤可见的 READY 分块，再取 Top-K，平分按分块 ID 排序。默认 K 为 5，上限 10。当前返回精确排序的候选，支持语料类别过滤。相关性下限待获得真实模型评估结果后校准。相似度仅用于排序和筛选。重建在独立空间准备，校验后切换活动指针。查询向量计算期间遇到空间切换时重新检查指针和可见性，禁止使用旧空间向量查询新空间。返回模型空间、索引 ID 和发布修订。ADMIN 可读取受限文档，ANALYST 和内部自动主体只读取共享文档，后者仅可用于告警分析。近似索引和历史 AI 引用持久化留待后续切片。[pgvector 精确检索与索引](https://github.com/pgvector/pgvector#querying)
+
+Spring Boot 4.1.3 搭配 Spring AI 2.0.3。Spring AI `EmbeddingModel` 适配器目前使用本地 Mock，未注册真实供应商客户端。工作器通过数据库租约认领任务，Embedding 在事务外执行，保存和发布使用短事务。调用超时为 5 秒，单进程最多同时 4 次调用。真实出站、Token 口径和原子预算账本依 ADR-004 实施。[检索学习笔记](learning/semantic-retrieval.md)
 
 ### 6.2 自动调度与受控分析（AI-001～003，规划）
 
@@ -264,7 +266,8 @@ KB-002 复用 KB-001 同步上传和不可变块，单独调度建索引，对 E
 | `GET /alerts`，`GET /alerts/{id}`，`GET /alerts/{id}/history`，`POST /alerts/{id}/transitions` | 200 / 201 | 人类主体，状态命令包含目标状态、原因和预期状态修订号 |
 | `POST /knowledge/documents`，`POST /knowledge/documents/{id}/versions`，`GET /knowledge/documents`，`GET /knowledge/documents/{id}/versions/{versionId}` | 201 / 200 | 沿用 KB-001 同步上传与列表；索引安排独立 |
 | `POST /knowledge/documents/{id}/versions/{versionId}/reindex`，`POST /knowledge/documents/{id}/withdraw`，`DELETE /knowledge/documents/{id}` | 202 / 204 | ADMIN，重建通过独立索引任务返回 202，撤回和删除沿用 204 |
-| `POST /knowledge/search` | 200 | KB-002 人工入口，服务端 AI 直接调用 Java 内部服务。返回来源、版本、块及定位 |
+| `POST /knowledge/search` | 200 | ADMIN、ANALYST。JSON 包含 `query`、可选 `category` 和 `topK`。返回 `outcome`、模型空间和可追溯片段。内部 AI 使用 Java 服务 |
+| `GET /knowledge/index-jobs/{id}`、`GET /knowledge/index-spaces`、`POST /knowledge/index-spaces/{id}/activate` | 200 / 204 | ADMIN。查询任务、查看空间和激活满足发布覆盖的空间 |
 | `GET /anomalies`、`GET /anomalies/{id}` | 200 | ANO-001 规划，返回观测、基线、评分或跳过原因及证据 |
 | `GET /analysis-policies`、`PATCH /analysis-policies/{id}` | 200 | AI-003 规划，ADMIN 管理触发与限额，变更需审计 |
 | `POST /alerts/{id}/analyses`，`GET /alerts/{id}/analyses`，`GET /analyses/{id}`，`POST /analyses/{id}/retry` | 202 / 200 | 人类主体，重试创建新的分析，原分析历史可查，支持请求幂等键 |
@@ -307,7 +310,7 @@ macOS 优先使用本地 PostgreSQL + pgvector、Java 21 后端和 Vite 开发�
 
 启动时等待数据库健康后执行迁移，应用就绪需数据库可访问且迁移完成。运行中数据库故障时应用标记未就绪并对依赖数据库的请求返回可操作的错误。业务就绪不依赖云端模型。限制反代请求体和超时，屏蔽公网详细健康／指标。密钥从环境变量或被忽略的本地秘密文件读取，项目不关闭 TLS 校验。演示环境使用合成数据。备份 DB 并记录应用和扩展版本，恢复到隔离实例后核对日志、告警、证据、报告与待执行任务。恢复后的任务在对账和重新启用前不能触发真实云端调用。[Docker Compose 启动顺序](https://docs.docker.com/compose/how-tos/startup-order/)
 
-- **版本验证。** Spring Boot 与 Spring AI BOM 选择匹配的稳定版本，再核对 Java 21、Spring Security／Session、Flyway PostgreSQL 支持与供应商适配。现有 POM 已锁定 Spring Boot，KB-002 验证 Spring AI 兼容组合，AI-002 验证 Chat 适配。INIT-009 锁定 Bun 和前端依赖。INIT-010 先核验本地 PostgreSQL 与 pgvector 匹配、迁移和连接。部署阶段核验数据库镜像与扩展、镜像摘要和 ARM64/AMD64 清单，再按 SRS 验证 Windows x64 和 Linux 容器。此处仅核对了设计依赖的官方文档。[Spring AI 兼容说明](https://docs.spring.io/spring-ai/reference/getting-started.html)
+- **版本验证。** Spring Boot 与 Spring AI BOM 选择匹配的稳定版本，再核对 Java 21、Spring Security／Session、Flyway PostgreSQL 支持与供应商适配。KB-002 已构建验证 Spring Boot 4.1.3、Spring AI 2.0.3 与 Java 21，AI-002 再验证 Chat 适配。INIT-009 锁定 Bun 和前端依赖。INIT-010 先核验本地 PostgreSQL 与 pgvector 匹配、迁移和连接。部署阶段核验数据库镜像与扩展、镜像摘要和 ARM64/AMD64 清单，再按 SRS 验证 Windows x64 和 Linux 容器。此处仅核对了设计依赖的官方文档。[Spring AI 兼容说明](https://docs.spring.io/spring-ai/reference/getting-started.html)
 - **关联和日志。** 服务端生成或校验可信边界的 `requestId`，传播至批次、任务、告警或分析 ID。结构化记录操作、耗时、结果码和尝试序号。认证与审计记录对调用方标识使用约定的安全字段。日志、追踪、指标标签均不使用请求正文、秘密、Prompt、原始日志或高基数 ID 作为指标维度。
 - **运行指标。** 跟踪 HTTP 错误与延迟、导入接受/拒绝/重复、检测入库到完成延迟、队列最老等待、租约过期、阻塞来源数、索引失败、AI 延迟/失败、限流、Token、预算及未知用量。公开健康仅返回简要状态，详细检查与指标限制在管理员或内部运维入口。通过任务状态和审计定位需要人工重试的对象。
 

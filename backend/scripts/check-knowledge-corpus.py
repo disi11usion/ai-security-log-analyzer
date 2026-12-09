@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 import re
 import subprocess
+from time import monotonic, sleep
 from uuid import UUID, uuid4
 
 from auth_test_client import TestSession
@@ -33,6 +34,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--port', type=int, required=True)
     parser.add_argument('--database', required=True, help='Requires auth_test_knowledge_corpus_ prefix')
+    parser.add_argument('--index', action='store_true', help='Publish the imported versions in the active vector space')
     parser.add_argument('--record-counts', action='store_true', help='Write measured chunk counts to the manifest after a complete pass')
     args = parser.parse_args()
     if not re.fullmatch(r'auth_test_knowledge_corpus_[a-z0-9_]+', args.database):
@@ -55,6 +57,7 @@ def main():
     assert json.loads(raw)['items'] == []
     total_chunks = 0
     first = True
+    index_jobs = []
 
     for source, item in entries:
         path = (MANIFEST.parent / item['path']).resolve()
@@ -103,10 +106,30 @@ def main():
             replay = json.loads(raw)
             assert replay['duplicate'] and replay['version']['id'] == uploaded['version']['id']
             first = False
+        if args.index:
+            headers, _ = client.expect(version + '/reindex', 202, method='POST')
+            index_jobs.append(headers['Location'])
         total_chunks += len(chunks)
         item['chunk_count'] = len(chunks)
         item['chunk_count_method'] = 'java_http_import'
         print(f"PASS {source['source_id']} {item['path']} ({len(chunks)} chunks)", flush=True)
+    if args.index:
+        deadline = monotonic() + 90
+        while index_jobs and monotonic() < deadline:
+            pending = []
+            for url in index_jobs:
+                _, raw = client.expect(url, 200)
+                job = json.loads(raw)
+                assert job['status'] != 'FAILED', job
+                if job['status'] == 'READY':
+                    assert job['processed'] == job['chunkCount'], job
+                else:
+                    pending.append(url)
+            index_jobs = pending
+            if index_jobs:
+                sleep(1)
+        assert not index_jobs, 'Corpus indexes did not publish before the deadline'
+        print(f'PASS: {len(entries)} published corpus indexes.')
     if args.record_counts:
         MANIFEST.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     print(f'PASS: {len(entries)} HTTP imports, {total_chunks} Java chunks, full offsets, metadata, SHA-256 and replay.')

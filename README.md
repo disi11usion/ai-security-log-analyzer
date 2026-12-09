@@ -6,7 +6,7 @@
 
 **当前可运行。** 本地认证、合成 SSH/Nginx 导入、三条固定窗口规则、证据分页、日志查询、知识文档版本与分块。开发环境使用 Java 21、Spring Boot、JdbcClient、PostgreSQL、Flyway 和 React/Vite。
 
-**后续规划。** 首先完成 KB-002 的 Embedding 与检索，然后落地固定规则到自动 AI 分析的闭环，再接入 Z-Score、持续采集和自动报告。知识库是证据分析基础设施，手工检索用于辅助调查。开发默认 Mock，真实云端自动分析需另行授权。[架构](docs/ARCHITECTURE.md) · [开发路线](docs/PROGRESS.md#修订后的开发路线) · [KB-002 实施指令](docs/plans/KB-002-Embedding-and-Semantic-Retrieval.md)
+**当前进度。** KB-002 已提供本地 Mock 向量索引和知识检索。下一步由 AI-001 将告警证据接入内部检索，再逐步完成自动 AI 分析、Z-Score、持续采集和自动报告。知识库是分析基础设施，手工检索用于辅助调查。[架构](docs/ARCHITECTURE.md) · [开发路线](docs/PROGRESS.md#修订后的开发路线) · [KB-002 实施指令](docs/plans/KB-002-Embedding-and-Semantic-Retrieval.md)
 
 ## 本地运行
 
@@ -65,7 +65,9 @@ bun run dev
 - 对同一文档上传重复内容时，返回已有版本。撤回、逻辑删除均保留历史。分析员可读取共享且未撤回或删除的文档与历史，管理员可查看所有历史。
 - 知识库 API 位于 `/api/v1/knowledge/documents`。创建支持 multipart 字段 `title`、`source`、`license`、`visibility` 和 `file`，上传新版本只需 `file`。写入均需同源 CSRF 请求头。新文档和新版本返回 `201`，内容重复返回 `200`，撤回及逻辑删除返回 `204`。[完整 API 契约](docs/ARCHITECTURE.md#kb-001-本地知识文档与分块)
 
-本阶段状态为 `CHUNKED`。Embedding、语义检索和索引发布留到 KB-002。[知识库笔记](docs/learning/knowledge-base.md) · [分块笔记](docs/learning/text-chunking.md)
+文档上传后为 `CHUNKED`。管理员在文档详情的最新版本上点击「构建检索索引」，等待索引发布，再在「检索知识片段」输入查询并按语料类别筛选。结果带正文章节、原文区间和版本来源。分析员可检索已发布的共享文档。JAR 启动时由 Flyway 应用 V007，已有文档也可按同一方式建立索引。
+
+本地默认使用 256 维 Mock 词项向量验证检索流程。Mock 不具备语义推理能力，真实云端模型及预算接入待授权。可通过 Spring 属性 `knowledge.embedding.enabled=false` 禁用向量检索与构建。[检索学习笔记](docs/learning/semantic-retrieval.md)[知识库笔记](docs/learning/knowledge-base.md) · [分块笔记](docs/learning/text-chunking.md)
 
 ## 认证接口与本地验收
 
