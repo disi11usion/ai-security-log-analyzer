@@ -1,0 +1,257 @@
+{
+  "fixtureCount": 25,
+  "executed": 20,
+  "status": "PASS",
+  "llmQuality": "NOT RUN",
+  "fixtures": [
+    {
+      "id": "QA-A01",
+      "status": "PASS",
+      "count": 5,
+      "sample": 5,
+      "strataCoverage": {
+        "first20": 1.0,
+        "headTail": 1.0,
+        "timeOnly": 1.0,
+        "statusOnly": 1.0,
+        "timeStatus": 1.0
+      }
+    },
+    {
+      "id": "QA-A02",
+      "status": "PASS",
+      "count": 9,
+      "sample": 9,
+      "strataCoverage": {
+        "first20": 1.0,
+        "headTail": 1.0,
+        "timeOnly": 1.0,
+        "statusOnly": 1.0,
+        "timeStatus": 1.0
+      }
+    },
+    {
+      "id": "QA-A03",
+      "status": "PASS",
+      "count": 24,
+      "sample": 20,
+      "strataCoverage": {
+        "first20": 0.8,
+        "headTail": 1.0,
+        "timeOnly": 1.0,
+        "statusOnly": 0.8,
+        "timeStatus": 1.0
+      }
+    },
+    {
+      "id": "QA-A04",
+      "status": "PASS",
+      "count": 6,
+      "sample": 6,
+      "strataCoverage": {
+        "first20": 1.0,
+        "headTail": 1.0,
+        "timeOnly": 1.0,
+        "statusOnly": 1.0,
+        "timeStatus": 1.0
+      }
+    },
+    {
+      "id": "QA-A05",
+      "status": "PASS",
+      "count": 8,
+      "sample": 8,
+      "strataCoverage": {
+        "first20": 1.0,
+        "headTail": 1.0,
+        "timeOnly": 1.0,
+        "statusOnly": 1.0,
+        "timeStatus": 1.0
+      }
+    },
+    {
+      "id": "QA-A06",
+      "status": "PASS",
+      "assertions": [
+        "below threshold"
+      ]
+    },
+    {
+      "id": "QA-A07",
+      "status": "PASS",
+      "count": 7,
+      "sample": 7,
+      "strataCoverage": {
+        "first20": 1.0,
+        "headTail": 1.0,
+        "timeOnly": 1.0,
+        "statusOnly": 1.0,
+        "timeStatus": 1.0
+      }
+    },
+    {
+      "id": "QA-A08",
+      "status": "PASS",
+      "count": 12,
+      "sample": 12,
+      "strataCoverage": {
+        "first20": 1.0,
+        "headTail": 1.0,
+        "timeOnly": 1.0,
+        "statusOnly": 1.0,
+        "timeStatus": 1.0
+      }
+    },
+    {
+      "id": "QA-A09",
+      "status": "PASS",
+      "count": 20,
+      "sample": 20,
+      "strataCoverage": {
+        "first20": 1.0,
+        "headTail": 1.0,
+        "timeOnly": 1.0,
+        "statusOnly": 1.0,
+        "timeStatus": 1.0
+      }
+    },
+    {
+      "id": "QA-A10",
+      "status": "PASS",
+      "count": 25,
+      "sample": 20,
+      "strataCoverage": {
+        "first20": 1.0,
+        "headTail": 1.0,
+        "timeOnly": 1.0,
+        "statusOnly": 1.0,
+        "timeStatus": 1.0
+      }
+    },
+    {
+      "id": "QA-A11",
+      "status": "PASS",
+      "count": 22,
+      "sample": 20,
+      "strataCoverage": {
+        "first20": 1.0,
+        "headTail": 1.0,
+        "timeOnly": 1.0,
+        "statusOnly": 1.0,
+        "timeStatus": 1.0
+      }
+    },
+    {
+      "id": "QA-A12",
+      "status": "PASS",
+      "assertions": [
+        "below threshold"
+      ]
+    },
+    {
+      "id": "QA-A13",
+      "status": "PASS",
+      "count": 120,
+      "sample": 20,
+      "strataCoverage": {
+        "first20": 1.0,
+        "headTail": 1.0,
+        "timeOnly": 1.0,
+        "statusOnly": 1.0,
+        "timeStatus": 1.0
+      }
+    },
+    {
+      "id": "QA-A14",
+      "status": "PASS",
+      "count": 126,
+      "sample": 20,
+      "strataCoverage": {
+        "first20": 1.0,
+        "headTail": 1.0,
+        "timeOnly": 1.0,
+        "statusOnly": 1.0,
+        "timeStatus": 1.0
+      }
+    },
+    {
+      "id": "QA-A15",
+      "status": "PASS",
+      "count": 130,
+      "sample": 20,
+      "strataCoverage": {
+        "first20": 1.0,
+        "headTail": 1.0,
+        "timeOnly": 1.0,
+        "statusOnly": 1.0,
+        "timeStatus": 1.0
+      }
+    },
+    {
+      "id": "QA-A16",
+      "status": "PASS",
+      "assertions": [
+        "below threshold"
+      ]
+    },
+    {
+      "id": "QA-A17",
+      "status": "PASS",
+      "assertions": [
+        "below threshold"
+      ]
+    },
+    {
+      "id": "QA-A18",
+      "status": "PASS",
+      "assertions": [
+        "below threshold"
+      ]
+    },
+    {
+      "id": "QA-A19",
+      "status": "PASS",
+      "assertions": [
+        "below threshold"
+      ]
+    },
+    {
+      "id": "QA-A20",
+      "status": "PASS",
+      "count": 40,
+      "sample": 20,
+      "strataCoverage": {
+        "first20": 0.6,
+        "headTail": 0.8,
+        "timeOnly": 1.0,
+        "statusOnly": 0.6,
+        "timeStatus": 1.0
+      }
+    },
+    {
+      "id": "QA-A21",
+      "status": "SEE_REGRESSION",
+      "test": "check-mock-analysis.py"
+    },
+    {
+      "id": "QA-A22",
+      "status": "SEE_REGRESSION",
+      "test": "check-mock-analysis.py"
+    },
+    {
+      "id": "QA-A23",
+      "status": "SEE_REGRESSION",
+      "test": "AnalysisContextBuilderTest"
+    },
+    {
+      "id": "QA-A24",
+      "status": "SEE_REGRESSION",
+      "test": "AnalysisOutputValidatorTest"
+    },
+    {
+      "id": "QA-A25",
+      "status": "SEE_REGRESSION",
+      "test": "AnalysisOutputValidatorTest"
+    }
+  ]
+}

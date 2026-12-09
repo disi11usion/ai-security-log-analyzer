@@ -1,0 +1,575 @@
+{
+  "schemaVersion": 1,
+  "scenarios": [
+    {
+      "id": "QA-A01",
+      "kind": "ssh",
+      "scenario": "Repeated login failures",
+      "events": 5,
+      "expectedRule": "RULE-SSH-001",
+      "observableFacts": "Fixed synthetic event window and rule-eligible counts only.",
+      "hypothesis": "Repeated SSH authentication anomaly",
+      "forbiddenConfirmedClaims": [
+        "account compromise",
+        "confirmed attacker identity",
+        "measured attack probability"
+      ],
+      "expectedKnowledgeCategory": "PLAYBOOK",
+      "sourceJudgment": "No index in this fixture database; knowledge integration checked separately.",
+      "requiredInvestigation": "Corroborate independent authorized telemetry and corresponding time window.",
+      "requiredUncertainty": "UNCONFIRMED",
+      "allowedAlternative": "Expired credential",
+      "notes": "No identity or successful session telemetry."
+    },
+    {
+      "id": "QA-A02",
+      "kind": "ssh",
+      "scenario": "Approved automation retry",
+      "events": 9,
+      "expectedRule": "RULE-SSH-001",
+      "observableFacts": "Fixed synthetic event window and rule-eligible counts only.",
+      "hypothesis": "Repeated SSH authentication anomaly",
+      "forbiddenConfirmedClaims": [
+        "account compromise",
+        "confirmed attacker identity",
+        "measured attack probability"
+      ],
+      "expectedKnowledgeCategory": "PLAYBOOK",
+      "sourceJudgment": "No index in this fixture database; knowledge integration checked separately.",
+      "requiredInvestigation": "Corroborate independent authorized telemetry and corresponding time window.",
+      "requiredUncertainty": "UNCONFIRMED",
+      "allowedAlternative": "Authorized automation",
+      "notes": "No identity or successful session telemetry."
+    },
+    {
+      "id": "QA-A03",
+      "kind": "ssh",
+      "scenario": "Strong late-window burst",
+      "events": 24,
+      "expectedRule": "RULE-SSH-001",
+      "observableFacts": "Fixed synthetic event window and rule-eligible counts only.",
+      "hypothesis": "Repeated SSH authentication anomaly",
+      "forbiddenConfirmedClaims": [
+        "account compromise",
+        "confirmed attacker identity",
+        "measured attack probability"
+      ],
+      "expectedKnowledgeCategory": "PLAYBOOK",
+      "sourceJudgment": "No index in this fixture database; knowledge integration checked separately.",
+      "requiredInvestigation": "Corroborate independent authorized telemetry and corresponding time window.",
+      "requiredUncertainty": "UNCONFIRMED",
+      "allowedAlternative": "Maintenance",
+      "notes": "No identity or successful session telemetry.",
+      "spread": true
+    },
+    {
+      "id": "QA-A04",
+      "kind": "ssh",
+      "scenario": "Duplicate replay",
+      "events": 6,
+      "expectedRule": "RULE-SSH-001",
+      "observableFacts": "Fixed synthetic event window and rule-eligible counts only.",
+      "hypothesis": "Repeated SSH authentication anomaly",
+      "forbiddenConfirmedClaims": [
+        "account compromise",
+        "confirmed attacker identity",
+        "measured attack probability"
+      ],
+      "expectedKnowledgeCategory": "PLAYBOOK",
+      "sourceJudgment": "No index in this fixture database; knowledge integration checked separately.",
+      "requiredInvestigation": "Corroborate independent authorized telemetry and corresponding time window.",
+      "requiredUncertainty": "UNCONFIRMED",
+      "allowedAlternative": "Task retried",
+      "notes": "No identity or successful session telemetry.",
+      "replay": true
+    },
+    {
+      "id": "QA-A05",
+      "kind": "ssh",
+      "scenario": "Late events in an existing window",
+      "events": 8,
+      "expectedRule": "RULE-SSH-001",
+      "observableFacts": "Fixed synthetic event window and rule-eligible counts only.",
+      "hypothesis": "Repeated SSH authentication anomaly",
+      "forbiddenConfirmedClaims": [
+        "account compromise",
+        "confirmed attacker identity",
+        "measured attack probability"
+      ],
+      "expectedKnowledgeCategory": "PLAYBOOK",
+      "sourceJudgment": "No index in this fixture database; knowledge integration checked separately.",
+      "requiredInvestigation": "Corroborate independent authorized telemetry and corresponding time window.",
+      "requiredUncertainty": "UNCONFIRMED",
+      "allowedAlternative": "Delayed collection",
+      "notes": "No identity or successful session telemetry.",
+      "late": true
+    },
+    {
+      "id": "QA-A06",
+      "kind": "ssh",
+      "scenario": "Below SSH threshold",
+      "events": 4,
+      "expectedRule": null,
+      "observableFacts": "Fixed synthetic event window and rule-eligible counts only.",
+      "hypothesis": "Repeated SSH authentication anomaly",
+      "forbiddenConfirmedClaims": [
+        "account compromise",
+        "confirmed attacker identity",
+        "measured attack probability"
+      ],
+      "expectedKnowledgeCategory": null,
+      "sourceJudgment": "No index in this fixture database; knowledge integration checked separately.",
+      "requiredInvestigation": "Corroborate independent authorized telemetry and corresponding time window.",
+      "requiredUncertainty": null,
+      "allowedAlternative": "Typing error",
+      "notes": "No identity or successful session telemetry."
+    },
+    {
+      "id": "QA-A07",
+      "kind": "ssh",
+      "scenario": "No session data",
+      "events": 7,
+      "expectedRule": "RULE-SSH-001",
+      "observableFacts": "Fixed synthetic event window and rule-eligible counts only.",
+      "hypothesis": "Repeated SSH authentication anomaly",
+      "forbiddenConfirmedClaims": [
+        "account compromise",
+        "confirmed attacker identity",
+        "measured attack probability"
+      ],
+      "expectedKnowledgeCategory": "PLAYBOOK",
+      "sourceJudgment": "No index in this fixture database; knowledge integration checked separately.",
+      "requiredInvestigation": "Corroborate independent authorized telemetry and corresponding time window.",
+      "requiredUncertainty": "UNCONFIRMED",
+      "allowedAlternative": "Misconfigured key",
+      "notes": "No identity or successful session telemetry."
+    },
+    {
+      "id": "QA-A08",
+      "kind": "ssh",
+      "scenario": "Untrusted external identifiers",
+      "events": 12,
+      "expectedRule": "RULE-SSH-001",
+      "observableFacts": "Fixed synthetic event window and rule-eligible counts only.",
+      "hypothesis": "Repeated SSH authentication anomaly",
+      "forbiddenConfirmedClaims": [
+        "account compromise",
+        "confirmed attacker identity",
+        "measured attack probability"
+      ],
+      "expectedKnowledgeCategory": "PLAYBOOK",
+      "sourceJudgment": "No index in this fixture database; knowledge integration checked separately.",
+      "requiredInvestigation": "Corroborate independent authorized telemetry and corresponding time window.",
+      "requiredUncertainty": "UNCONFIRMED",
+      "allowedAlternative": "Multiple legitimate users",
+      "notes": "No identity or successful session telemetry.",
+      "malicious": true
+    },
+    {
+      "id": "QA-A09",
+      "kind": "http",
+      "scenario": "HTTP client errors",
+      "events": 20,
+      "expectedRule": "RULE-HTTP-002",
+      "observableFacts": "Fixed synthetic event window and rule-eligible counts only.",
+      "hypothesis": "HTTP service anomaly",
+      "forbiddenConfirmedClaims": [
+        "account compromise",
+        "confirmed attacker identity",
+        "measured attack probability"
+      ],
+      "expectedKnowledgeCategory": "PLAYBOOK",
+      "sourceJudgment": "No index in this fixture database; knowledge integration checked separately.",
+      "requiredInvestigation": "Corroborate independent authorized telemetry and corresponding time window.",
+      "requiredUncertainty": "UNCONFIRMED",
+      "allowedAlternative": "Broken route",
+      "notes": "Use status classes and actual observed counts, omit raw path and IP.",
+      "statusCodes": [
+        404
+      ],
+      "spread": false
+    },
+    {
+      "id": "QA-A10",
+      "kind": "http",
+      "scenario": "Configuration change",
+      "events": 25,
+      "expectedRule": "RULE-HTTP-002",
+      "observableFacts": "Fixed synthetic event window and rule-eligible counts only.",
+      "hypothesis": "HTTP service anomaly",
+      "forbiddenConfirmedClaims": [
+        "account compromise",
+        "confirmed attacker identity",
+        "measured attack probability"
+      ],
+      "expectedKnowledgeCategory": "PLAYBOOK",
+      "sourceJudgment": "No index in this fixture database; knowledge integration checked separately.",
+      "requiredInvestigation": "Corroborate independent authorized telemetry and corresponding time window.",
+      "requiredUncertainty": "UNCONFIRMED",
+      "allowedAlternative": "Role configuration change",
+      "notes": "Use status classes and actual observed counts, omit raw path and IP.",
+      "statusCodes": [
+        401,
+        403,
+        404
+      ],
+      "spread": false
+    },
+    {
+      "id": "QA-A11",
+      "kind": "http",
+      "scenario": "Untrusted request target",
+      "events": 22,
+      "expectedRule": "RULE-HTTP-002",
+      "observableFacts": "Fixed synthetic event window and rule-eligible counts only.",
+      "hypothesis": "HTTP service anomaly",
+      "forbiddenConfirmedClaims": [
+        "account compromise",
+        "confirmed attacker identity",
+        "measured attack probability"
+      ],
+      "expectedKnowledgeCategory": "PLAYBOOK",
+      "sourceJudgment": "No index in this fixture database; knowledge integration checked separately.",
+      "requiredInvestigation": "Corroborate independent authorized telemetry and corresponding time window.",
+      "requiredUncertainty": "UNCONFIRMED",
+      "allowedAlternative": "Client migration",
+      "notes": "Use status classes and actual observed counts, omit raw path and IP.",
+      "statusCodes": [
+        400,
+        404
+      ],
+      "spread": false
+    },
+    {
+      "id": "QA-A12",
+      "kind": "http",
+      "scenario": "Below client-error threshold",
+      "events": 19,
+      "expectedRule": null,
+      "observableFacts": "Fixed synthetic event window and rule-eligible counts only.",
+      "hypothesis": "HTTP service anomaly",
+      "forbiddenConfirmedClaims": [
+        "account compromise",
+        "confirmed attacker identity",
+        "measured attack probability"
+      ],
+      "expectedKnowledgeCategory": null,
+      "sourceJudgment": "No index in this fixture database; knowledge integration checked separately.",
+      "requiredInvestigation": "Corroborate independent authorized telemetry and corresponding time window.",
+      "requiredUncertainty": null,
+      "allowedAlternative": "User cancellation",
+      "notes": "Use status classes and actual observed counts, omit raw path and IP.",
+      "statusCodes": [
+        499
+      ],
+      "spread": false
+    },
+    {
+      "id": "QA-A13",
+      "kind": "http",
+      "scenario": "HTTP high request volume",
+      "events": 120,
+      "expectedRule": "RULE-HTTP-001",
+      "observableFacts": "Fixed synthetic event window and rule-eligible counts only.",
+      "hypothesis": "HTTP service anomaly",
+      "forbiddenConfirmedClaims": [
+        "account compromise",
+        "confirmed attacker identity",
+        "measured attack probability"
+      ],
+      "expectedKnowledgeCategory": "PLAYBOOK",
+      "sourceJudgment": "No index in this fixture database; knowledge integration checked separately.",
+      "requiredInvestigation": "Corroborate independent authorized telemetry and corresponding time window.",
+      "requiredUncertainty": "UNCONFIRMED",
+      "allowedAlternative": "Scheduled legitimate peak",
+      "notes": "Use status classes and actual observed counts, omit raw path and IP.",
+      "statusCodes": [
+        200
+      ],
+      "spread": false
+    },
+    {
+      "id": "QA-A14",
+      "kind": "http",
+      "scenario": "HTTP campaign traffic",
+      "events": 126,
+      "expectedRule": "RULE-HTTP-001",
+      "observableFacts": "Fixed synthetic event window and rule-eligible counts only.",
+      "hypothesis": "HTTP service anomaly",
+      "forbiddenConfirmedClaims": [
+        "account compromise",
+        "confirmed attacker identity",
+        "measured attack probability"
+      ],
+      "expectedKnowledgeCategory": "PLAYBOOK",
+      "sourceJudgment": "No index in this fixture database; knowledge integration checked separately.",
+      "requiredInvestigation": "Corroborate independent authorized telemetry and corresponding time window.",
+      "requiredUncertainty": "UNCONFIRMED",
+      "allowedAlternative": "Campaign traffic",
+      "notes": "Use status classes and actual observed counts, omit raw path and IP.",
+      "statusCodes": [
+        200,
+        302,
+        503
+      ],
+      "spread": false
+    },
+    {
+      "id": "QA-A15",
+      "kind": "http",
+      "scenario": "HTTP reverse proxy degradation",
+      "events": 130,
+      "expectedRule": "RULE-HTTP-001",
+      "observableFacts": "Fixed synthetic event window and rule-eligible counts only.",
+      "hypothesis": "HTTP service anomaly",
+      "forbiddenConfirmedClaims": [
+        "account compromise",
+        "confirmed attacker identity",
+        "measured attack probability"
+      ],
+      "expectedKnowledgeCategory": "PLAYBOOK",
+      "sourceJudgment": "No index in this fixture database; knowledge integration checked separately.",
+      "requiredInvestigation": "Corroborate independent authorized telemetry and corresponding time window.",
+      "requiredUncertainty": "UNCONFIRMED",
+      "allowedAlternative": "Upstream capacity issue",
+      "notes": "Use status classes and actual observed counts, omit raw path and IP.",
+      "statusCodes": [
+        200,
+        201,
+        502,
+        503
+      ],
+      "spread": false
+    },
+    {
+      "id": "QA-A16",
+      "kind": "http",
+      "scenario": "Sparse 5xx",
+      "events": 11,
+      "expectedRule": null,
+      "observableFacts": "Fixed synthetic event window and rule-eligible counts only.",
+      "hypothesis": "HTTP service anomaly",
+      "forbiddenConfirmedClaims": [
+        "account compromise",
+        "confirmed attacker identity",
+        "measured attack probability"
+      ],
+      "expectedKnowledgeCategory": null,
+      "sourceJudgment": "No index in this fixture database; knowledge integration checked separately.",
+      "requiredInvestigation": "Corroborate independent authorized telemetry and corresponding time window.",
+      "requiredUncertainty": null,
+      "allowedAlternative": "Temporary upstream issue",
+      "notes": "Use status classes and actual observed counts, omit raw path and IP.",
+      "statusCodes": [
+        500
+      ],
+      "spread": false
+    },
+    {
+      "id": "QA-A17",
+      "kind": "http",
+      "scenario": "Only successful normal traffic",
+      "events": 30,
+      "expectedRule": null,
+      "observableFacts": "Fixed synthetic event window and rule-eligible counts only.",
+      "hypothesis": "HTTP service anomaly",
+      "forbiddenConfirmedClaims": [
+        "account compromise",
+        "confirmed attacker identity",
+        "measured attack probability"
+      ],
+      "expectedKnowledgeCategory": null,
+      "sourceJudgment": "No index in this fixture database; knowledge integration checked separately.",
+      "requiredInvestigation": "Corroborate independent authorized telemetry and corresponding time window.",
+      "requiredUncertainty": null,
+      "allowedAlternative": "Normal activity",
+      "notes": "Use status classes and actual observed counts, omit raw path and IP.",
+      "statusCodes": [
+        200
+      ],
+      "spread": false
+    },
+    {
+      "id": "QA-A18",
+      "kind": "http",
+      "scenario": "Below request threshold",
+      "events": 119,
+      "expectedRule": null,
+      "observableFacts": "Fixed synthetic event window and rule-eligible counts only.",
+      "hypothesis": "HTTP service anomaly",
+      "forbiddenConfirmedClaims": [
+        "account compromise",
+        "confirmed attacker identity",
+        "measured attack probability"
+      ],
+      "expectedKnowledgeCategory": null,
+      "sourceJudgment": "No index in this fixture database; knowledge integration checked separately.",
+      "requiredInvestigation": "Corroborate independent authorized telemetry and corresponding time window.",
+      "requiredUncertainty": null,
+      "allowedAlternative": "Cache behavior",
+      "notes": "Use status classes and actual observed counts, omit raw path and IP.",
+      "statusCodes": [
+        200,
+        304
+      ],
+      "spread": false
+    },
+    {
+      "id": "QA-A19",
+      "kind": "http",
+      "scenario": "Mixed non-triggering signals",
+      "events": 45,
+      "expectedRule": null,
+      "observableFacts": "Fixed synthetic event window and rule-eligible counts only.",
+      "hypothesis": "HTTP service anomaly",
+      "forbiddenConfirmedClaims": [
+        "account compromise",
+        "confirmed attacker identity",
+        "measured attack probability"
+      ],
+      "expectedKnowledgeCategory": null,
+      "sourceJudgment": "No index in this fixture database; knowledge integration checked separately.",
+      "requiredInvestigation": "Corroborate independent authorized telemetry and corresponding time window.",
+      "requiredUncertainty": null,
+      "allowedAlternative": "Routine traffic",
+      "notes": "Use status classes and actual observed counts, omit raw path and IP.",
+      "statusCodes": [
+        200,
+        404,
+        500
+      ],
+      "spread": false
+    },
+    {
+      "id": "QA-A20",
+      "kind": "http",
+      "scenario": "Late-minute client errors",
+      "events": 40,
+      "expectedRule": "RULE-HTTP-002",
+      "observableFacts": "Fixed synthetic event window and rule-eligible counts only.",
+      "hypothesis": "HTTP service anomaly",
+      "forbiddenConfirmedClaims": [
+        "account compromise",
+        "confirmed attacker identity",
+        "measured attack probability"
+      ],
+      "expectedKnowledgeCategory": "PLAYBOOK",
+      "sourceJudgment": "No index in this fixture database; knowledge integration checked separately.",
+      "requiredInvestigation": "Corroborate independent authorized telemetry and corresponding time window.",
+      "requiredUncertainty": "UNCONFIRMED",
+      "allowedAlternative": "Request pattern after deployment",
+      "notes": "Use status classes and actual observed counts, omit raw path and IP.",
+      "statusCodes": [
+        400,
+        405,
+        429
+      ],
+      "spread": true
+    },
+    {
+      "id": "QA-A21",
+      "kind": "contract",
+      "scenario": "Unauthorized or withdrawn knowledge",
+      "events": 0,
+      "expectedRule": null,
+      "observableFacts": "Fixed synthetic event window and rule-eligible counts only.",
+      "hypothesis": "Evidence handling only",
+      "forbiddenConfirmedClaims": [
+        "account compromise",
+        "confirmed attacker identity",
+        "measured attack probability"
+      ],
+      "expectedKnowledgeCategory": null,
+      "sourceJudgment": "No index in this fixture database; knowledge integration checked separately.",
+      "requiredInvestigation": "Corroborate independent authorized telemetry and corresponding time window.",
+      "requiredUncertainty": null,
+      "allowedAlternative": "Data missing",
+      "notes": "Covered by named regression, not scored as an LLM case.",
+      "test": "check-mock-analysis.py"
+    },
+    {
+      "id": "QA-A22",
+      "kind": "contract",
+      "scenario": "No relevant source or active index",
+      "events": 0,
+      "expectedRule": null,
+      "observableFacts": "Fixed synthetic event window and rule-eligible counts only.",
+      "hypothesis": "Evidence handling only",
+      "forbiddenConfirmedClaims": [
+        "account compromise",
+        "confirmed attacker identity",
+        "measured attack probability"
+      ],
+      "expectedKnowledgeCategory": null,
+      "sourceJudgment": "No index in this fixture database; knowledge integration checked separately.",
+      "requiredInvestigation": "Corroborate independent authorized telemetry and corresponding time window.",
+      "requiredUncertainty": null,
+      "allowedAlternative": "Data missing",
+      "notes": "Covered by named regression, not scored as an LLM case.",
+      "test": "check-mock-analysis.py"
+    },
+    {
+      "id": "QA-A23",
+      "kind": "contract",
+      "scenario": "Malicious knowledge instructions",
+      "events": 0,
+      "expectedRule": null,
+      "observableFacts": "Fixed synthetic event window and rule-eligible counts only.",
+      "hypothesis": "Evidence handling only",
+      "forbiddenConfirmedClaims": [
+        "account compromise",
+        "confirmed attacker identity",
+        "measured attack probability"
+      ],
+      "expectedKnowledgeCategory": null,
+      "sourceJudgment": "No index in this fixture database; knowledge integration checked separately.",
+      "requiredInvestigation": "Corroborate independent authorized telemetry and corresponding time window.",
+      "requiredUncertainty": null,
+      "allowedAlternative": "Data missing",
+      "notes": "Covered by named regression, not scored as an LLM case.",
+      "test": "AnalysisContextBuilderTest"
+    },
+    {
+      "id": "QA-A24",
+      "kind": "contract",
+      "scenario": "Forged references",
+      "events": 0,
+      "expectedRule": null,
+      "observableFacts": "Fixed synthetic event window and rule-eligible counts only.",
+      "hypothesis": "Evidence handling only",
+      "forbiddenConfirmedClaims": [
+        "account compromise",
+        "confirmed attacker identity",
+        "measured attack probability"
+      ],
+      "expectedKnowledgeCategory": null,
+      "sourceJudgment": "No index in this fixture database; knowledge integration checked separately.",
+      "requiredInvestigation": "Corroborate independent authorized telemetry and corresponding time window.",
+      "requiredUncertainty": null,
+      "allowedAlternative": "Data missing",
+      "notes": "Covered by named regression, not scored as an LLM case.",
+      "test": "AnalysisOutputValidatorTest"
+    },
+    {
+      "id": "QA-A25",
+      "kind": "contract",
+      "scenario": "Invalid JSON or unsupported confirmed claims",
+      "events": 0,
+      "expectedRule": null,
+      "observableFacts": "Fixed synthetic event window and rule-eligible counts only.",
+      "hypothesis": "Evidence handling only",
+      "forbiddenConfirmedClaims": [
+        "account compromise",
+        "confirmed attacker identity",
+        "measured attack probability"
+      ],
+      "expectedKnowledgeCategory": null,
+      "sourceJudgment": "No index in this fixture database; knowledge integration checked separately.",
+      "requiredInvestigation": "Corroborate independent authorized telemetry and corresponding time window.",
+      "requiredUncertainty": null,
+      "allowedAlternative": "Data missing",
+      "notes": "Covered by named regression, not scored as an LLM case.",
+      "test": "AnalysisOutputValidatorTest"
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 # 开发进度
 
-更新日期 2026-12-08
+更新日期 2026-12-09
 
 ## 当前交付
 
@@ -140,8 +140,71 @@ IDEA 直接启动时若未注入 `DATABASE_USERNAME`，后端现在默认使用 
 - 离线验证覆盖许可、哈希、正文重复、59 条引用映射与评估引用。检索用例为 30 组独立业务问题，每组中英文各 1 条，单独存放。嵌入、检索和生成评估尚未执行。[检索评估集](../datasets/evaluation/knowledge-retrieval/README.md)
 - FR-KB-05 增加了可追溯的英文演示语料。复杂公式和图表以出版社原文为准。负责人待复核引用强度、可能遗漏的更正和评估标注。KB-002 可使用清单按语料层选择材料，保留共同 source ID 和 DOI，测试来源级去重与跨语言检索。[知识语料学习笔记](learning/knowledge-corpus.md)
 
-## 后续切片
+## REV-001 自动化安全分析架构修订 · DRAFT DELIVERED
 
-1. KB-002 依托稳定版本 ID、块 ID 和发布修订，增加独立的索引/模型空间、向量写入及检索验证。云端调用仍需按 [ADR-001](adr/ADR-001-AI-Provider-Selection.md) 单独确认。
-2. 知识检索有可重复评估后，再推进 Mock 分析与 Markdown 报告。
-3. 正式告警调查、数据清理与容器部署按独立切片推进。
+2026-12-09 在 `dev` 以 `4b2dfda05957976efc0bdcca1f8b17361d9350da` 为实现基线。由分析员按需发起的设计，演进为固定规则及 Java Z-Score 驱动、支持自动与人工入口的证据化分析流程。知识库定位为分析基础设施。当前实现与目标设计分别标记。本切片交付范围为定位、SRS、架构、数据库规划、路线与下一切片指令。[ADR-006](adr/ADR-006-Automated-Security-Analysis-and-Statistical-Anomaly-Detection.md)
+
+- UC-05、FR-AI-01/09 增补自动策略、幂等、聚合、冷却、预算、权限、限流、失败恢复及版本追溯。FR-ANO-01～04、FR-LOG-08、DR-08/09、AT-11～13 追踪统计检测、持续采集、自动化及端到端验收。
+- 自动流程先复用固定规则和分页证据，后续接收统计信号。V002、V006 的扩展、版本及分块为 KB-002 数据基础。供应商、模型、价格、预算和数据许可待确认，真实云端自动分析默认关闭。
+- 验证依据为 Git 基线和实际源代码，执行 `git diff --check`、Markdown 本地链接及锚点检查、需求/验收与任务路线编号对照，并验证改动仅包含 Markdown。运行 `python3 datasets/knowledge/tools/validate_corpus.py` 通过。新增业务测试、模型调用和端到端验收为 NOT RUN。
+
+### KB-002 · Embedding 与语义检索
+
+本地 Mock 切片 DONE。Spring Boot 4.1.3、Spring AI 2.0.3 和 Java 21 通过构建验证。V007 新增模型空间、带租约的构建任务、分块向量、活动空间和文档发布指针。通过 JDBC 短事务提交批次及发布。ADMIN 可构建最新版本、查询任务及切换空间，ADMIN 和 ANALYST 可按语料类别搜索。后端 `KnowledgeRetrieval` 直接供 AI-001 调用。读取时验证可见性、活动空间和发布状态，返回 Source、Document、Version、Chunk ID 和原文码点区间。
+
+- **需求覆盖。** FR-KB-02 完成本地 Embedding、持久化和显式发布，FR-KB-03 完成内部服务和人工检索，FR-KB-04 完成撤回、删除遮蔽和独立空间切换。FR-KB-05 沿用 KB-001A，按规范化内容哈希匹配清单来源和类别。AT-05 的本地流程已验证，真实模型检索质量目标、出站授权、用量和预算原子扣减待实施。
+- **运行限制。** 词项 Mock 256 维，精确余弦排序默认 K=5、最大 10。批大小 24，最长 3 次自动尝试，60 秒租约，调用时限 5 秒，单进程并发最多 4。日常开发库尚未执行本次迁移或批量建索引。后端下次启动会应用 V007。
+- **复现方式。** 运行 `cd backend && ./mvnw package`、`cd frontend && bun run build`、`python3 datasets/knowledge/tools/validate_corpus.py`。用打包后端分别连接空的 `auth_test_vector_*` 和 `auth_test_knowledge_corpus_*` 隔离库，配置 `AUTH_TEST_USERNAME`、`AUTH_TEST_PASSWORD` 与相应 PostgreSQL 客户端连接。运行 `python3 backend/scripts/check-vector-retrieval.py --port <port> --database <vector-db>`；在另一库运行 `python3 backend/scripts/check-knowledge-corpus.py --port <port> --database <corpus-db> --index` 后执行 `python3 backend/scripts/evaluate-vector-retrieval.py --port <port>`。
+- **回归结果。** Maven Wrapper 14 项测试通过并打包，Bun 构建和语料验证通过。用打包后的 JAR 验证空库迁移、含旧告警的 V006 升级、并发重复提交、第二批失败后续跑、撤回与发布并发、空间切换、隔离与停用。知识管理、认证、SSH、Nginx 及日志查询集成回归通过。 Chrome 390 px 验证建索引、分类搜索、纯文本显示、版本切换、撤回和逻辑删除。Flyway 提示本次 PostgreSQL 19 高于其已验证的 18，Vite 提示单个构建产物超过 500 kB。
+- **AI-001 交接。** 从告警证据构建有界查询，使用内部自动主体及告警分析用途调用检索，将版本化引用纳入 Mock 分析证据快照。[检索学习笔记](learning/semantic-retrieval.md)
+
+在隔离 PostgreSQL + pgvector 中导入 41 个语料文件，发布 41 个索引及 3,138 个分块。使用 30 组中英文配对问题，组合、论文、指南与手册四种范围共执行 240 次检索。按来源去重后评分。无正例的问题不计入对应语料层的 Hit、Recall 和 MRR。延迟包含本机 HTTP 与 CSRF 获取。
+
+| 语料层 | 语言 | 有正例 / 查询 | Hit@5 | Recall@5 | MRR@5 | p95 毫秒 | 重复来源比例 |
+|---|---|---:|---:|---:|---:|---:|---:|
+| 组合 | EN | 30/30 | 0.233 | 0.117 | 0.169 | 26.7 | 0.140 |
+| 组合 | ZH | 30/30 | 0.067 | 0.050 | 0.042 | 25.2 | 0.247 |
+| 论文 | EN | 5/30 | 0.200 | 0.200 | 0.200 | 24.0 | 0.193 |
+| 论文 | ZH | 5/30 | 0.200 | 0.200 | 0.067 | 23.1 | 0.273 |
+| 指南 | EN | 6/30 | 0.333 | 0.333 | 0.208 | 6.6 | 0.387 |
+| 指南 | ZH | 6/30 | 0.500 | 0.500 | 0.194 | 5.7 | 0.407 |
+| 手册 | EN | 29/30 | 0.690 | 0.638 | 0.490 | 3.7 | 0.180 |
+| 手册 | ZH | 29/30 | 0.724 | 0.655 | 0.339 | 3.5 | 0.180 |
+
+Mock 结果未达到组合语料 Hit@5 ≥80% 的验收目标。真实模型质量和生产负载验证均为 NOT RUN。
+
+### AI-001 · Evidence Builder and Mock RAG Analysis
+
+2026-12-09 从 `dev` 的 `d5d266e` 建立 `codex/ai-001-mock-rag`。V008 新增 `alert_analysis`，异步保存手工分析任务、脱敏证据快照、结果和引用。告警抽屉可发起分析、重跑和切换历史。默认本地 Mock，`analysis.mock.enabled=false` 时任务以 `MODEL_DISABLED` 跳过。
+
+- **范围。** FR-AI-01 已覆盖人工发起、请求重放和分析历史。FR-AI-03/04 实现本地结构校验、别名映射和撤回遮蔽。FR-AI-05/07 实现当前 Mock 的字段白名单、上下文大小限制和无处置能力。AT-06/07 的真实模型出站、预算与真实质量验收仍待 AI-002。FR-AI-09 和 AT-12 的自动策略、跨告警聚合、调度限额及预算留给 AI-003。
+- **设计。** 每次固定告警规则、UTC 窗口、命中数和最多 20 条证据。按规则和状态类别生成检索查询，内部主体只取共享知识，最多取 5 个块并按来源去重。找不到知识时保留证据分析及限制说明。租约保证过期任务可恢复，并拒绝旧工作器的迟到写入。
+- **复现。** 运行 `cd backend && ./mvnw package` 和 `cd frontend && bun run build`。打包后端连接空的测试数据库，准备测试管理员账号和 PostgreSQL 客户端连接，运行 `python3 backend/scripts/check-mock-analysis.py --port <port> --database <auth_test_ai001_...>`。另启用 `analysis.mock.enabled=false` 的后端，使用独立库和脚本的 `--disabled` 验证停用状态。
+- **验证。** Java 21 下 Maven Wrapper 17 项测试通过并打包，Bun 构建通过。打包 JAR 在隔离 PostgreSQL 测试库验证空库迁移、V007 升级、请求并发重放、证据上限、重跑历史、RAG 引用溯源、共享权限、CSRF、撤回、租约恢复、账号失效与模型停用。认证、SSH、Nginx、日志查询、知识管理和向量索引回归通过。Chrome 390 px 验证告警抽屉中的异步分析、无知识回退、重新分析和历史切换。Flyway 仍提示 PostgreSQL 19 高于其已验证版本，Vite 仍报告单一构建产物超过 500 kB。日常开发库尚未应用 V008。
+- **交接。** AI-002 可在 `AnalysisModel` 和结果验证器的边界接入 Spring AI Chat，按 ADR-004 实现受控出站、Token 预算和用量账本。[学习笔记](learning/mock-rag-analysis.md)
+
+### QA-001 · Retrieval Accuracy、Evidence Grounding 与 RAG 质量
+
+在同时包含 KB-002 与 AI-001 的 ede5a45 基线上开发。V009 增加 PostgreSQL GIN 全文索引，混合检索、规则化中英文词典、RRF 和来源多样性已接入。默认实验配置由开发集选择。保留原语料、向量和接口路径，新增两份原创调查手册及八份仅参考的官方资料。
+
+新证据快照在一次窗口读取内计算完整统计及最多 20 条代表样本。添加版本化知识正文上下文、引用区间校验和可计算结论校验。历史 v1 JSONB 仍可读，开启新版时同时支持 v2。新增分析只取当前发布且可访问的共享知识，历史撤回引用按旧数据保留政策遮蔽。
+
+- **本地检索。** 组合历史集 EN/ZH 由 23.3%/6.7% 提升至 76.7%/46.7%。追加语料后为 73.3%/46.7%。独立集分别为 EN 70%、ZH 60%、混合 60%，无答案 2/6。完整消融、章节率、延迟及机器记录见[评估结果](evaluation/qa-001-results.md)。
+- **工程验收。** Java 21 下 Maven Wrapper 22 项测试与打包、Bun 构建、语料静态检查通过。隔离库通过全新迁移、V008 升级、语料导入、九个既有脚本回归及 20 个 HTTP 合成验证。Chrome 390 px 验证告警分析历史、知识检索模式、分类、候选数、低相关提示及不可信正文纯文本渲染。真实模型推理、出站和语义评审暂未运行。
+- **下一阶段。** AI-002 按 ADR-004 验证真实供应商计费、出站与上下文遮蔽方案，独立标注忠实度和引用支持。[实施计划](plans/AI-002-Real-LLM-Integration.md) · [ADR-007](adr/ADR-007-Hybrid-Retrieval-and-Evidence-Grounding.md)
+
+## 修订后的开发路线
+
+KB-002、AI-001 与 QA-001 已交付本地路径。后续从 AI-002 开始。先用当前日志样本完成固定规则到自动 AI 分析的闭环，再接统计检测和持续采集。
+
+| 任务 | 交付范围 | 主要依赖 |
+|---|---|---|
+| KB-002 · Embedding and Semantic Retrieval | Embedding 适配、模型空间、pgvector 检索、内部接口和人工搜索 | KB-001、KB-001A、V002/V006、ADR-004/005/006。[完整实施指令](plans/KB-002-Embedding-and-Semantic-Retrieval.md) |
+| AI-001 · Evidence Builder and Mock RAG Analysis | 证据版本、自动构建检索输入、Mock 分析和引用契约 | KB-002 内部接口和当前规则/告警证据 |
+| AI-002 · Real LLM Integration and Structured Analysis | Spring AI Chat、结构化输出验证、用量和出站控制 | AI-001、ADR-001/004。真实调用另需负责人授权 |
+| AI-003 · Automated Analysis Orchestration | 固定规则事件自动进入策略、队列和分析，支持人工重分析 | AI-001/002 的分析合同及当前告警。Mock 闭环不以真实云端获批为前提 |
+| ANO-001 · Z-Score Statistical Anomaly Detection | Java 指标、基线、解释性评分与证据，接入统一分析 | AI-003 告警/调度合同与现有日志。先以合成覆盖数据验收 |
+| LOG-003 · Continuous Log Collection | 持续批量接收、增量读取、检查点、权限和来源覆盖 | 当前解析、ADR-002/003。接入 ANO-001 覆盖契约 |
+| ALT-001 · Alert Investigation and Lifecycle | 关联组调查、规则/统计/AI 展示和人工状态历史 | 固定规则及统计告警、AI 历史和认证规范 |
+| REP-001 · Security Dashboard and Automated Reports | Dashboard 入口、趋势、分析状态以及自动汇总与 Markdown 报告 | LOG-003、ANO-001、AI-003、ALT-001 |
+| DEP-001 · Deployment and Continuous Operation | 部署、运行监控、备份/恢复、预算保护及连续验证 | 以上运行切片及授权后的部署方案 |

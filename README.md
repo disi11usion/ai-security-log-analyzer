@@ -1,8 +1,12 @@
 # AI Security Log Analyzer
 
-个人学习和作品展示项目。当前可在本地登录、导入合成 SSH 与 Nginx 日志、查询事件并查看三条内置规则的告警证据。本地知识库支持文档版本和分块预览。
+> **AI-Powered Automated Security Log Analysis Platform** · AI 驱动的自动化安全日志分析平台
 
-当前后端采用 Java 21、Spring Boot、Maven Wrapper、PostgreSQL、Flyway、Spring Security 和 Spring Session JDBC。macOS 本地开发，容器部署后置。
+面向小规模安全运营、AI 安全工程学习和作品展示。目标是持续接收日志，通过确定性规则与 Java Z-Score 发现异常，自动收集证据、检索相关知识、调用受控的外部 LLM，并生成可追溯分析和报告。人工调查和状态处置由授权人员负责。项目覆盖有限的检测场景，不能替代生产级商业 SIEM。
+
+**当前可运行。** 本地认证、合成 SSH/Nginx 导入、三条固定窗口规则、证据分页、日志查询、知识文档版本与分块。开发环境使用 Java 21、Spring Boot、JdbcClient、PostgreSQL、Flyway 和 React/Vite。
+
+**当前进度。** QA-001 已交付混合检索、窗口证据统计与结构化引用校验，继续支持本地 Mock 分析。下一阶段 AI-002 验证真实模型出站边界和结构化分析，之后再接自动编排、Z-Score、持续采集和报告。知识库是分析基础设施，手工检索用于辅助调查。[架构](docs/ARCHITECTURE.md) · [开发路线](docs/PROGRESS.md#修订后的开发路线) · [KB-002 实施指令](docs/plans/KB-002-Embedding-and-Semantic-Retrieval.md)
 
 ## 本地运行
 
@@ -61,7 +65,21 @@ bun run dev
 - 对同一文档上传重复内容时，返回已有版本。撤回、逻辑删除均保留历史。分析员可读取共享且未撤回或删除的文档与历史，管理员可查看所有历史。
 - 知识库 API 位于 `/api/v1/knowledge/documents`。创建支持 multipart 字段 `title`、`source`、`license`、`visibility` 和 `file`，上传新版本只需 `file`。写入均需同源 CSRF 请求头。新文档和新版本返回 `201`，内容重复返回 `200`，撤回及逻辑删除返回 `204`。[完整 API 契约](docs/ARCHITECTURE.md#kb-001-本地知识文档与分块)
 
-本阶段状态为 `CHUNKED`。Embedding、语义检索和索引发布留到 KB-002。[知识库笔记](docs/learning/knowledge-base.md) · [分块笔记](docs/learning/text-chunking.md)
+文档上传后为 `CHUNKED`。管理员在文档详情的最新版本上点击「构建检索索引」，等待索引发布，再在「检索知识片段」输入查询并按语料类别筛选。结果带正文章节、原文区间和版本来源。分析员可检索已发布的共享文档。JAR 启动时由 Flyway 应用 V007，已有文档也可按同一方式建立索引。
+
+本地默认使用 256 维 Mock 词项向量验证检索流程。Mock 不具备语义推理能力，真实云端模型及预算接入待授权。可通过 Spring 属性 `knowledge.embedding.enabled=false` 禁用向量检索与构建。[检索学习笔记](docs/learning/semantic-retrieval.md) · [知识库笔记](docs/learning/knowledge-base.md) · [分块笔记](docs/learning/text-chunking.md)
+
+## QA-001 检索质量与证据增强
+
+知识库支持向量、全文和混合检索，可选择 Top-K 和语料类别。混合模式使用 PostgreSQL 词项和现有 256 维 Mock 向量，辅以受控中英文词典。候选不足时可显示低相关性。新版由 Flyway 应用 V009，为已有分块回填全文索引。
+
+告警分析展示完整可读窗口统计、代表性日志样本、可复核的已观察事实和待验证假设。质量结果请分开看本地检索、Mock 工程验证与待授权的真实 LLM 评价。[实验](docs/evaluation/qa-001-results.md) · [原理](docs/learning/hybrid-search.md)
+
+## 本地 Mock 告警分析
+
+登录后在告警工作台导入 SSH 示例，选择「查看证据」→「开始 Mock 分析」。任务完成后可核对规则严重度、Mock 风险评估、证据引用、候选知识和调查建议。「重新分析」会保留原记录并采集新的证据快照。管理员可先给共享知识文档建立索引，观察本次分析是否引用了对应的文档版本；没有可用知识时提供仅基于告警证据的结果。
+
+新版后端启动时应用 V008。设置 Spring 属性 `analysis.mock.enabled=false` 可停用 Mock，任务状态会标记已跳过。该流程在本机运行，无需云端凭据。[Mock RAG 学习笔记](docs/learning/mock-rag-analysis.md)
 
 ## 认证接口与本地验收
 

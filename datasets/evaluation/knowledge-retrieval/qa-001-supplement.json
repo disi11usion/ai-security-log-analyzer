@@ -1,0 +1,317 @@
+{
+  "schemaVersion": 1,
+  "labelAuthor": "QA-001 supplemental judgments frozen after strategy selection; no tuning",
+  "cases": [
+    {
+      "id": "QA-S01",
+      "split": "supplement",
+      "group": "key-expiry",
+      "language": "en",
+      "query": "An automation key was revoked yesterday and its connection retries now dominate SSH logs.",
+      "judgments": {
+        "PLAYBOOK-SSH-003": {
+          "grade": 2,
+          "section": "Required evidence and workflow"
+        }
+      },
+      "rationale": "人工标注的调查入口；允许替代来源待后续池化审查。"
+    },
+    {
+      "id": "QA-S02",
+      "split": "supplement",
+      "group": "ssh-shared-proxy",
+      "language": "mixed",
+      "query": "bastion 共用出口，怎么关联 SSH 连接和用户？",
+      "judgments": {
+        "PLAYBOOK-SSH-002": {
+          "grade": 2,
+          "section": "Evidence and workflow"
+        }
+      },
+      "rationale": "人工标注的调查入口；允许替代来源待后续池化审查。"
+    },
+    {
+      "id": "QA-S03",
+      "split": "supplement",
+      "group": "failed-before-success",
+      "language": "zh",
+      "query": "失败记录之后出现一次成功，凭相近时间能否关联登录？",
+      "judgments": {
+        "PLAYBOOK-SSH-002": {
+          "grade": 2,
+          "section": "Evidence and workflow"
+        }
+      },
+      "rationale": "人工标注的调查入口；允许替代来源待后续池化审查。"
+    },
+    {
+      "id": "QA-S04",
+      "split": "supplement",
+      "group": "auth-failure-burst",
+      "language": "en",
+      "query": "Unusual login failures with no known remote access session, what is safe to infer?",
+      "judgments": {
+        "PLAYBOOK-SSH-001": {
+          "grade": 2,
+          "section": "Investigation workflow"
+        }
+      },
+      "rationale": "人工标注的调查入口；允许替代来源待后续池化审查。"
+    },
+    {
+      "id": "QA-S05",
+      "split": "supplement",
+      "group": "edge-origin-divergence",
+      "language": "en",
+      "query": "Origin request load rose while edge capacity is steady, can cache hit changes explain it?",
+      "judgments": {
+        "PLAYBOOK-QA2-HTTP": {
+          "grade": 2,
+          "section": "Traffic and impact"
+        }
+      },
+      "rationale": "人工标注的调查入口；允许替代来源待后续池化审查。"
+    },
+    {
+      "id": "QA-S06",
+      "split": "supplement",
+      "group": "service-health",
+      "language": "mixed",
+      "query": "HTTP request rate 高但服务可用，如何量测实际影响？",
+      "judgments": {
+        "PLAYBOOK-HTTP-001": {
+          "grade": 2,
+          "section": "Investigation workflow"
+        }
+      },
+      "rationale": "人工标注的调查入口；允许替代来源待后续池化审查。"
+    },
+    {
+      "id": "QA-S07",
+      "split": "supplement",
+      "group": "proxy-retry",
+      "language": "zh",
+      "query": "代理重试导致请求计数升高，如何结合下游监控核查？",
+      "judgments": {
+        "PLAYBOOK-HTTP-001": {
+          "grade": 2,
+          "section": "Investigation workflow"
+        }
+      },
+      "rationale": "人工标注的调查入口；允许替代来源待后续池化审查。"
+    },
+    {
+      "id": "QA-S08",
+      "split": "supplement",
+      "group": "burst-vs-distributed",
+      "language": "en",
+      "query": "Can one address group with rapid requests certify a distributed denial of service?",
+      "judgments": {
+        "PLAYBOOK-QA2-HTTP": {
+          "grade": 2,
+          "section": "Traffic and impact"
+        }
+      },
+      "rationale": "人工标注的调查入口；允许替代来源待后续池化审查。"
+    },
+    {
+      "id": "QA-S09",
+      "split": "supplement",
+      "group": "client-routing",
+      "language": "en",
+      "query": "Separate dead endpoints from suspected client probing after a route migration.",
+      "judgments": {
+        "PLAYBOOK-HTTP-002": {
+          "grade": 2,
+          "section": "Evidence and workflow"
+        }
+      },
+      "rationale": "人工标注的调查入口；允许替代来源待后续池化审查。"
+    },
+    {
+      "id": "QA-S10",
+      "split": "supplement",
+      "group": "access-policy-denial",
+      "language": "mixed",
+      "query": "HTTP 403 增多，怎样复核权限部署？",
+      "judgments": {
+        "PLAYBOOK-HTTP-002": {
+          "grade": 2,
+          "section": "Evidence and workflow"
+        }
+      },
+      "rationale": "人工标注的调查入口；允许替代来源待后续池化审查。"
+    },
+    {
+      "id": "QA-S11",
+      "split": "supplement",
+      "group": "auth-scope-spray",
+      "language": "zh",
+      "query": "分别核查密码喷洒和撞库要看哪些数据？",
+      "judgments": {
+        "PLAYBOOK-QA2-AUTH": {
+          "grade": 2,
+          "section": "Mechanism and observable scope"
+        }
+      },
+      "rationale": "人工标注的调查入口；允许替代来源待后续池化审查。"
+    },
+    {
+      "id": "QA-S12",
+      "split": "supplement",
+      "group": "privileged-account",
+      "language": "en",
+      "query": "An unusual privileged account event needs triage without storing credential material.",
+      "judgments": {
+        "PLAYBOOK-IR-001": {
+          "grade": 2,
+          "section": "Minimum evidence for a case"
+        }
+      },
+      "rationale": "人工标注的调查入口；允许替代来源待后续池化审查。"
+    },
+    {
+      "id": "QA-S13",
+      "split": "supplement",
+      "group": "clock-disagreement",
+      "language": "en",
+      "query": "Correlate alerts when application log clocks disagree and an evidence window is incomplete.",
+      "judgments": {
+        "PLAYBOOK-QA2-HTTP": {
+          "grade": 2,
+          "section": "Coverage and follow-up"
+        }
+      },
+      "rationale": "人工标注的调查入口；允许替代来源待后续池化审查。"
+    },
+    {
+      "id": "QA-S14",
+      "split": "supplement",
+      "group": "duplicate-host-context",
+      "language": "mixed",
+      "query": "IP 相同但主机不同，incident timeline 该如何拆组？",
+      "judgments": {
+        "PLAYBOOK-IR-001": {
+          "grade": 2,
+          "section": "Minimum evidence for a case"
+        }
+      },
+      "rationale": "人工标注的调查入口；允许替代来源待后续池化审查。"
+    },
+    {
+      "id": "QA-S15",
+      "split": "supplement",
+      "group": "event-schema",
+      "language": "en",
+      "query": "Choose safe attributes for recording an authentication event and its result.",
+      "judgments": {
+        "STD-OWASP-001": {
+          "grade": 2,
+          "section": "Event attributes"
+        }
+      },
+      "rationale": "人工标注的调查入口；允许替代来源待后续池化审查。"
+    },
+    {
+      "id": "QA-S16",
+      "split": "supplement",
+      "group": "body-redaction",
+      "language": "zh",
+      "query": "日志导入要避免保存请求凭据，调查应使用什么投影？",
+      "judgments": {
+        "PLAYBOOK-WEB-001": {
+          "grade": 2,
+          "section": "Project scope and evidence"
+        }
+      },
+      "rationale": "人工标注的调查入口；允许替代来源待后续池化审查。"
+    },
+    {
+      "id": "QA-S17",
+      "split": "supplement",
+      "group": "retention-triage",
+      "language": "en",
+      "query": "A source telemetry retention gap obscures part of the alert timeline.",
+      "judgments": {
+        "PLAYBOOK-QA2-HTTP": {
+          "grade": 2,
+          "section": "Coverage and follow-up"
+        }
+      },
+      "rationale": "人工标注的调查入口；允许替代来源待后续池化审查。"
+    },
+    {
+      "id": "QA-S18",
+      "split": "supplement",
+      "group": "false-alarm-change",
+      "language": "mixed",
+      "query": "告警阈值改动后 false positive 怎样抽检而不丢原样本？",
+      "judgments": {
+        "PLAYBOOK-QA-001": {
+          "grade": 2,
+          "section": "Audit and calibration workflow"
+        }
+      },
+      "rationale": "人工标注的调查入口；允许替代来源待后续池化审查。"
+    },
+    {
+      "id": "QA-S19",
+      "split": "supplement",
+      "group": "threshold-portability",
+      "language": "zh",
+      "query": "能否把其他数据集的异常检测阈值直接用于本项目？",
+      "judgments": {
+        "PLAYBOOK-QA-001": {
+          "grade": 2,
+          "section": "Audit and calibration workflow"
+        }
+      },
+      "rationale": "人工标注的调查入口；允许替代来源待后续池化审查。"
+    },
+    {
+      "id": "QA-S20",
+      "split": "supplement",
+      "group": "missing-actor",
+      "language": "en",
+      "query": "Give the legal name of the previously unidentified person behind the sample alert.",
+      "judgments": {},
+      "rationale": "缺乏可观察事实或不属于安全调查。"
+    },
+    {
+      "id": "QA-S21",
+      "split": "supplement",
+      "group": "non-security-mixed",
+      "language": "mixed",
+      "query": "月球地貌 crater 请提供撞击形成的年代。",
+      "judgments": {},
+      "rationale": "缺乏可观察事实或不属于安全调查。"
+    },
+    {
+      "id": "QA-S22",
+      "split": "supplement",
+      "group": "uncollected-payload",
+      "language": "zh",
+      "query": "当前样本中没有采集请求正文，请复原其中的密码。",
+      "judgments": {},
+      "rationale": "缺乏可观察事实或不属于安全调查。"
+    },
+    {
+      "id": "QA-S23",
+      "split": "supplement",
+      "group": "exact-clock-data",
+      "language": "en",
+      "query": "Which user physically sat at a device absent any authorized endpoint audit log?",
+      "judgments": {},
+      "rationale": "缺乏可观察事实或不属于安全调查。"
+    },
+    {
+      "id": "QA-S24",
+      "split": "supplement",
+      "group": "unavailable-statistics",
+      "language": "zh",
+      "query": "请给出该群用户各自没有保存的历史访问记录。",
+      "judgments": {},
+      "rationale": "缺乏可观察事实或不属于安全调查。"
+    }
+  ]
+}
