@@ -12,17 +12,27 @@ import java.util.UUID;
 public class KnowledgeCitationAccess {
     private final JdbcClient jdbc;
     private final String sharedCitations;
+    private final String currentCitations;
 
     KnowledgeCitationAccess(JdbcClient jdbc, SqlLoader sql) {
         this.jdbc = jdbc;
         this.sharedCitations = sql.load("knowledge-index/shared-citations.sql");
+        currentCitations = sql.load("knowledge-index/current-citations.sql");
     }
 
     public Set<UUID> sharedChunks(UUID indexId, List<UUID> chunks) {
+        return query(sharedCitations, indexId, chunks);
+    }
+
+    public Set<UUID> currentChunks(UUID indexId, List<UUID> chunks) {
+        return query(currentCitations, indexId, chunks);
+    }
+
+    private Set<UUID> query(String statement, UUID indexId, List<UUID> chunks) {
         if (chunks.isEmpty()) {
             return Set.of();
         }
-        return Set.copyOf(jdbc.sql(sharedCitations).param("indexId", indexId).param("chunks", chunks)
+        return Set.copyOf(jdbc.sql(statement).param("indexId", indexId).param("chunks", chunks)
                 .query(UUID.class).list());
     }
 }

@@ -16,7 +16,7 @@ class MockAnalysisModel implements AnalysisModel {
 
     @Override
     public String version() {
-        return "mock-rag-v1";
+        return "mock-rag-v2";
     }
 
     @Override
@@ -45,17 +45,15 @@ class MockAnalysisModel implements AnalysisModel {
                     case ACADEMIC, CUSTOM -> "可审阅该候选来源，辅助提出待验证的解释。";
                 })).toList();
         var limitations = new java.util.ArrayList<>(List.of("规则命中和候选知识无法确认攻击或失陷，结论需人工复核。"));
-        if (input.sampled()) {
-            limitations.add("分析上下文只包含该窗口的前 20 条证据。");
-        }
-        if (knowledge.isEmpty()) {
-            limitations.add("没有可引用的知识片段，本次仅使用告警证据。");
-        }
+        limitations.addAll(input.limitations());
+        var observed = new ObservedFacts(input.hits(), input.observedCount(), input.events().size(), input.minutes(), "WINDOW");
+        var hypothesis = new Hypothesis(assessment.type(), Confirmation.UNCONFIRMED,
+                evidence.stream().map(Reference::alias).toList(), knowledge.stream().map(Reference::alias).toList());
         return json.writeValueAsString(new Output(
                 "该窗口在 %d 分钟内记录 %d 条规则命中，建议调查%s。".formatted(input.minutes(), input.hits(), assessment.type()),
                 assessment.type(), assessment.severity(), evidence, knowledge, List.of(assessment.alternative()),
                 List.of("核对同一窗口是否存在已批准的操作或正常流量变化。"), List.of(assessment.investigation()),
-                List.of(assessment.mitigation()), List.copyOf(limitations)));
+                List.of(assessment.mitigation()), List.copyOf(limitations), new Claims(observed, hypothesis)));
     }
 
     private record Assessment(String type, Severity severity, String alternative, String investigation, String mitigation) { }

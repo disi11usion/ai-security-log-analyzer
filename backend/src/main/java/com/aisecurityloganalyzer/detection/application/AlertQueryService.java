@@ -3,6 +3,7 @@ package com.aisecurityloganalyzer.detection.application;
 import com.aisecurityloganalyzer.detection.model.AlertEvidence;
 import com.aisecurityloganalyzer.detection.model.DetectionRule;
 import com.aisecurityloganalyzer.detection.model.SecurityAlert;
+import com.aisecurityloganalyzer.detection.model.WindowEvidence;
 import com.aisecurityloganalyzer.detection.repository.DetectionRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -34,6 +35,12 @@ public class AlertQueryService {
             List<AlertEvidence> evidence = alerts.listEvidence(stored, rule, size, offset);
             return new AlertDetails(alert, evidence, page, size, offset + evidence.size() < alert.hitCount());
         });
+    }
+
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public Optional<WindowEvidence> analyzeWindow(UUID id, int sampleSize) {
+        return alerts.findById(id).map(stored -> alerts.analyzeWindow(stored,
+                DetectionRule.fromCode(stored.alert().ruleCode()), sampleSize));
     }
 
     public record AlertDetails(SecurityAlert alert, List<AlertEvidence> evidence, int page, int size, boolean hasNext) { }

@@ -4,13 +4,21 @@ import com.aisecurityloganalyzer.common.SqlLoader;
 import com.aisecurityloganalyzer.detection.model.AlertEvidence;
 import com.aisecurityloganalyzer.detection.model.DetectionRule;
 import com.aisecurityloganalyzer.detection.model.SecurityAlert;
+import com.aisecurityloganalyzer.detection.model.WindowEvidence;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
+import java.sql.Array;
+import java.sql.SQLException;
 import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Optional;
+import java.util.Map;
+import java.util.function.Function;
 import java.util.UUID;
 
 @Repository
@@ -30,6 +38,9 @@ public class DetectionRepository {
     private final String paginateEvidence;
     private final String listRecent;
     private final String findById;
+    private final String analysisSelect;
+    private final String analysisStats;
+    private final String analysisSample;
 
     DetectionRepository(JdbcClient jdbc, SqlLoader sql) {
         this.jdbc = jdbc;
@@ -41,6 +52,9 @@ public class DetectionRepository {
         paginateEvidence = sql.load("event/paginate-evidence.sql");
         listRecent = sql.load("alert/list-recent.sql");
         findById = sql.load("alert/find-by-id.sql");
+        analysisSelect = sql.load("event/window-analysis-select.sql");
+        analysisStats = sql.load("event/window-analysis-stats.sql");
+        analysisSample = sql.load("event/window-analysis-sample.sql");
     }
 
     public int upsert(UUID sourceId, String sourceIp, DetectionRule rule, OffsetDateTime start) {
@@ -73,6 +87,33 @@ public class DetectionRepository {
                         row.getString("request_path"),
                         row.getObject("http_status", Integer.class)))
                 .list();
+    }
+
+    public WindowEvidence analyzeWindow(StoredAlert stored, DetectionRule rule, int sampleSize) {
+        SecurityAlert alert = stored.alert();
+        var stats = inWindow(analysisSelect, analysisStats, stored.sourceId(), alert.sourceIp(), rule, alert.windowStart())
+                .query((row, index) -> new WindowEvidence.Statistics(row.getLong("observed_count"),
+                        utc(row.getObject("first_event", OffsetDateTime.class)), utc(row.getObject("last_event", OffsetDateTime.class)),
+                        counts(row.getArray("minute_counts"), Integer::parseInt),
+                        counts(row.getArray("status_counts"), Integer::parseInt),
+                        counts(row.getArray("method_counts"), Function.identity()))).single();
+        var sample = inWindow(analysisSelect, analysisSample, stored.sourceId(), alert.sourceIp(), rule, alert.windowStart())
+                .param("size", sampleSize).query((row, index) -> new WindowEvidence.Sample(row.getObject("id", UUID.class),
+                        utc(row.getObject("event_time", OffsetDateTime.class)), row.getObject("http_status", Integer.class))).list();
+        return new WindowEvidence(alert, stats, sample);
+    }
+
+    private static OffsetDateTime utc(OffsetDateTime value) {
+        return value == null ? null : value.withOffsetSameInstant(ZoneOffset.UTC);
+    }
+
+    private static <K> Map<K, Long> counts(Array values, Function<String, K> keys) throws SQLException {
+        var result = new LinkedHashMap<K, Long>();
+        for (String value : (String[]) values.getArray()) {
+            int separator = value.lastIndexOf('=');
+            result.put(keys.apply(value.substring(0, separator)), Long.parseLong(value.substring(separator + 1)));
+        }
+        return Collections.unmodifiableMap(result);
     }
 
     private JdbcClient.StatementSpec inWindow(String select, String suffix, UUID sourceId, String ip,

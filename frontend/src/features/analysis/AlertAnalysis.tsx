@@ -87,10 +87,21 @@ function AnalysisResult({ detail }: { detail: AnalysisDetail }) {
   return (
     <div className="space-y-3">
       <p role="status">分析状态 · {statusLabels[summary.status]}{summary.reasonCode && ` · ${reasons[summary.reasonCode] ?? '请查看分析状态。'}`}</p>
+      <p>规则命中 {evidence.hitCount} 条 · 日志样本 {evidence.events.length} 条</p>
+      {evidence.statistics && <div className="muted">
+        <p>当前窗口可读 {evidence.statistics.observedCount} 条 · 样本省略 {evidence.statistics.omittedCount} 条 · 时间/状态分层 v{evidence.statistics.samplingVersion}</p>
+        <p>完整可读窗口每分钟计数 {Object.entries(evidence.statistics.minuteCounts).map(([minute, count]) => `+${minute}分 ${count}`).join('，') || '—'}</p>
+        {Object.keys(evidence.statistics.statusCounts).length > 0 &&
+          <p>状态码 {Object.entries(evidence.statistics.statusCounts).map(([code, count]) => `${code} × ${count}`).join('，')}</p>}
+      </div>}
       {output && result && (
         <>
           <p>规则严重度 <strong>{evidence.ruleSeverity}</strong> · Mock 评估 <strong>{output.assessedSeverity}</strong></p>
-          <p><strong>{output.suspectedThreatType}</strong> · {output.summary}</p>
+          {output.claims ? <>
+            <p><strong>已观察事实</strong> · {output.claims.observed.windowMinutes} 分钟窗口内读取 {output.claims.observed.observedEvents} 条合格事件。</p>
+            <p><strong>待验证假设</strong> · {output.claims.hypothesis.description}</p>
+          </> : <p><strong>{output.suspectedThreatType}</strong> · {output.summary}</p>}
+          {result.retrievalOutcome === 'LOW_RELEVANCE' && <p className="muted">知识候选相关性不足，已改用窗口证据。</p>}
           <h4>证据引用</h4>
           <ul>{output.evidence.map(ref => {
             const entry = evidence.events.find(event => event.alias === ref.alias)

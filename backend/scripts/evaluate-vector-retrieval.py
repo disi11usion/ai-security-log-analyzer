@@ -1,6 +1,8 @@
 """Measure source-ranked retrieval using the existing bilingual gold set."""
 
 import argparse
+import hashlib
+import subprocess
 from collections import defaultdict
 import json
 import math
@@ -12,6 +14,7 @@ from auth_test_client import TestSession
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--port', type=int, required=True)
+parser.add_argument('--output', type=Path, help='Write per-query evidence and run metadata as JSON')
 args = parser.parse_args()
 
 root = Path(__file__).resolve().parents[2]
@@ -24,6 +27,7 @@ client.login()
 json_headers = {'Content-Type': 'application/json'}
 counts = defaultdict(list)
 spaces = set()
+traces = []
 for category in (None, *categories.values()):
     for language, field in (('en', 'query'), ('zh', 'query_zh')):
         for case in gold['queries']:
@@ -42,10 +46,18 @@ for category in (None, *categories.values()):
             rank = next((pos for pos, key in enumerate(ranked, 1) if key in relevant), None)
             scores = (float(rank is not None), len(relevant.intersection(ranked)) / len(relevant),
                       1 / rank if rank else 0) if relevant else None
+            if args.output:
+                hits = [{key: hit[key] for key in ('sourceId', 'category', 'headingPath', 'sourceStart',
+                                                   'sourceEnd', 'distance', 'versionId', 'chunkId')}
+                        for hit in data['items']]
+                traces.append({'scenario': case.get('id') or case.get('query_id'), 'query': case[field],
+                               'language': language, 'layer': category or 'COMBINED', 'expected': sorted(relevant),
+                               'hits': hits, 'outcome': data['outcome'], 'milliseconds': round(elapsed, 3)})
             counts[(category or 'COMBINED', language)].append((scores, elapsed, duplicates, not data['items']))
 
 assert len(spaces) == 1, 'Model space changed during evaluation'
-print('Space:', spaces.pop(), '| K=5 | latency includes loopback HTTP and CSRF fetch')
+space = spaces.pop()
+print('Space:', space, '| K=5 | latency includes loopback HTTP and CSRF fetch')
 print('Layer | Language | Positive/Total | Hit@5 | Recall@5 | MRR@5 | p95 ms | Duplicate ratio | No-label empty/total')
 for (category, language), rows in counts.items():
     positives = [scores for scores, *_ in rows if scores is not None]
@@ -55,3 +67,12 @@ for (category, language), rows in counts.items():
     no_label_empty = sum(row[0] is None and row[3] for row in rows)
     print(f'{category} | {language} | {len(positives)}/{len(rows)} | {scores} | {p95:.1f} | '
           f'{mean(row[2] for row in rows):.3f} | {no_label_empty}/{len(rows) - len(positives)}')
+
+if args.output:
+    metadata = {
+        'gitCommit': subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=root, text=True).strip(),
+        'manifestSha256': hashlib.sha256((root / 'datasets/knowledge/manifest.json').read_bytes()).hexdigest(),
+        'queriesSha256': hashlib.sha256((root / 'datasets/evaluation/knowledge-retrieval/queries.json').read_bytes()).hexdigest(),
+        'topK': 5, 'space': space, 'transport': 'loopback HTTP including CSRF', 'traces': traces,
+    }
+    args.output.write_text(json.dumps(metadata, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')

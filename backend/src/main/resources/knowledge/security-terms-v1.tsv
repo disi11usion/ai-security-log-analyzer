@@ -1,0 +1,58 @@
+# v1. Curated retrieval synonyms and translations. Related attack mechanisms remain separate.
+ssh认证失败	ssh authentication failure
+ssh 认证失败	ssh authentication failure
+认证失败	authentication failure
+登录失败	login failure
+认证成功	authentication success
+登录成功	successful login
+公钥	public key
+凭据	credential
+密码	password
+运维	maintenance administration
+自动化	automation
+暴力破解	brute force
+暴力猜测	brute force
+撞库	credential stuffing
+密码喷洒	password spraying
+账号失陷	account compromise
+共享地址	shared source address
+来源地址	source address
+跳板机	bastion
+夏令时	daylight saving time
+时间窗口	time window
+固定窗口	fixed window
+请求洪泛	request flood
+请求频率	request rate
+请求速率	request rate
+流量突增	traffic spike
+限流	rate limiting
+客户端错误	client error
+状态码	status code
+服务端错误	server error
+配置错误	misconfiguration
+部署	deployment release
+业务活动	business activity
+代理	reverse proxy
+日志脱敏	log redaction
+敏感信息	sensitive data
+权限	access authorization
+调查流程	investigation workflow
+事件调查	incident investigation
+事件归因	incident attribution
+时间线	timeline
+日志	log
+日志来源	log source
+证据	evidence
+关联	correlation
+异常检测	anomaly detection
+误报	false positive
+漏报	false negative
+阈值	threshold
+基线	baseline
+冷启动	cold start
+标准差	standard deviation
+样本	sample
+failed login	authentication failure
+invalid credentials	authentication failure
+rate limit	throttle
+false alarm	false positive

@@ -61,3 +61,20 @@ Relevance exclusions during screening included IoT-only log benchmarks and publi
 - OWASP prose was sourced from the pinned upstream Markdown. Image embeds were removed and local relative links resolved against that revision. The preserved source license and attribution accompany all five guides.
 - Project playbooks use claim-level source references plus the verified code commit. The 59 citation links have source/section locators. The maintainer should still review the strength of investigation claims, table/formula rendering where cited, and gold relevance judgments for retrieval.
 - No DOI in the manifest matched the checked Retraction Watch snapshot. Admitted documents also had no Crossref update flag or relevant correction/retraction marker in the inspected JATS front matter. This is a dated check and corrections or later updates may be absent.
+
+## QA-001 candidate screening (2026-12-09)
+
+All eight candidates are reference-only. Scores below record applicability to this project on the existing 30-point relevance axis. Peer-review venue scores do not apply to these official publications. No paper-level or license score was inferred. “Reference-only” is an import decision.
+
+| Source | Relevance /30 | Basis | Limits | License decision |
+|---|---:|---|---|---|
+| STD-QA-MITRE-003 | 28 | Authentication evidence needed to distinguish broad account targeting | Vendor-maintained technique definitions; no assurance about this detector or site | ATT&CK terms; article-level redistribution not checked |
+| STD-QA-MITRE-004 | 28 | Differentiate password reuse from repeated rejection | Technique taxonomy and procedure examples, not a detection benchmark | ATT&CK terms; article-level redistribution not checked |
+| STD-QA-MITRE-SSH | 26 | Evidence boundaries for legitimate administration versus suspicious remote access | A dual-use remote service; telemetry coverage depends on deployed controls | ATT&CK terms; article-level redistribution not checked |
+| STD-QA-NIST-AUTH | 25 | Throttle guidance and authentication audit scope | Verifier guideline, not a benchmark or SSH configuration standard | US government guidance; third-party content not audited |
+| STD-QA-CACHING | 25 | Cache behavior as alternative explanation for origin load | Protocol semantics, not site-specific input traffic data | IETF Trust Legal Provisions; reference-only |
+| STD-QA-CISA-DDOS | 26 | Distinguishing traffic volume from service impact | Operational guidance; no detector validation | Joint guidance; redistribution not reviewed |
+| STD-QA-CISA-LOG | 25 | Audit collection gaps and maintain usable timelines | Guidance promotes centralized logging; does not determine coverage for a given deployment | TLP:CLEAR distribution label; full-text rights not reviewed |
+| STD-QA-NIST-EDA | 25 | Explain anomaly score limits and baseline comparability | Statistical assumptions and outliers; no security classification guarantee | US government content; third-party rights not audited |
+
+The original files are unchanged. The two CC BY 4.0 project playbooks are original technical synthesis. Candidate selection addressed authentication mechanism and telemetry/traffic interpretation gaps observed in baseline review. Runtime corpus expansion and the frozen held-out questions were not used to fit ranking parameters.

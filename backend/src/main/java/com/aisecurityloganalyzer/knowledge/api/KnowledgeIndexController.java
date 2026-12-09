@@ -32,7 +32,7 @@ class KnowledgeIndexController {
     @PostMapping("/search")
     Result search(@Valid @RequestBody SearchRequest request, @AuthenticationPrincipal AccountPrincipal account) {
         return retrieval.search(KnowledgeRetrieval.Subject.user(account), Purpose.MANUAL_SEARCH,
-                request.query(), request.category(), request.topK() == null ? 5 : request.topK());
+                request.query(), request.category(), request.topK() == null ? 5 : request.topK(), request.options());
     }
 
     @PostMapping("/documents/{documentId}/versions/{versionId}/reindex")
@@ -59,5 +59,14 @@ class KnowledgeIndexController {
         indexes.activate(id);
     }
 
-    record SearchRequest(@NotBlank @Size(max = 2000) String query, Category category, @Min(1) @Max(10) Integer topK) { }
+    record SearchRequest(@NotBlank @Size(max = 2000) String query, Category category, @Min(1) @Max(10) Integer topK,
+                         Mode mode, Boolean enhanced, @Min(0) @Max(2) Integer sourceLimit,
+                         @Min(0) @Max(4) Integer minimumTerms, @Min(10) @Max(60) Integer candidateLimit,
+                         @Min(1) @Max(100) Integer rrfK) {
+        SearchOptions options() {
+            return new SearchOptions(mode == null ? Mode.VECTOR : mode, Boolean.TRUE.equals(enhanced),
+                    sourceLimit == null ? 0 : sourceLimit, minimumTerms == null ? 0 : minimumTerms,
+                    candidateLimit == null ? 20 : candidateLimit, rrfK == null ? 60 : rrfK);
+        }
+    }
 }

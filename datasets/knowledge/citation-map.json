@@ -472,6 +472,70 @@
       "source_locator": "§2 Evaluation of a Single IDS; §5 Conclusions",
       "claim_locator": "1. Verify evidence and count against rule predicate, UTC interval and source coverage. Use Log Explorer to examine neighboring windows and servic",
       "review_status": "source_checked; maintainer review pending"
+    },
+    {
+      "playbook_id": "PLAYBOOK-QA2-AUTH",
+      "section": "Mechanism and observable scope",
+      "source_id": "STD-QA-MITRE-003",
+      "claim_locator": "Password guessing, password spraying and credential stuffing have different evidentiary requirements. A source-address burst groups attempts",
+      "source_locator": "Password Spraying",
+      "review_status": "source_checked; maintainer review pending"
+    },
+    {
+      "playbook_id": "PLAYBOOK-QA2-AUTH",
+      "section": "Mechanism and observable scope",
+      "source_id": "STD-QA-MITRE-004",
+      "claim_locator": "Password guessing, password spraying and credential stuffing have different evidentiary requirements. A source-address burst groups attempts",
+      "source_locator": "Credential Stuffing",
+      "review_status": "source_checked; maintainer review pending"
+    },
+    {
+      "playbook_id": "PLAYBOOK-QA2-AUTH",
+      "section": "Mechanism and observable scope",
+      "source_id": "STD-QA-MITRE-SSH",
+      "claim_locator": "SSH is a remote access protocol and is also used for legitimate administration. A remote access session can only be linked to a failure seri",
+      "source_locator": "Remote Services: SSH",
+      "review_status": "source_checked; maintainer review pending"
+    },
+    {
+      "playbook_id": "PLAYBOOK-QA2-AUTH",
+      "section": "Investigation sequence",
+      "source_id": "STD-QA-NIST-AUTH",
+      "claim_locator": "Apply rate and access controls through the source owner's procedures and independently verify impact on legitimate users. Identity-system th",
+      "source_locator": "Digital Identity Guidelines: Authentication and Authenticator Management",
+      "review_status": "source_checked; maintainer review pending"
+    },
+    {
+      "playbook_id": "PLAYBOOK-QA2-HTTP",
+      "section": "Traffic and impact",
+      "source_id": "STD-QA-CACHING",
+      "claim_locator": "Treat request rate, downstream work and service impact as separate observations. An origin can see a burst without a matching edge traffic c",
+      "source_locator": "HTTP Caching",
+      "review_status": "source_checked; maintainer review pending"
+    },
+    {
+      "playbook_id": "PLAYBOOK-QA2-HTTP",
+      "section": "Traffic and impact",
+      "source_id": "STD-QA-CISA-DDOS",
+      "claim_locator": "A local high-frequency rule groups visible records, so an alert alone does not establish service denial or distributed activity. Consult the",
+      "source_locator": "Understanding and Responding to Distributed Denial-of-Service Attacks",
+      "review_status": "source_checked; maintainer review pending"
+    },
+    {
+      "playbook_id": "PLAYBOOK-QA2-HTTP",
+      "section": "Coverage and follow-up",
+      "source_id": "STD-QA-CISA-LOG",
+      "claim_locator": "Retain source identity and UTC boundaries, distinguish acquisition breaks from observed zero traffic, and audit timestamps across components",
+      "source_locator": "Identifying and Mitigating Living Off the Land Techniques",
+      "review_status": "source_checked; maintainer review pending"
+    },
+    {
+      "playbook_id": "PLAYBOOK-QA2-HTTP",
+      "section": "Coverage and follow-up",
+      "source_id": "STD-QA-NIST-EDA",
+      "claim_locator": "For an unusually large count, inspect whether a baseline is comparable and whether multiple unusual windows or non-normal behavior distort i",
+      "source_locator": "Detection of Outliers",
+      "review_status": "source_checked; maintainer review pending"
     }
   ]
 }

@@ -6,7 +6,7 @@
 
 **当前可运行。** 本地认证、合成 SSH/Nginx 导入、三条固定窗口规则、证据分页、日志查询、知识文档版本与分块。开发环境使用 Java 21、Spring Boot、JdbcClient、PostgreSQL、Flyway 和 React/Vite。
 
-**当前进度。** AI-001 已把告警证据、KB-002 内部检索和本地 Mock 分析接通。下一阶段 AI-002 验证真实模型出站边界和结构化分析，之后再接自动编排、Z-Score、持续采集和报告。知识库是分析基础设施，手工检索用于辅助调查。[架构](docs/ARCHITECTURE.md) · [开发路线](docs/PROGRESS.md#修订后的开发路线) · [KB-002 实施指令](docs/plans/KB-002-Embedding-and-Semantic-Retrieval.md)
+**当前进度。** QA-001 已交付混合检索、窗口证据统计与结构化引用校验，继续支持本地 Mock 分析。下一阶段 AI-002 验证真实模型出站边界和结构化分析，之后再接自动编排、Z-Score、持续采集和报告。知识库是分析基础设施，手工检索用于辅助调查。[架构](docs/ARCHITECTURE.md) · [开发路线](docs/PROGRESS.md#修订后的开发路线) · [KB-002 实施指令](docs/plans/KB-002-Embedding-and-Semantic-Retrieval.md)
 
 ## 本地运行
 
@@ -68,6 +68,12 @@ bun run dev
 文档上传后为 `CHUNKED`。管理员在文档详情的最新版本上点击「构建检索索引」，等待索引发布，再在「检索知识片段」输入查询并按语料类别筛选。结果带正文章节、原文区间和版本来源。分析员可检索已发布的共享文档。JAR 启动时由 Flyway 应用 V007，已有文档也可按同一方式建立索引。
 
 本地默认使用 256 维 Mock 词项向量验证检索流程。Mock 不具备语义推理能力，真实云端模型及预算接入待授权。可通过 Spring 属性 `knowledge.embedding.enabled=false` 禁用向量检索与构建。[检索学习笔记](docs/learning/semantic-retrieval.md) · [知识库笔记](docs/learning/knowledge-base.md) · [分块笔记](docs/learning/text-chunking.md)
+
+## QA-001 检索质量与证据增强
+
+知识库支持向量、全文和混合检索，可选择 Top-K 和语料类别。混合模式使用 PostgreSQL 词项和现有 256 维 Mock 向量，辅以受控中英文词典。候选不足时可显示低相关性。新版由 Flyway 应用 V009，为已有分块回填全文索引。
+
+告警分析展示完整可读窗口统计、代表性日志样本、可复核的已观察事实和待验证假设。质量结果请分开看本地检索、Mock 工程验证与待授权的真实 LLM 评价。[实验](docs/evaluation/qa-001-results.md) · [原理](docs/learning/hybrid-search.md)
 
 ## 本地 Mock 告警分析
 

@@ -123,12 +123,24 @@ public class VectorIndexRepository {
     public List<Hit> search(UUID space, boolean admin, Category category, int limit, float[] vector) {
         return statement("search").param("space", space).param("admin", admin).param("limit", limit)
                 .param("category", category == null ? "" : category.name()).param("embedding", Arrays.toString(vector))
-                .query((row, index) -> new Hit(row.getString("source_id"), Category.valueOf(row.getString("category")),
-                        row.getObject("document_id", UUID.class), row.getObject("version_id", UUID.class),
-                        row.getInt("version_number"), row.getObject("chunk_id", UUID.class), row.getObject("index_id", UUID.class),
-                        row.getLong("publication_revision"), row.getString("title"), row.getString("source"), row.getString("license"),
-                        List.of((String[]) row.getArray("heading_path").getArray()), row.getString("content"),
-                        row.getInt("source_start"), row.getInt("source_end"), row.getDouble("distance"))).list();
+                .query((row, index) -> mapHit(row)).list();
+    }
+
+    public List<LexicalHit> searchLexical(UUID space, boolean admin, Category category, int limit,
+                                          String terms, String disjunction) {
+        return statement("search-lexical").param("space", space).param("admin", admin).param("limit", limit)
+                .param("category", category == null ? "" : category.name()).param("terms", terms)
+                .param("disjunction", disjunction).query((row, index) ->
+                        new LexicalHit(mapHit(row), row.getInt("matched_terms"))).list();
+    }
+
+    private static Hit mapHit(ResultSet row) throws SQLException {
+        return new Hit(row.getString("source_id"), Category.valueOf(row.getString("category")),
+                row.getObject("document_id", UUID.class), row.getObject("version_id", UUID.class),
+                row.getInt("version_number"), row.getObject("chunk_id", UUID.class), row.getObject("index_id", UUID.class),
+                row.getLong("publication_revision"), row.getString("title"), row.getString("source"), row.getString("license"),
+                List.of((String[]) row.getArray("heading_path").getArray()), row.getString("content"),
+                row.getInt("source_start"), row.getInt("source_end"), row.getObject("distance", Double.class), null);
     }
 
     public record EligibleVersion(long revision, String contentHash) { }

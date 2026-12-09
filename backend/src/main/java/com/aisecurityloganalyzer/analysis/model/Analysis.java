@@ -2,6 +2,7 @@ package com.aisecurityloganalyzer.analysis.model;
 
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 public final class Analysis {
@@ -11,7 +12,11 @@ public final class Analysis {
     public enum Severity { INFO, LOW, MEDIUM, HIGH, CRITICAL }
 
     public record Snapshot(int version, String ruleCode, String ruleSeverity, OffsetDateTime windowStart,
-                           int windowMinutes, int threshold, long hitCount, boolean sampled, List<Event> events) { }
+                           int windowMinutes, int threshold, long hitCount, boolean sampled, List<Event> events, Statistics statistics) { }
+
+    public record Statistics(String samplingStrategy, int samplingVersion, long observedCount, long omittedCount,
+                             OffsetDateTime firstEvent, OffsetDateTime lastEvent, Map<Integer, Long> minuteCounts,
+                             Map<Integer, Long> statusCounts, Map<Integer, Long> statusClasses, Map<String, Long> methodCounts) { }
 
     public record Event(String alias, UUID logId, OffsetDateTime time, Integer statusClass) { }
 
@@ -24,9 +29,17 @@ public final class Analysis {
                          List<Reference> evidence, List<Reference> knowledgeReferences,
                          List<String> alternativeExplanations, List<String> falsePositiveConsiderations,
                          List<String> recommendedInvestigationSteps, List<String> recommendedMitigations,
-                         List<String> limitations) { }
+                         List<String> limitations, Claims claims) { }
 
-    public record Result(String retrievalOutcome, UUID embeddingSpaceId, List<Citation> citations, Output output) { }
+    public enum Confirmation { UNCONFIRMED }
+    public record ObservedFacts(long alertHits, long observedEvents, int sampleSize, int windowMinutes, String evidenceAlias) { }
+    public record Hypothesis(String description, Confirmation status, List<String> logAliases, List<String> knowledgeAliases) { }
+    public record Claims(ObservedFacts observed, Hypothesis hypothesis) { }
+
+    public record Result(String retrievalOutcome, UUID embeddingSpaceId, List<Citation> citations, Output output,
+                         List<ContextCitation> context, List<String> contextLimitations) { }
+
+    public record ContextCitation(Citation citation, int originalEnd, boolean truncated) { }
 
     public record Summary(UUID id, UUID alertId, Status status, String reasonCode, String evidenceFingerprint,
                           String modelVersion, String promptVersion, OffsetDateTime createdAt, OffsetDateTime completedAt) { }

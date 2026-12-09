@@ -23,19 +23,29 @@ class VectorSearchSnapshot {
     }
 
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
-    Result search(Subject subject, Space space, Category category, int topK, float[] vector) {
+    Result search(Subject subject, Space space, Category category, int topK, float[] vector, SecurityTerminology.Query query, SearchOptions options) {
         if (subject.audience() != Audience.AUTOMATION
                 && !accounts.isSessionCurrent(subject.accountId(), subject.authorizationVersion())) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
         }
         if (indexes.activeSpace().filter(active -> active.id().equals(space.id())).isEmpty()) {
-            return new Result(Outcome.SPACE_CHANGED, null, List.of());
+            return new Result(Outcome.SPACE_CHANGED, null, List.of(), options.mode());
         }
         boolean admin = subject.audience() == Audience.ADMIN;
         if (!indexes.hasVisibleIndex(space.id(), admin)) {
-            return new Result(Outcome.NO_ACTIVE_INDEX, space, List.of());
+            return new Result(Outcome.NO_ACTIVE_INDEX, space, List.of(), options.mode());
         }
-        var hits = indexes.search(space.id(), admin, category, topK, vector);
-        return new Result(hits.isEmpty() ? Outcome.NO_MATCHES : Outcome.FOUND, space, hits);
+        if (options.equals(SearchOptions.BASELINE)) {
+            var hits = indexes.search(space.id(), admin, category, topK, vector);
+            return new Result(hits.isEmpty() ? Outcome.NO_MATCHES : Outcome.FOUND, space, hits, options.mode());
+        }
+        int candidates = Math.max(topK, options.candidateLimit());
+        List<Hit> vectorHits = vector == null ? List.of() : indexes.search(space.id(), admin, category, candidates, vector);
+        List<LexicalHit> lexicalHits = query.terms().isEmpty() || (options.mode() == Mode.VECTOR && options.minimumTerms() == 0)
+                ? List.of() : indexes.searchLexical(space.id(), admin, category, candidates, query.terms(), query.disjunction());
+        var hits = RankFusion.select(vectorHits, lexicalHits, options, topK);
+        Outcome outcome = !hits.isEmpty() ? Outcome.FOUND : vectorHits.isEmpty() && lexicalHits.isEmpty()
+                ? Outcome.NO_MATCHES : Outcome.LOW_RELEVANCE;
+        return new Result(outcome, space, hits, options.mode());
     }
 }

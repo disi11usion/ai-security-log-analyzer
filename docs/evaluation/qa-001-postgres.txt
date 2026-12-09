@@ -1,0 +1,78 @@
+PostgreSQL 19.0 (Homebrew) on aarch64-apple-darwin27.2.0, compiled by Apple clang version 21.0.0 (clang-2100.4.1.1), 64-bit
+pgvector 0.8.7
+GIN bytes: 5775360
+english: '4xx':3 '5xx':4 'authent':5 'failur':6 'http':2 'limit':8 'rate':7 'ssh':1
+simple: '4xx':3 '5xx':4 'authentication':5 'failures':6 'http':2 'limiting':8 'rate':7 'ssh':1
+Limit  (cost=127.35..127.42 rows=30 width=20) (actual time=0.046..0.046 rows=2.00 loops=1)
+  Buffers: shared hit=7 read=4
+  ->  Sort  (cost=127.35..127.42 rows=30 width=20) (actual time=0.045..0.045 rows=2.00 loops=1)
+        Sort Key: (ts_rank_cd(search_vector, '''bastion'' | ''publickey'''::tsquery, 1)) DESC
+        Sort Method: quicksort  Memory: 25kB
+        Buffers: shared hit=7 read=4
+        ->  Bitmap Heap Scan on knowledge_chunk c  (cost=25.93..126.61 rows=30 width=20) (actual time=0.037..0.040 rows=2.00 loops=1)
+              Recheck Cond: (search_vector @@ '''bastion'' | ''publickey'''::tsquery)
+              Heap Blocks: exact=2
+              Buffers: shared hit=4 read=4
+              ->  Bitmap Index Scan on knowledge_chunk_search_vector_idx  (cost=0.00..25.92 rows=30 width=0) (actual time=0.025..0.025 rows=2.00 loops=1)
+                    Index Cond: (search_vector @@ '''bastion'' | ''publickey'''::tsquery)
+                    Index Searches: 1
+                    Buffers: shared hit=2 read=4
+Planning:
+  Buffers: shared hit=47
+Planning Time: 0.138 ms
+Execution Time: 0.060 ms
+Limit  (cost=161.39..161.41 rows=7 width=20) (actual time=3.554..3.555 rows=2.00 loops=1)
+  Buffers: shared hit=10276 read=2
+  ->  Sort  (cost=161.39..161.41 rows=7 width=20) (actual time=3.554..3.554 rows=2.00 loops=1)
+        Sort Key: (ts_rank_cd(c.search_vector, '''bastion'' | ''publickey'''::tsquery, 1)) DESC, c.id
+        Sort Method: quicksort  Memory: 25kB
+        Buffers: shared hit=10276 read=2
+        ->  Hash Join  (cost=126.30..161.29 rows=7 width=20) (actual time=3.548..3.551 rows=2.00 loops=1)
+              Hash Cond: (k.active_space_id = p.space_id)
+              Buffers: shared hit=10276 read=2
+              ->  Seq Scan on knowledge_catalog k  (cost=0.00..28.10 rows=1810 width=16) (actual time=0.003..0.004 rows=1.00 loops=1)
+                    Buffers: shared hit=1
+              ->  Hash  (cost=126.28..126.28 rows=1 width=739) (actual time=3.537..3.538 rows=2.00 loops=1)
+                    Buckets: 1024  Batches: 1  Memory Usage: 11kB
+                    Buffers: shared hit=10275 read=2
+                    ->  Nested Loop  (cost=13.02..126.28 rows=1 width=739) (actual time=0.125..3.535 rows=2.00 loops=1)
+                          Buffers: shared hit=10275 read=2
+                          ->  Nested Loop  (cost=12.74..32.44 rows=84 width=32) (actual time=0.087..0.477 rows=3146.00 loops=1)
+                                Join Filter: (e.index_id = i.id)
+                                Buffers: shared hit=249 read=2
+                                ->  Nested Loop  (cost=12.46..29.73 rows=1 width=48) (actual time=0.061..0.149 rows=43.00 loops=1)
+                                      Buffers: shared hit=139 read=2
+                                      ->  Nested Loop  (cost=12.32..28.86 rows=5 width=32) (actual time=0.059..0.126 rows=43.00 loops=1)
+                                            Buffers: shared hit=90 read=2
+                                            ->  Index Only Scan using knowledge_document_shared_idx on knowledge_document d  (cost=0.14..8.15 rows=1 width=16) (actual time=0.045..0.047 rows=43.00 loops=1)
+                                                  Heap Fetches: 9
+                                                  Index Searches: 1
+                                                  Buffers: shared hit=1 read=2
+                                            ->  Bitmap Heap Scan on knowledge_publication p  (cost=12.18..20.65 rows=5 width=48) (actual time=0.001..0.001 rows=1.00 loops=43)
+                                                  Recheck Cond: (document_id = d.id)
+                                                  Heap Blocks: exact=43
+                                                  Buffers: shared hit=89
+                                                  ->  Bitmap Index Scan on knowledge_publication_pkey  (cost=0.00..12.18 rows=5 width=0) (actual time=0.001..0.001 rows=1.00 loops=43)
+                                                        Index Cond: (document_id = d.id)
+                                                        Index Searches: 43
+                                                        Buffers: shared hit=46
+                                      ->  Index Scan using knowledge_index_id_document_id_space_id_key on knowledge_index i  (cost=0.14..0.17 rows=1 width=16) (actual time=0.000..0.000 rows=1.00 loops=43)
+                                            Index Cond: (id = p.index_id)
+                                            Filter: ((status)::text = 'READY'::text)
+                                            Index Searches: 43
+                                            Buffers: shared hit=49
+                                ->  Index Only Scan using knowledge_chunk_embedding_pkey on knowledge_chunk_embedding e  (cost=0.28..1.75 rows=77 width=32) (actual time=0.002..0.005 rows=73.16 loops=43)
+                                      Index Cond: (index_id = p.index_id)
+                                      Heap Fetches: 8
+                                      Index Searches: 43
+                                      Buffers: shared hit=110
+                          ->  Index Scan using knowledge_chunk_pkey on knowledge_chunk c  (cost=0.28..1.12 rows=1 width=723) (actual time=0.001..0.001 rows=0.00 loops=3146)
+                                Index Cond: (id = e.chunk_id)
+                                Filter: (search_vector @@ '''bastion'' | ''publickey'''::tsquery)
+                                Rows Removed by Filter: 1
+                                Index Searches: 3146
+                                Buffers: shared hit=10026
+Planning:
+  Buffers: shared hit=362
+Planning Time: 1.207 ms
+Execution Time: 3.575 ms

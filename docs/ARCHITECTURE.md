@@ -215,11 +215,17 @@ KB-002 复用 KB-001 同步上传和不可变块，单独调度建索引。当�
 
 Spring Boot 4.1.3 搭配 Spring AI 2.0.3。Spring AI `EmbeddingModel` 适配器目前使用本地 Mock，未注册真实供应商客户端。工作器通过数据库租约认领任务，Embedding 在事务外执行，保存和发布使用短事务。调用超时为 5 秒，单进程最多同时 4 次调用。真实出站、Token 口径和原子预算账本依 ADR-004 实施。[检索学习笔记](learning/semantic-retrieval.md)
 
+#### QA-001 混合检索与证据关联
+
+V009 对已有分块建立带权全文索引，新增分块由触发器投影。全文与向量使用同一只读 REPEATABLE_READ 快照及发布条件。向量沿用精确余弦，全文使用 english 词典和 ts_rank_cd，融合采用 RRF。兼容请求省略检索模式时保持原向量检索；前端默认和告警分析采用经开发集选择的 F-C40。两路各取 40 个候选，RRF k=60，每来源保留 1 个，词项重叠至少 2 个。调试模式支持边界内的候选参数和明确的 LOW_RELEVANCE 响应。规则词典适用于有限术语映射。
+
+AI-001 格式仍可读取。新聚合以同一 UTC 窗口内可读事件计数，样本从首尾和分钟/状态类分层中挑选。最多 20 条样本。组装上下文时复核活动空间、当前发布和共享状态，记录 700/2,500 Unicode 码点的单块及总正文边界，服务端引用区间与实际片段长度一致。v2 输出把窗口事实和待验证假设分开，快照可计算事实、证据别名及引用归属严格验证。真实出站仍按 ADR-004 的路径推进。[ADR-007](adr/ADR-007-Hybrid-Retrieval-and-Evidence-Grounding.md)
+
 ### 6.2 本地 Mock 分析和后续自动调度
 
-**AI-001 已实现。** ADMIN 和 ANALYST 从告警发起异步 Mock 分析。提交时复用告警查询的 `REPEATABLE_READ` 快照，冻结规则严重度、窗口、命中数及最多 20 条有序日志事件。分析快照另存原始事件 UUID 和时间，模型输入只含规则、计数、状态类别与本次别名。源 IP、来源键、URL、原始事件 ID 和任意日志文本均不进入 Mock 模型输入及检索查询。
+**AI-001 已实现。** ADMIN 和 ANALYST 从告警发起异步 Mock 分析。提交时复用告警查询的 `REPEATABLE_READ` 快照，冻结规则严重度、窗口、命中数及最多 20 条有序日志事件。分析快照另存原始事件 UUID 和时间，AI-001 的初始模型输入只含规则、计数、状态类别与本次别名。源 IP、来源键、URL、原始事件 ID 和任意日志文本均不进入 Mock 模型输入及检索查询。
 
-同一个告警、操作者、UUID 请求键返回同一任务。后台工作器通过数据库租约领取并恢复过期任务，按规则和有限状态类别构建查询，以内部自动主体调用 `KnowledgeRetrieval`。候选知识按来源去重，先复核共享可见性，再把类别和别名交给 Mock。结构化响应接受严格字段、类型、长度与别名归属检查，通过后保存证据和引用。历史详情再次检查知识有效性，撤回或受限的来源仅标记对应别名失效。规则严重度、Mock 风险评估与人工调查结论独立。[学习笔记](learning/mock-rag-analysis.md)
+同一个告警、操作者、UUID 请求键返回同一任务。后台工作器通过数据库租约领取并恢复过期任务，按规则和有限状态类别构建查询，以内部自动主体调用 `KnowledgeRetrieval`。QA-001 复核共享可见性及当前发布，随后把有界正文、类别和别名交给 Mock。结构化响应接受严格字段、类型、长度与别名归属检查，通过后保存证据和引用。历史详情再次检查知识有效性，撤回或受限的来源仅标记对应别名失效。规则严重度、Mock 风险评估与人工调查结论独立。[学习笔记](learning/mock-rag-analysis.md)
 
 **AI-002 和 AI-003 规划。** 以下设计覆盖真实出站和策略自动触发。
 
@@ -272,7 +278,7 @@ Spring Boot 4.1.3 搭配 Spring AI 2.0.3。Spring AI `EmbeddingModel` 适配器�
 | `GET /alerts`，`GET /alerts/{id}`，`GET /alerts/{id}/history`，`POST /alerts/{id}/transitions` | 200 / 201 | 人类主体，状态命令包含目标状态、原因和预期状态修订号 |
 | `POST /knowledge/documents`，`POST /knowledge/documents/{id}/versions`，`GET /knowledge/documents`，`GET /knowledge/documents/{id}/versions/{versionId}` | 201 / 200 | 沿用 KB-001 同步上传与列表；索引安排独立 |
 | `POST /knowledge/documents/{id}/versions/{versionId}/reindex`，`POST /knowledge/documents/{id}/withdraw`，`DELETE /knowledge/documents/{id}` | 202 / 204 | ADMIN，重建通过独立索引任务返回 202，撤回和删除沿用 204 |
-| `POST /knowledge/search` | 200 | ADMIN、ANALYST。JSON 包含 `query`、可选 `category` 和 `topK`。返回 `outcome`、模型空间和可追溯片段。内部 AI 使用 Java 服务 |
+| `POST /knowledge/search` | 200 | ADMIN、ANALYST。JSON 包含 `query`、可选 `category`、`topK` 和 `mode`（VECTOR／LEXICAL／HYBRID）。返回 `outcome`、空间、使用模式和可追溯片段。内部 AI 使用 Java 服务 |
 | `GET /knowledge/index-jobs/{id}`、`GET /knowledge/index-spaces`、`POST /knowledge/index-spaces/{id}/activate` | 200 / 204 | ADMIN。查询任务、查看空间和激活满足发布覆盖的空间 |
 | `GET /anomalies`、`GET /anomalies/{id}` | 200 | ANO-001 规划，返回观测、基线、评分或跳过原因及证据 |
 | `GET /analysis-policies`、`PATCH /analysis-policies/{id}` | 200 | AI-003 规划，ADMIN 管理触发与限额，变更需审计 |

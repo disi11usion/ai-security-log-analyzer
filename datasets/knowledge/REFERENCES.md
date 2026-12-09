@@ -215,3 +215,14 @@ AI Security Log Analyzer contributors. [Building an evidence-based incident time
 
 ### PLAYBOOK-QA-001
 AI Security Log Analyzer contributors. [Distinguishing rule matches from false positives](false-positive-analysis.md). AI Security Log Analyzer 2026.
+
+## QA-001 official references
+
+- STD-QA-MITRE-003 · MITRE. [Password Spraying](https://attack.mitre.org/techniques/T1110/003/). MITRE ATT&CK, living source / date not asserted. No DOI recorded.
+- STD-QA-MITRE-004 · MITRE. [Credential Stuffing](https://attack.mitre.org/techniques/T1110/004/). MITRE ATT&CK, living source / date not asserted. No DOI recorded.
+- STD-QA-MITRE-SSH · MITRE. [Remote Services: SSH](https://attack.mitre.org/techniques/T1021/004/). MITRE ATT&CK, living source / date not asserted. No DOI recorded.
+- STD-QA-NIST-AUTH · NIST. [Digital Identity Guidelines: Authentication and Authenticator Management](https://pages.nist.gov/800-63-4/sp800-63b.html). NIST SP 800-63B-4, 2025. 10.6028/NIST.SP.800-63B-4.
+- STD-QA-CACHING · Roy Fielding, Mark Nottingham, Julian Reschke. [HTTP Caching](https://www.rfc-editor.org/info/rfc9111/). IETF RFC 9111, 2022. 10.17487/RFC9111.
+- STD-QA-CISA-DDOS · CISA, FBI, MS-ISAC. [Understanding and Responding to Distributed Denial-of-Service Attacks](https://www.cisa.gov/sites/default/files/publications/understanding-and-responding-to-ddos-attacks_508c.pdf). Joint operational guidance, living source / date not asserted. No DOI recorded.
+- STD-QA-CISA-LOG · CISA and joint issuing agencies. [Identifying and Mitigating Living Off the Land Techniques](https://www.cisa.gov/sites/default/files/2024-02/Joint-Guidance-Identifying-and-Mitigating-LOTL_V3508c.pdf). Joint technical guidance, 2024. No DOI recorded.
+- STD-QA-NIST-EDA · NIST/SEMATECH. [Detection of Outliers](https://www.itl.nist.gov/div898/handbook/eda/section3/eda35h.htm). Engineering Statistics Handbook, living source / date not asserted. No DOI recorded.

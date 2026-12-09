@@ -20,12 +20,16 @@ interface SearchHit {
   content: string
   sourceStart: number
   sourceEnd: number
-  distance: number
+  distance: number | null
+  ranking?: { vectorRank: number | null; lexicalRank: number | null; fusionScore: number | null; matchedTerms: number } | null
 }
 
-type Outcome = 'FOUND' | 'NO_MATCHES' | 'NO_ACTIVE_INDEX' | 'SPACE_CHANGED' | 'EMBEDDING_DISABLED' | 'BUDGET_DENIED' | 'DEPENDENCY_UNAVAILABLE'
+type Outcome = 'FOUND' | 'NO_MATCHES' | 'LOW_RELEVANCE' | 'NO_ACTIVE_INDEX' | 'SPACE_CHANGED' | 'EMBEDDING_DISABLED' | 'BUDGET_DENIED' | 'DEPENDENCY_UNAVAILABLE'
+
+export type SearchMode = 'VECTOR' | 'LEXICAL' | 'HYBRID'
 
 export interface SearchResult {
+  mode: SearchMode
   outcome: Outcome
   space: { provider: string; model: string; dimensions: number } | null
   items: SearchHit[]
@@ -39,10 +43,11 @@ export interface IndexJob {
   processed: number
 }
 
-export function searchKnowledge(query: string, category: Category | '', topK: number) {
+export function searchKnowledge(query: string, category: Category | '', topK: number, mode: SearchMode) {
   return postWithCsrf<SearchResult>('/knowledge/search', {
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ query, category: category || null, topK }),
+    body: JSON.stringify({ query, category: category || null, topK, mode,
+      ...(mode === 'HYBRID' && { enhanced: true, sourceLimit: 1, minimumTerms: 2, candidateLimit: 40 }) }),
   })
 }
 

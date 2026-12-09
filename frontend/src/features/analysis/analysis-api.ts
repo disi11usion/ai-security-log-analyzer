@@ -21,6 +21,10 @@ export interface AnalysisDetail {
     ruleSeverity: string
     hitCount: number
     sampled: boolean
+    statistics?: {
+      observedCount: number; omittedCount: number; samplingStrategy: string; samplingVersion: number
+      minuteCounts: Record<string, number>; statusCounts: Record<string, number>; methodCounts: Record<string, number>
+    } | null
     events: { alias: string; logId: string; time: string; statusClass: number | null }[]
   }
   result: {
@@ -30,6 +34,8 @@ export interface AnalysisDetail {
     }[]
     output: {
       summary: string; suspectedThreatType: string; assessedSeverity: string
+      claims?: { observed: { alertHits: number; observedEvents: number; sampleSize: number; windowMinutes: number }
+        hypothesis: { description: string; status: 'UNCONFIRMED' } } | null
       evidence: Reference[]; knowledgeReferences: Reference[]
       alternativeExplanations: string[]; falsePositiveConsiderations: string[]
       recommendedInvestigationSteps: string[]; recommendedMitigations: string[]; limitations: string[]

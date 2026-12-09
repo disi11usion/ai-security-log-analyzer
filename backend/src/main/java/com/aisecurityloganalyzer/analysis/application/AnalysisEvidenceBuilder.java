@@ -2,6 +2,7 @@ package com.aisecurityloganalyzer.analysis.application;
 
 import com.aisecurityloganalyzer.analysis.model.Analysis.Event;
 import com.aisecurityloganalyzer.analysis.model.Analysis.Snapshot;
+import com.aisecurityloganalyzer.analysis.model.Analysis.Statistics;
 import com.aisecurityloganalyzer.detection.application.AlertQueryService;
 import com.aisecurityloganalyzer.detection.model.DetectionRule;
 import org.springframework.http.HttpStatus;
@@ -10,6 +11,8 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.time.ZoneOffset;
 import java.util.UUID;
+import java.util.TreeMap;
+import java.util.Collections;
 import java.util.stream.IntStream;
 
 @Component
@@ -22,16 +25,22 @@ class AnalysisEvidenceBuilder {
     }
 
     Snapshot build(UUID alertId) {
-        var details = alerts.find(alertId, 0, MAX_EVIDENCE)
+        var details = alerts.analyzeWindow(alertId, MAX_EVIDENCE)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         var alert = details.alert();
         var rule = DetectionRule.fromCode(alert.ruleCode()).definition();
-        var events = IntStream.range(0, details.evidence().size()).mapToObj(index -> {
-            var evidence = details.evidence().get(index);
-            return new Event("E" + (index + 1), evidence.id(), evidence.eventTime().withOffsetSameInstant(ZoneOffset.UTC),
-                    evidence.httpStatus() == null ? null : evidence.httpStatus() / 100);
+        var events = IntStream.range(0, details.sample().size()).mapToObj(index -> {
+            var evidence = details.sample().get(index);
+            return new Event("E" + (index + 1), evidence.id(), evidence.time(),
+                    evidence.status() == null ? null : evidence.status() / 100);
         }).toList();
-        return new Snapshot(1, rule.code(), rule.severity(), alert.windowStart().withOffsetSameInstant(ZoneOffset.UTC),
-                rule.windowMinutes(), rule.threshold(), alert.hitCount(), details.hasNext(), events);
+        var full = details.statistics();
+        var classes = new TreeMap<Integer, Long>();
+        full.statusCounts().forEach((status, count) -> classes.merge(status / 100, count, Long::sum));
+        var statistics = new Statistics("TIME_STATUS_STRATIFIED", 1, full.observedCount(),
+                full.observedCount() - events.size(), full.firstEvent(), full.lastEvent(), full.minuteCounts(),
+                full.statusCounts(), Collections.unmodifiableMap(classes), full.methodCounts());
+        return new Snapshot(2, rule.code(), rule.severity(), alert.windowStart().withOffsetSameInstant(ZoneOffset.UTC),
+                rule.windowMinutes(), rule.threshold(), alert.hitCount(), statistics.omittedCount() > 0, events, statistics);
     }
 }

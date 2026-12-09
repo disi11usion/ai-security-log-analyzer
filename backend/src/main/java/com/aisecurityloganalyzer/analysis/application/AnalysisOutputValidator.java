@@ -3,6 +3,7 @@ package com.aisecurityloganalyzer.analysis.application;
 import com.aisecurityloganalyzer.analysis.model.Analysis.Output;
 import com.aisecurityloganalyzer.analysis.model.Analysis.Reference;
 import com.aisecurityloganalyzer.analysis.model.Analysis.Severity;
+import com.aisecurityloganalyzer.analysis.model.Analysis.Snapshot;
 import org.springframework.stereotype.Component;
 import tools.jackson.core.StreamReadFeature;
 import tools.jackson.databind.DeserializationFeature;
@@ -19,13 +20,17 @@ class AnalysisOutputValidator {
             "recommendedInvestigationSteps", "recommendedMitigations", "limitations");
     private static final Set<String> FIELDS = Set.of("summary", "suspectedThreatType", "assessedSeverity", "evidence",
             "knowledgeReferences", "alternativeExplanations", "falsePositiveConsiderations",
-            "recommendedInvestigationSteps", "recommendedMitigations", "limitations");
+            "recommendedInvestigationSteps", "recommendedMitigations", "limitations", "claims");
     private final JsonMapper json = JsonMapper.builder()
             .enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION)
             .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
             .enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES).build();
 
-    Output validate(String raw, Set<String> logs, Set<String> knowledge) {
+    Output validate(String raw, Snapshot snapshot, AnalysisModel.Input context) {
+        Set<String> logs = context.events().stream().map(AnalysisModel.ObservedEvent::alias).collect(java.util.stream.Collectors.toSet());
+        Set<String> knowledge = context.knowledge().stream().map(AnalysisModel.KnowledgeExcerpt::alias).collect(java.util.stream.Collectors.toSet());
+        require(snapshot.events().stream().allMatch(event -> !event.time().isBefore(snapshot.windowStart())
+                && event.time().isBefore(snapshot.windowStart().plusMinutes(snapshot.windowMinutes()))));
         require(raw != null && raw.length() <= 24_000);
         try {
             JsonNode root = json.readTree(raw);
@@ -42,12 +47,55 @@ class AnalysisOutputValidator {
             }
             referenceShape(root.path("evidence"), 1, 20);
             referenceShape(root.path("knowledgeReferences"), 0, 10);
+            claimShape(root.path("claims"), snapshot, context);
             Output output = json.treeToValue(root, Output.class);
             references(output.evidence(), logs);
             references(output.knowledgeReferences(), knowledge);
+            var hypothesis = output.claims().hypothesis();
+            require(new HashSet<>(hypothesis.logAliases()).equals(aliases(output.evidence())));
+            require(new HashSet<>(hypothesis.knowledgeAliases()).equals(aliases(output.knowledgeReferences())));
+            require(output.limitations().containsAll(context.limitations()));
             return output;
         } catch (tools.jackson.core.JacksonException malformed) {
             throw new InvalidOutput();
+        }
+    }
+
+    private static void claimShape(JsonNode claims, Snapshot snapshot, AnalysisModel.Input context) {
+        require(fields(claims, "observed", "hypothesis"));
+        JsonNode observed = claims.path("observed");
+        require(fields(observed, "alertHits", "observedEvents", "sampleSize", "windowMinutes", "evidenceAlias"));
+        exactNumber(observed.path("alertHits"), snapshot.hitCount());
+        exactNumber(observed.path("observedEvents"), context.observedCount());
+        exactNumber(observed.path("sampleSize"), snapshot.events().size());
+        exactNumber(observed.path("windowMinutes"), snapshot.windowMinutes());
+        require(observed.path("evidenceAlias").isString() && "WINDOW".equals(observed.path("evidenceAlias").asString()));
+        JsonNode hypothesis = claims.path("hypothesis");
+        require(fields(hypothesis, "description", "status", "logAliases", "knowledgeAliases"));
+        text(hypothesis.path("description"), 500);
+        require(hypothesis.path("status").isString() && "UNCONFIRMED".equals(hypothesis.path("status").asString()));
+        aliasShape(hypothesis.path("logAliases"), 1, 20);
+        aliasShape(hypothesis.path("knowledgeAliases"), 0, 10);
+    }
+
+    private static Set<String> aliases(List<Reference> refs) {
+        return refs.stream().map(Reference::alias).collect(java.util.stream.Collectors.toSet());
+    }
+
+    private static boolean fields(JsonNode node, String... expected) {
+        return node.isObject() && Set.copyOf(node.propertyNames()).equals(Set.of(expected));
+    }
+
+    private static void exactNumber(JsonNode node, long expected) {
+        require(node.isIntegralNumber() && node.canConvertToLong() && node.asLong() == expected);
+    }
+
+    private static void aliasShape(JsonNode array, int min, int max) {
+        require(array.isArray() && array.size() >= min && array.size() <= max);
+        var seen = new HashSet<String>();
+        for (JsonNode alias : array) {
+            text(alias, 12);
+            require(seen.add(alias.asString()));
         }
     }
 

@@ -1,0 +1,62 @@
+[
+  {
+    "rule": "RULE-SSH-001",
+    "expectedPlaybook": "PLAYBOOK-SSH-001",
+    "singleSources": [
+      "PLAYBOOK-SSH-001",
+      "PLAYBOOK-QA2-AUTH",
+      "PLAYBOOK-SSH-003",
+      "PLAYBOOK-SSH-002",
+      "STD-OWASP-002"
+    ],
+    "multiSources": [
+      "PLAYBOOK-SSH-001",
+      "PLAYBOOK-QA2-AUTH",
+      "PLAYBOOK-SSH-002",
+      "PLAYBOOK-SSH-003",
+      "PLAYBOOK-QA-001"
+    ],
+    "singleHit": true,
+    "multiHit": true
+  },
+  {
+    "rule": "RULE-HTTP-001",
+    "expectedPlaybook": "PLAYBOOK-HTTP-001",
+    "singleSources": [
+      "PLAYBOOK-QA2-HTTP",
+      "PLAYBOOK-HTTP-001",
+      "STD-OWASP-004",
+      "PAPER-008",
+      "PLAYBOOK-HTTP-002"
+    ],
+    "multiSources": [
+      "PLAYBOOK-QA2-HTTP",
+      "PLAYBOOK-HTTP-001",
+      "PLAYBOOK-HTTP-002",
+      "PAPER-009",
+      "STD-OWASP-004"
+    ],
+    "singleHit": true,
+    "multiHit": true
+  },
+  {
+    "rule": "RULE-HTTP-002",
+    "expectedPlaybook": "PLAYBOOK-HTTP-002",
+    "singleSources": [
+      "PLAYBOOK-HTTP-002",
+      "PLAYBOOK-SSH-001",
+      "STD-OWASP-002",
+      "PLAYBOOK-WEB-001",
+      "PLAYBOOK-HTTP-001"
+    ],
+    "multiSources": [
+      "PLAYBOOK-HTTP-002",
+      "STD-OWASP-002",
+      "PLAYBOOK-HTTP-001",
+      "PAPER-013",
+      "PLAYBOOK-SSH-001"
+    ],
+    "singleHit": true,
+    "multiHit": true
+  }
+]

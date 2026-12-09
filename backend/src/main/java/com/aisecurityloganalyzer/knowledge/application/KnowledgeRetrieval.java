@@ -6,7 +6,11 @@ import com.aisecurityloganalyzer.knowledge.model.Retrieval.*;
 import java.util.UUID;
 
 public interface KnowledgeRetrieval {
-    Result search(Subject subject, Purpose purpose, String query, Category category, int topK);
+    default Result search(Subject subject, Purpose purpose, String query, Category category, int topK) {
+        return search(subject, purpose, query, category, topK, SearchOptions.BASELINE);
+    }
+
+    Result search(Subject subject, Purpose purpose, String query, Category category, int topK, SearchOptions options);
 
     record Subject(Audience audience, UUID accountId, long authorizationVersion) {
         public static Subject user(AccountPrincipal account) {

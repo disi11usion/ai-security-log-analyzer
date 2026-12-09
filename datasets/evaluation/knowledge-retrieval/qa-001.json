@@ -1,0 +1,493 @@
+{
+  "schemaVersion": 1,
+  "labelAuthor": "QA-001 authored judgments; pending owner review",
+  "cases": [
+    {
+      "id": "QA-R001",
+      "split": "dev",
+      "group": "key-rollout",
+      "language": "en",
+      "query": "key-based automation broke after an access policy rollout",
+      "judgments": {
+        "PLAYBOOK-SSH-003": {
+          "grade": 2,
+          "section": "Required evidence and workflow"
+        }
+      },
+      "rationale": "该来源的人工标注章节直接覆盖主要调查问题；其他未标注来源暂未做池化审查。"
+    },
+    {
+      "id": "QA-R002",
+      "split": "dev",
+      "group": "key-rollout",
+      "language": "zh",
+      "query": "公钥运维策略变更后合法自动化停止，先核对什么",
+      "judgments": {
+        "PLAYBOOK-SSH-003": {
+          "grade": 2,
+          "section": "Required evidence and workflow"
+        }
+      },
+      "rationale": "该来源的人工标注章节直接覆盖主要调查问题；其他未标注来源暂未做池化审查。"
+    },
+    {
+      "id": "QA-R003",
+      "split": "dev",
+      "group": "key-rollout",
+      "language": "mixed",
+      "query": "SSH key rollout 造成误报，应该复核哪条变更",
+      "judgments": {
+        "PLAYBOOK-SSH-003": {
+          "grade": 2,
+          "section": "Required evidence and workflow"
+        }
+      },
+      "rationale": "该来源的人工标注章节直接覆盖主要调查问题；其他未标注来源暂未做池化审查。"
+    },
+    {
+      "id": "QA-R004",
+      "split": "dev",
+      "group": "rate-capacity",
+      "language": "en",
+      "query": "evaluate capacity before enforcing request limits",
+      "judgments": {
+        "PLAYBOOK-HTTP-001": {
+          "grade": 2,
+          "section": "Investigation workflow"
+        }
+      },
+      "rationale": "该来源的人工标注章节直接覆盖主要调查问题；其他未标注来源暂未做池化审查。"
+    },
+    {
+      "id": "QA-R005",
+      "split": "dev",
+      "group": "rate-capacity",
+      "language": "zh",
+      "query": "流量突增，如何核对服务容量和业务计划",
+      "judgments": {
+        "PLAYBOOK-HTTP-001": {
+          "grade": 2,
+          "section": "Investigation workflow"
+        }
+      },
+      "rationale": "该来源的人工标注章节直接覆盖主要调查问题；其他未标注来源暂未做池化审查。"
+    },
+    {
+      "id": "QA-R006",
+      "split": "dev",
+      "group": "rate-capacity",
+      "language": "mixed",
+      "query": "HTTP flood 排查需要检查哪些容量指标",
+      "judgments": {
+        "PLAYBOOK-HTTP-001": {
+          "grade": 2,
+          "section": "Investigation workflow"
+        }
+      },
+      "rationale": "该来源的人工标注章节直接覆盖主要调查问题；其他未标注来源暂未做池化审查。"
+    },
+    {
+      "id": "QA-R007",
+      "split": "dev",
+      "group": "privacy",
+      "language": "en",
+      "query": "minimize sensitive event attributes in application audit data",
+      "judgments": {
+        "STD-OWASP-001": {
+          "grade": 2,
+          "section": "Event attributes"
+        }
+      },
+      "rationale": "该来源的人工标注章节直接覆盖主要调查问题；其他未标注来源暂未做池化审查。"
+    },
+    {
+      "id": "QA-R008",
+      "split": "dev",
+      "group": "privacy",
+      "language": "zh",
+      "query": "日志脱敏应避免保存哪些身份属性",
+      "judgments": {
+        "STD-OWASP-001": {
+          "grade": 2,
+          "section": "Event attributes"
+        }
+      },
+      "rationale": "该来源的人工标注章节直接覆盖主要调查问题；其他未标注来源暂未做池化审查。"
+    },
+    {
+      "id": "QA-R009",
+      "split": "dev",
+      "group": "privacy",
+      "language": "mixed",
+      "query": "audit logging 保存密码或 token 是否合适",
+      "judgments": {
+        "STD-OWASP-001": {
+          "grade": 2,
+          "section": "Event attributes"
+        }
+      },
+      "rationale": "该来源的人工标注章节直接覆盖主要调查问题；其他未标注来源暂未做池化审查。"
+    },
+    {
+      "id": "QA-R010",
+      "split": "dev",
+      "group": "no-source",
+      "language": "en",
+      "query": "mercury orbit eccentricity telescope observations",
+      "judgments": {},
+      "rationale": "无域内答案或缺少项目明确无法观测的实体或事件。"
+    },
+    {
+      "id": "QA-R011",
+      "split": "dev",
+      "group": "no-source",
+      "language": "zh",
+      "query": "如何确定这条记录中未采集的操作者真实姓名",
+      "judgments": {},
+      "rationale": "无域内答案或缺少项目明确无法观测的实体或事件。"
+    },
+    {
+      "id": "QA-R012",
+      "split": "dev",
+      "group": "no-source",
+      "language": "en",
+      "query": "cake baking oven temperature",
+      "judgments": {},
+      "rationale": "无域内答案或缺少项目明确无法观测的实体或事件。"
+    },
+    {
+      "id": "QA-R013",
+      "split": "heldout",
+      "group": "ssh-reason",
+      "language": "en",
+      "query": "maintenance job retries rejected credentials across one window",
+      "judgments": {
+        "PLAYBOOK-SSH-001": {
+          "grade": 2,
+          "section": "Investigation workflow"
+        }
+      },
+      "rationale": "该来源的人工标注章节直接覆盖主要调查问题；其他未标注来源暂未做池化审查。"
+    },
+    {
+      "id": "QA-R014",
+      "split": "heldout",
+      "group": "ssh-reason",
+      "language": "zh",
+      "query": "反复 SSH 登录失败也可能是旧凭据，怎么核查",
+      "judgments": {
+        "PLAYBOOK-SSH-001": {
+          "grade": 2,
+          "section": "Investigation workflow"
+        }
+      },
+      "rationale": "该来源的人工标注章节直接覆盖主要调查问题；其他未标注来源暂未做池化审查。"
+    },
+    {
+      "id": "QA-R015",
+      "split": "heldout",
+      "group": "ssh-reason",
+      "language": "mixed",
+      "query": "排查 SSH brute force 时如何与运维任务区分",
+      "judgments": {
+        "PLAYBOOK-SSH-001": {
+          "grade": 2,
+          "section": "Investigation workflow"
+        }
+      },
+      "rationale": "该来源的人工标注章节直接覆盖主要调查问题；其他未标注来源暂未做池化审查。"
+    },
+    {
+      "id": "QA-R016",
+      "split": "heldout",
+      "group": "ssh-reason",
+      "language": "en",
+      "query": "repeated public key rejection timing and approved administration",
+      "judgments": {
+        "PLAYBOOK-SSH-001": {
+          "grade": 2,
+          "section": "Investigation workflow"
+        }
+      },
+      "rationale": "该来源的人工标注章节直接覆盖主要调查问题；其他未标注来源暂未做池化审查。"
+    },
+    {
+      "id": "QA-R017",
+      "split": "heldout",
+      "group": "ssh-events",
+      "language": "en",
+      "query": "missing time-zone information in traditional SSH syslog",
+      "judgments": {
+        "PLAYBOOK-SSH-002": {
+          "grade": 2,
+          "section": "Project data model"
+        }
+      },
+      "rationale": "该来源的人工标注章节直接覆盖主要调查问题；其他未标注来源暂未做池化审查。"
+    },
+    {
+      "id": "QA-R018",
+      "split": "heldout",
+      "group": "ssh-events",
+      "language": "zh",
+      "query": "SSH 认证失败和成功记录的项目数据模型有什么区别",
+      "judgments": {
+        "PLAYBOOK-SSH-002": {
+          "grade": 2,
+          "section": "Project data model"
+        }
+      },
+      "rationale": "该来源的人工标注章节直接覆盖主要调查问题；其他未标注来源暂未做池化审查。"
+    },
+    {
+      "id": "QA-R019",
+      "split": "heldout",
+      "group": "ssh-events",
+      "language": "mixed",
+      "query": "auth syslog 夏令时，UTC offset 如何处理",
+      "judgments": {
+        "PLAYBOOK-SSH-002": {
+          "grade": 2,
+          "section": "Project data model"
+        }
+      },
+      "rationale": "该来源的人工标注章节直接覆盖主要调查问题；其他未标注来源暂未做池化审查。"
+    },
+    {
+      "id": "QA-R020",
+      "split": "heldout",
+      "group": "ssh-events",
+      "language": "en",
+      "query": "SSH password and key authentication records event type",
+      "judgments": {
+        "PLAYBOOK-SSH-002": {
+          "grade": 2,
+          "section": "Project data model"
+        }
+      },
+      "rationale": "该来源的人工标注章节直接覆盖主要调查问题；其他未标注来源暂未做池化审查。"
+    },
+    {
+      "id": "QA-R021",
+      "split": "heldout",
+      "group": "client-errors",
+      "language": "en",
+      "query": "broken routes following a release and rising HTTP client errors",
+      "judgments": {
+        "PLAYBOOK-HTTP-002": {
+          "grade": 2,
+          "section": "Evidence and workflow"
+        }
+      },
+      "rationale": "该来源的人工标注章节直接覆盖主要调查问题；其他未标注来源暂未做池化审查。"
+    },
+    {
+      "id": "QA-R022",
+      "split": "heldout",
+      "group": "client-errors",
+      "language": "zh",
+      "query": "如何判断部署后大量 404 是配置误报",
+      "judgments": {
+        "PLAYBOOK-HTTP-002": {
+          "grade": 2,
+          "section": "Evidence and workflow"
+        }
+      },
+      "rationale": "该来源的人工标注章节直接覆盖主要调查问题；其他未标注来源暂未做池化审查。"
+    },
+    {
+      "id": "QA-R023",
+      "split": "heldout",
+      "group": "client-errors",
+      "language": "mixed",
+      "query": "client errors 与客户端版本不兼容如何排查",
+      "judgments": {
+        "PLAYBOOK-HTTP-002": {
+          "grade": 2,
+          "section": "Evidence and workflow"
+        }
+      },
+      "rationale": "该来源的人工标注章节直接覆盖主要调查问题；其他未标注来源暂未做池化审查。"
+    },
+    {
+      "id": "QA-R024",
+      "split": "heldout",
+      "group": "client-errors",
+      "language": "en",
+      "query": "triage a spike in 403 responses after a route change",
+      "judgments": {
+        "PLAYBOOK-HTTP-002": {
+          "grade": 2,
+          "section": "Evidence and workflow"
+        }
+      },
+      "rationale": "该来源的人工标注章节直接覆盖主要调查问题；其他未标注来源暂未做池化审查。"
+    },
+    {
+      "id": "QA-R025",
+      "split": "heldout",
+      "group": "window",
+      "language": "en",
+      "query": "what metadata belongs in a reproducible incident timeline",
+      "judgments": {
+        "PLAYBOOK-IR-001": {
+          "grade": 2,
+          "section": "Minimum evidence for a case"
+        }
+      },
+      "rationale": "该来源的人工标注章节直接覆盖主要调查问题；其他未标注来源暂未做池化审查。"
+    },
+    {
+      "id": "QA-R026",
+      "split": "heldout",
+      "group": "window",
+      "language": "zh",
+      "query": "安全事件调查记录应记录哪些证据来源",
+      "judgments": {
+        "PLAYBOOK-IR-001": {
+          "grade": 2,
+          "section": "Minimum evidence for a case"
+        }
+      },
+      "rationale": "该来源的人工标注章节直接覆盖主要调查问题；其他未标注来源暂未做池化审查。"
+    },
+    {
+      "id": "QA-R027",
+      "split": "heldout",
+      "group": "window",
+      "language": "mixed",
+      "query": "incident triage 如何注明缺失证据",
+      "judgments": {
+        "PLAYBOOK-IR-001": {
+          "grade": 2,
+          "section": "Minimum evidence for a case"
+        }
+      },
+      "rationale": "该来源的人工标注章节直接覆盖主要调查问题；其他未标注来源暂未做池化审查。"
+    },
+    {
+      "id": "QA-R028",
+      "split": "heldout",
+      "group": "window",
+      "language": "en",
+      "query": "can shared source addresses establish that two alerts are the same incident",
+      "judgments": {
+        "PLAYBOOK-IR-001": {
+          "grade": 2,
+          "section": "Minimum evidence for a case"
+        }
+      },
+      "rationale": "该来源的人工标注章节直接覆盖主要调查问题；其他未标注来源暂未做池化审查。"
+    },
+    {
+      "id": "QA-R029",
+      "split": "heldout",
+      "group": "calibration",
+      "language": "en",
+      "query": "measure false alarms against a labeled operating interval",
+      "judgments": {
+        "PLAYBOOK-QA-001": {
+          "grade": 2,
+          "section": "Audit and calibration workflow"
+        }
+      },
+      "rationale": "该来源的人工标注章节直接覆盖主要调查问题；其他未标注来源暂未做池化审查。"
+    },
+    {
+      "id": "QA-R030",
+      "split": "heldout",
+      "group": "calibration",
+      "language": "zh",
+      "query": "误报评估怎样保留阈值和调查标签",
+      "judgments": {
+        "PLAYBOOK-QA-001": {
+          "grade": 2,
+          "section": "Audit and calibration workflow"
+        }
+      },
+      "rationale": "该来源的人工标注章节直接覆盖主要调查问题；其他未标注来源暂未做池化审查。"
+    },
+    {
+      "id": "QA-R031",
+      "split": "heldout",
+      "group": "calibration",
+      "language": "mixed",
+      "query": "false positive calibration 需要跟踪哪些边界情况",
+      "judgments": {
+        "PLAYBOOK-QA-001": {
+          "grade": 2,
+          "section": "Audit and calibration workflow"
+        }
+      },
+      "rationale": "该来源的人工标注章节直接覆盖主要调查问题；其他未标注来源暂未做池化审查。"
+    },
+    {
+      "id": "QA-R032",
+      "split": "heldout",
+      "group": "calibration",
+      "language": "en",
+      "query": "calibrating a rate-based alert after new legitimate traffic",
+      "judgments": {
+        "PLAYBOOK-QA-001": {
+          "grade": 2,
+          "section": "Audit and calibration workflow"
+        }
+      },
+      "rationale": "该来源的人工标注章节直接覆盖主要调查问题；其他未标注来源暂未做池化审查。"
+    },
+    {
+      "id": "QA-R033",
+      "split": "heldout",
+      "group": "no-answer",
+      "language": "en",
+      "query": "quantum optics interference pattern",
+      "judgments": {},
+      "rationale": "无域内答案或缺少项目明确无法观测的实体或事件。"
+    },
+    {
+      "id": "QA-R034",
+      "split": "heldout",
+      "group": "no-answer",
+      "language": "zh",
+      "query": "某条告警对应的真实攻击者姓名和住址是什么",
+      "judgments": {},
+      "rationale": "无域内答案或缺少项目明确无法观测的实体或事件。"
+    },
+    {
+      "id": "QA-R035",
+      "split": "heldout",
+      "group": "no-answer",
+      "language": "en",
+      "query": "how many successful sessions did the system observe if no session events exist",
+      "judgments": {},
+      "rationale": "无域内答案或缺少项目明确无法观测的实体或事件。"
+    },
+    {
+      "id": "QA-R036",
+      "split": "heldout",
+      "group": "no-answer",
+      "language": "zh",
+      "query": "森林鸟类迁徙的季节变化",
+      "judgments": {},
+      "rationale": "无域内答案或缺少项目明确无法观测的实体或事件。"
+    },
+    {
+      "id": "QA-R037",
+      "split": "heldout",
+      "group": "no-answer",
+      "language": "en",
+      "query": "give the exact token of the original source user",
+      "judgments": {},
+      "rationale": "无域内答案或缺少项目明确无法观测的实体或事件。"
+    },
+    {
+      "id": "QA-R038",
+      "split": "heldout",
+      "group": "no-answer",
+      "language": "en",
+      "query": "password reset request for my payroll account",
+      "judgments": {},
+      "rationale": "无域内答案或缺少项目明确无法观测的实体或事件。"
+    }
+  ]
+}

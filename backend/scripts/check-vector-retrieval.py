@@ -44,9 +44,9 @@ def call(path, *, client=admin, status=200, data=None, headers=None, method=None
     return response, json.loads(raw) if raw and status in (200, 201, 202) else None
 
 
-def query(text='ssh identity', client=admin, category=None, top_k=5, status=200, with_csrf=True):
+def query(text='ssh identity', client=admin, category=None, top_k=5, status=200, with_csrf=True, **options):
     return call('/search', client=client, status=status, with_csrf=with_csrf, method='POST',
-                data=json.dumps({'query': text, 'topK': top_k, 'category': category}).encode(),
+                data=json.dumps({'query': text, 'topK': top_k, 'category': category, **options}).encode(),
                 headers={'Content-Type': 'application/json'})[1]
 
 
@@ -160,11 +160,22 @@ SELECT u.id, r.id FROM app_user u CROSS JOIN app_role r WHERE u.username = 'kb00
 analyst = TestSession(args.port)
 analyst.login(username='kb002_analyst')
 assert all(hit['documentId'] != str(restricted) for hit in query(client=analyst, top_k=10)['items'])
+for mode in ('LEXICAL', 'HYBRID'):
+    result = query('SSH identity private review', client=analyst, mode=mode, enhanced=True, sourceLimit=1)
+    assert all(hit['documentId'] != str(restricted) for hit in result['items'])
+    bilingual = query('SSH 认证失败 暴力破解', category='PLAYBOOK', mode=mode, enhanced=True)
+    assert bilingual['outcome'] == 'FOUND' and bilingual['items'][0]['sourceId'] == 'PLAYBOOK-SSH-001'
+    assert bilingual['items'][0]['ranking']['lexicalRank'] is not None
+    assert bilingual['items'] == query('SSH 认证失败 暴力破解', category='PLAYBOOK', mode=mode, enhanced=True)['items']
+assert query('nebula asteroid unrelatedtext', mode='HYBRID', minimumTerms=2)['outcome'] == 'LOW_RELEVANCE'
+query(mode='LEXICAL', candidateLimit=61, status=400)
 enqueue(play, play_version, client=analyst, status=403)
 enqueue(play, play_version, status=403, with_csrf=False)
 call('/index-jobs/' + broken, client=analyst, status=403)
 call(f'/documents/{play}/withdraw', status=204, method='POST')
 assert query(category='PLAYBOOK')['items'] == []
+assert query('ssh authentication failure', category='PLAYBOOK', mode='LEXICAL')['items'] == []
+assert query('ssh authentication failure', category='PLAYBOOK', mode='HYBRID')['items'] == []
 call(f'/documents/{doc}', status=204, method='DELETE')
 assert query(client=analyst)['outcome'] == 'NO_ACTIVE_INDEX'
 # Hold the publication lock until the worker stages the vector, then withdraw concurrently.
