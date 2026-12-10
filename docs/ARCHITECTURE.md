@@ -2,11 +2,11 @@
 
 | 属性 | 值 |
 |---|---|
-| 任务 | INIT-004、REV-001 |
-| 版本与状态 | v0.2 · REV-001 待审查。v0.1 历史评审记录见开发进度 |
-| 修订日期 | 2026-12-09 |
-| 代码基线 | `4b2dfda05957976efc0bdcca1f8b17361d9350da` |
-| 需求依据 | [SRS-001 v1.1-draft](REQUIREMENTS.md)，待评审 |
+| 任务 | INIT-004、REV-001、REV-002 |
+| 版本与状态 | v0.3 · REV-002 待审查。v0.1 历史评审记录见开发进度 |
+| 修订日期 | 2026-12-10 |
+| 代码基线 | `8ac939e7b4c671723d0d72a6aab96f683744ada3` |
+| 需求依据 | [SRS-001 v1.2-draft](REQUIREMENTS.md)，待评审 |
 | 数据与实现交接 | 当前迁移见 [数据库设计](DATABASE.md)，原初版设计见 [INIT-005 存档](archive/init-005/DATABASE.md) |
 
 ## 当前本地版本
@@ -15,7 +15,7 @@
 
 ### 源码目录
 
-- 后端 Java 源码以 `auth`、`demo`、`log`、`detection` 和 `knowledge` 为功能边界，各功能按需使用 `api`、`application`、`ingestion`、`model` 和 `repository`。SQL 与 Flyway 分别位于 `resources/sql/` 和 `resources/db/migration/`。
+- 后端 Java 源码以 `auth`、`demo`、`log`、`detection`、`knowledge`、`analysis` 和 `common` 为功能边界，各功能按需使用 `api`、`application`、`ingestion`、`model` 和 `repository`。SQL 与 Flyway 分别位于 `resources/sql/` 和 `resources/db/migration/`。
 - 前端 `src/app/` 放入口和路由，`src/features/{alerts,analysis,auth,ingestion,knowledge,logs}/` 放功能组件与各自 API，`src/shared/` 放通用请求逻辑、样式和时间工具。[源码目录学习笔记](learning/source-layout.md)
 
 ### 导入、检测与证据
@@ -30,7 +30,7 @@ Repository 通过 `SqlLoader` 从 classpath 加载并缓存 SQL。告警计数�
 
 Nginx Combined 与 SSH 文本共享请求体限制及逐行报错。解析器将输入映射到 `SecurityEvent`，Nginx 在创建 HTTP 字段前移除查询及片段，并以受控路由前缀替换动态路径。API 只回显脱敏预览。三条规则属于本地内置配置，规则版本管理与迟到上限仍为后续范围。[Nginx 日志导入学习笔记](learning/nginx-log-ingestion.md)
 
-语料与评估沿用 KB-001A 的 41 个正文文件和 30 组中英文配对问题。V002 启用 pgvector，V006 保存文档、版本和文本块，V007 提供 Mock 向量空间、构建任务、发布指针和检索。本地版本的 `/` 是告警工作台，`/logs` 是 Log Explorer，`/knowledge` 支持管理文档和手工检索。可用接口包括 `/api/v1/auth/**`、`/api/v1/demo/**` 以及下文列出的知识和 Mock 分析端点。[语料与评估](../datasets/knowledge/README.md)
+KB-001A 的 41 个正文文件和 30 组中英文配对问题保留为评估基线。QA-001 扩充到 43 个可导入文件，并增加独立和补充评估集。V002 启用 pgvector，V006 保存文档、版本和文本块，V007 提供 Mock 向量空间、构建任务、发布指针和检索。本地版本的 `/` 是告警工作台，`/logs` 是 Log Explorer，`/knowledge` 支持管理文档和手工检索。可用接口包括 `/api/v1/auth/**`、`/api/v1/demo/**` 以及下文列出的知识和 Mock 分析端点。[语料与评估](../datasets/knowledge/README.md)
 
 **下文为目标设计。** 持续采集、统计异常、真实模型检索、统一自动分析、调查生命周期、正式看板与自动报告均规划中。计划中的表、路由和任务不表示已有端点或通过验收。现有认证与知识库实现仍在各自小节标注。
 
@@ -86,6 +86,10 @@ Layer 1、Layer 2 不依赖模型。规则严重度、统计分数、AI 风险�
 | `jobs` / `common` | 领取、租约、条件提交等任务协议 / 错误、时钟和请求关联等基础类型 | 无业务模块依赖 |
 
 HTTP、调度和技术配置是入口与装配层。业务模块在当前事务内调用公开用例，避免借用跨模块仓储。查询可用经所有者定义的只读 SQL 投影，以满足统计和列表性能。告警详情分别读取告警与分析历史，因此 `alert` 无需依赖 `ai`。在 CI 中检查循环依赖和对其他模块内部包的访问。
+
+### 已实现模块与工程治理
+
+上述表包含目标模块和依赖。目前代码根包下实际有 `auth`、`demo`、`log`、`detection`、`knowledge`、`analysis` 和 `common`。当前导入入口在 `demo`，告警与证据读取在 `detection`。分析、向量索引工作器与持久任务已落在各自模块。独立 `jobs`、`audit`、真实模型出站、Transactional Outbox、持续采集及告警生命周期仍为目标或候选设计。CI 模块边界检查尚未在仓库中实现。ENG-001 先记录源码依赖并复用关键烟测，按改动风险补边界或事务测试。ENG-002 再测量覆盖率并把稳定规则加入门禁。[工程质量策略](engineering/QUALITY_STRATEGY.md)
 
 ## 3. 导入、检测与告警一致性
 
@@ -328,6 +332,46 @@ macOS 优先使用本地 PostgreSQL + pgvector、Java 25 后端和 Vite 开发�
 - **关联和日志。** 服务端生成或校验可信边界的 `requestId`，传播至批次、任务、告警或分析 ID。结构化记录操作、耗时、结果码和尝试序号。认证与审计记录对调用方标识使用约定的安全字段。日志、追踪、指标标签均不使用请求正文、秘密、Prompt、原始日志或高基数 ID 作为指标维度。
 - **运行指标。** 跟踪 HTTP 错误与延迟、导入接受/拒绝/重复、检测入库到完成延迟、队列最老等待、租约过期、阻塞来源数、索引失败、AI 延迟/失败、限流、Token、预算及未知用量。公开健康仅返回简要状态，详细检查与指标限制在管理员或内部运维入口。通过任务状态和审计定位需要人工重试的对象。
 
+### 8.1 运行可观测性（OBS-001，规划）
+
+现有应用使用 SLF4J 和 Boot 默认日志后端。部分控制器映射 ProblemDetail，任务保存有限状态和失败码。项目目前没有统一 Request ID、Actuator 端点、指标导出或分布式追踪。运行日志只记录平台本身的处理过程。导入的安全日志作为业务数据处理，受独立的访问限制。
+
+| 层 | 计划和安全边界 |
+|---|---|
+| Logging | 先核验 SLF4J/Logback 的结构化日志配置。服务端生成 Request ID 或校验受信任入口的格式与长度。记录操作、错误类别、结果、耗时和必要的任务关联 ID，控制日志等级、留存和访问。禁止正文、SQL 绑定值、密码、Token、Prompt、模型上下文和个人标识 |
+| Metrics | 从 Actuator 与 Micrometer 的本地健康检查开始，再试 Prometheus/Grafana。HTTP 监控请求、错误数/率、延迟直方图与 p50/p95/p99。资源监控 JVM Heap、GC、CPU、线程、Hikari 活跃/等待、SQL 操作延迟。业务监控队列与最老等待时间、租约、索引构建、RAG 检索、分析结果、结构化输出与引用失败、模型调用与已知 Token/费用。缺失用量标记未知。标签只用模板路由、模块、操作或受控结果枚举。排除用户 ID、日志 UUID、高基数来源和原文 |
+| Tracing | 候选 Micrometer Tracing 与 OpenTelemetry/OTLP，本机 Tempo 或 Jaeger 只选一种。对受控流程观察 HTTP → Controller → Service → Repository → PostgreSQL，以及检索、Embedding、模型和 Output Validation。使用固定 SQL 操作名及手工或自动埋点的一种来源，避免重复 Span。线程执行器传播上下文，跨数据库任务以安全关联 ID 或 span link 关联新 trace，各重试单独标识 |
+| Runtime alerting | 初期按同一组合成负载量测，依据持续窗口、样本数和恢复条件设阈值。覆盖 HTTP 错误、连接池饱和、任务积压、检索延迟退化、模型不可用、输出校验失败和预算异常。告警报告区分工程成功率、确定性校验率、真实模型准确率 |
+
+一期用本机 Demo 的一次 HTTP 请求和一次异步 Mock 任务验证脱敏日志关联、健康检查和最小延迟/错误指标。AI-002 真实试运行前必须具备可监测调用、失败、限流和预算异常的最低能力。二期验证 Prometheus 采集、Grafana 查询、异步 trace 关联与告警的触发和恢复。管理接口限制在本机或授权运维网络，外部授权仅返回约定的最小数据，详细指标和调试端点不走公开入口。数据库故障影响就绪检查，云端故障保留规则检测和基础操作。[Spring Boot 可观测性](https://docs.spring.io/spring-boot/reference/actuator/observability.html) · [Spring Boot Tracing](https://docs.spring.io/spring-boot/reference/actuator/tracing.html)
+
+### 8.2 性能与故障诊断（PERF-001，规划）
+
+隔离测试库、合成数据和本机 Mock 为默认。记录基线与故障下的提交、硬件/OS、JDK 与容器约束、数据库规模、运行时间、并发、请求数、预热、错误率及延迟百分位。按第 9 节对应门槛逐步验收，单独报告失败样本。设置时长、资源上限、停止条件和恢复检查。真实系统不作为故障注入对象。
+
+| 实验 | 观察与复验候选 |
+|---|---|
+| JVM CPU、内存/GC 或线程异常 | JFR、jcmd、jstack、jstat、top，学习 JVM Heap、GC、平台线程与虚拟线程。必要时比较 VisualVM/Arthas |
+| 慢查询及连接池耗尽 | Hikari active/pending 与等待时延、EXPLAIN ANALYZE、pg_stat_statements，区分扫描、锁争用、连接泄漏与容量问题 |
+| API 超时 | curl 时间分段、ss、dig、受授权的本机 tcpdump，区分 DNS/TCP/TLS/HTTP、连接池和应用处理。使用 k6 或 JMeter 的有界合成负载 |
+| Embedding 不可用、LLM 429 | 通过本机替身模拟，观察故障隔离、重试上限、429 分类、任务状态与预算账本约束 |
+| 任务积压、容器意外退出、索引失败 | 观察最老任务等待、租约、进程退出和重启，检查幂等恢复、旧尝试写入和旧索引可见性 |
+| 检索质量及延迟退化 | 固定 QA-001 模型空间、配置与基线输入，分别比较 Hit/Recall、无答案、SQL 开销和 p95 延迟 |
+
+每个案例保存现象、指标、脱敏日志和链路、证据支持的根因、修复方案、前后对比、复验命令和回归测试。原生运行案例先做，容器异常退出在受控容器环境可用后完成。可将可复核案例纳入面试作品集，历史 QA-001 的离线延迟仍按当时条件报告。
+
+### 8.3 Cloudflare 工程边界（规划）
+
+| 候选 | 阶段与职责 | 核验点 |
+|---|---|---|
+| Workers AI | AI-002 的真实 Embedding 和 LLM 候选 | 维度、结构化输出、价格、地区、留存和租户权限。保留内部检索与模型空间。[Workers AI](https://developers.cloudflare.com/workers-ai/) |
+| AI Gateway | 受控外部调用监测与供应商侧限流 | 模型请求、日志和缓存按授权及保留策略控制。项目自己的出站白名单、脱敏、额度与用量账本继续有效。[AI Gateway](https://developers.cloudflare.com/ai-gateway/) |
+| GraphQL Analytics API | CF-001 只读接入经授权的安全事件数据 | 先核验套餐、数据集是否为聚合/抽样、字段、可用性、请求限制和时间语义。对接 LOG-003 的标准化、检查点、幂等和来源隔离。无法获得逐条事件的聚合数据，不伪装成完整事件流。[GraphQL Analytics API](https://developers.cloudflare.com/analytics/graphql-api/) |
+| Logpush / R2 | 后续可选接收和归档 | 先核验数据集资格、访问范围、保留、删除、传输和费用，再决定是否采用。[Logpush](https://developers.cloudflare.com/logs/logpush/) · [R2](https://developers.cloudflare.com/r2/) |
+| Tunnel / Access / WAF | DEP-001 的受控演示入口、外层身份验证和流量防护 | 继续使用应用内 ADMIN/ANALYST、会话和 CSRF。防止绕过边缘访问源站，核验 TLS、入口规则与回滚。数据库端口、运行诊断和管理端点留在私网。[Tunnel](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/) · [Access](https://developers.cloudflare.com/cloudflare-one/access-controls/) · [WAF](https://developers.cloudflare.com/waf/) |
+
+REV-002 不创建 Cloudflare 资源。真实模型调用、付费功能、公开部署、跨边界数据传输分别获得授权。Java Spring Boot、PostgreSQL/pgvector 与 React 继续承担业务职责。
+
 ## 9. 分层验证与 SRS 追踪（计划）
 
 | 验收 | SRS 追踪 | 将执行的验证 |
@@ -346,7 +390,7 @@ macOS 优先使用本地 PostgreSQL + pgvector、Java 25 后端和 Vite 开发�
 | AT-12 自动编排 | FR-AI-01/09、DR-09 | 验证策略、幂等任务、证据版本、冷却与预算、失败恢复和无执行副作用 |
 | AT-13 持续采集到报告 | FR-LOG-08、FR-DASH-01、FR-REP-01/02 | 合成日志持续接收、两类检测、自动分析、Dashboard 与报告，包含云端故障降级 |
 
-性能验证按 SRS 的 4 CPU / 8 GB / SSD 参考条件报告实测环境。查询测试以 100,000 条日志、10 并发、50 条分页运行 5 分钟，目标 p95 ≤1 秒。导入持续 5 分钟，目标 ≥100 events/s，核对日志可查询、批次统计和积压。正常负载下检测延迟目标 p95 ≤5 秒，记录负载及积压。真实云端耗时、费用和质量单独测量。以上为验收计划，运行验收当前均为 NOT RUN。
+性能验证按 SRS 的 4 CPU / 8 GB / SSD 参考条件报告实测环境。查询测试以 100,000 条日志、10 并发、50 条分页运行 5 分钟，目标 p95 ≤1 秒。导入持续 5 分钟，目标 ≥100 events/s，核对日志可查询、批次统计和积压。正常负载下检测延迟目标 p95 ≤5 秒，记录负载及积压。真实云端耗时、费用和质量单独测量。以上为完整 MVP 验收计划。现有局部执行与测试证据以开发进度为准，尚未运行的完整目标标为 NOT RUN。
 
 ## 10. 评审结果与交接
 
@@ -360,3 +404,5 @@ macOS 优先使用本地 PostgreSQL + pgvector、Java 25 后端和 Vite 开发�
 | 工程、部署及接口 | 按评审后的架构推进，先验证本地工具链和数据库，再验证容器部署。实测见 [开发进度](PROGRESS.md) |
 
 INIT-005 仍作为历史数据库设计参考。REV-001 的新增决策及待审边界见 [ADR-006](adr/ADR-006-Automated-Security-Analysis-and-Statistical-Anomaly-Detection.md)。[KB-002 实施指令](plans/KB-002-Embedding-and-Semantic-Retrieval.md)
+
+REV-002 的工程治理决策见 [ADR-010](adr/ADR-010-AI-Native-Software-Engineering-and-Continuous-Quality-Governance.md)，可执行的下一步见 [ENG-001](plans/ENG-001-Software-Engineering-and-Automated-Testing.md)。
