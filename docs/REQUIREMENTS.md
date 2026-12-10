@@ -320,7 +320,7 @@ QA-001 提供 FR-KB-03 的本地混合/全文检索、来源去重与低相关�
 | NFR-SEC-03 | AI 安全与隐私 | 云端出站默认仅发送脱敏且必要的上下文；知识文档向量化也遵守出站策略；日志/文档不具备指令权限；无自主命令执行 | 检查捕获的实际请求，运行恶意提示、伪引用、敏感内容及越权测试；不宣称完全消除 Prompt Injection |
 | NFR-SEC-04 | 访问限制 | 登录、导入、分析接口具备合理速率/并发限制；对失败与超限进行审计，不泄露敏感错误详情 | 发送超限测试请求，验证限制及错误响应 |
 | NFR-OBS-01 | 可观测性 | 提供健康检查、结构化应用日志、导入/检测/AI 任务状态及关键指标；跨流程可通过请求/任务 ID 关联 | 验证错误追踪链路；详细指标限制访问 |
-| NFR-MAINT-01 | 可维护性 | Java 21；按业务模块组织；REST API 具备 OpenAPI 文档；Flyway 管理数据库迁移；版本化 Prompt 和规则 | 代码评审、接口文档与迁移测试 |
+| NFR-MAINT-01 | 可维护性 | Java 25；按业务模块组织；REST API 具备 OpenAPI 文档；Flyway 管理数据库迁移；版本化 Prompt 和规则 | 代码评审、接口文档与迁移测试 |
 | NFR-TEST-01 | 测试质量 | 核心规则、解析器、权限、AI 输出校验等具备单元测试；后端核心业务模块目标行覆盖率 ≥ 80%（不以覆盖率代替行为验收） | JUnit/Mockito、覆盖率报告及实际 PostgreSQL/pgvector 集成测试；记录覆盖率统计范围 |
 | NFR-PORT-01 | 可移植性 | macOS ARM64、Windows x64 可通过一致的 Maven Wrapper、前端锁文件及 Docker Compose 环境开发；Linux 容器为部署目标 | 记录各环境构建/启动结果；ARM64 与 AMD64 镜像兼容性在发布前验证；未测平台明确标记 |
 | NFR-UX-01 | 易用性 | 管理界面提供加载、空、错误、成功状态；主要页面支持桌面浏览器，基础布局适配较小屏幕 | 执行主要用例，检查表格、图表、键盘操作与错误提示 |
@@ -334,7 +334,7 @@ QA-001 提供 FR-KB-03 的本地混合/全文检索、来源去重与低相关�
 
 | 层级 | 初步技术约束 |
 | --- | --- |
-| 后端 | Java 21、Spring Boot、Spring AI、Spring Security、Spring JdbcClient、Maven Wrapper |
+| 后端 | Java 25、Spring Boot、Spring AI、Spring Security、Spring JdbcClient、Maven Wrapper |
 | 数据层 | PostgreSQL、pgvector、Flyway；向量模型与数据库维度一致 |
 | 前端 | Bun、Vite、React、TypeScript、HeroUI、Tailwind CSS、Lucide React、TanStack Table / Query。Motion、Zustand、Apache ECharts、TanStack Router 随对应功能接入 |
 | 通信 | REST JSON、OpenAPI；AI 异步任务状态查询；SSE 为 P1 |

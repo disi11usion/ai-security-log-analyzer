@@ -4,18 +4,21 @@
 
 面向小规模安全运营、AI 安全工程学习和作品展示。目标是持续接收日志，通过确定性规则与 Java Z-Score 发现异常，自动收集证据、检索相关知识、调用受控的外部 LLM，并生成可追溯分析和报告。人工调查和状态处置由授权人员负责。项目覆盖有限的检测场景，不能替代生产级商业 SIEM。
 
-**当前可运行。** 本地认证、合成 SSH/Nginx 导入、三条固定窗口规则、证据分页、日志查询、知识文档版本与分块。开发环境使用 Java 21、Spring Boot、JdbcClient、PostgreSQL、Flyway 和 React/Vite。
+**当前可运行。** 本地认证、合成 SSH/Nginx 导入、三条固定窗口规则、证据分页、日志查询、知识文档版本与分块。开发环境使用 Java 25、Spring Boot 4.2 和 Spring AI 2.1，并通过 JdbcClient 与 Flyway 使用 PostgreSQL。前端使用 React/Vite。
 
 **当前进度。** QA-001 已交付混合检索、窗口证据统计与结构化引用校验，继续支持本地 Mock 分析。下一阶段 AI-002 验证真实模型出站边界和结构化分析，之后再接自动编排、Z-Score、持续采集和报告。知识库是分析基础设施，手工检索用于辅助调查。[架构](docs/ARCHITECTURE.md) · [开发路线](docs/PROGRESS.md#修订后的开发路线) · [KB-002 实施指令](docs/plans/KB-002-Embedding-and-Semantic-Retrieval.md)
 
 ## 本地运行
 
-准备 Java 21 和正在运行的本机 PostgreSQL，确保 PostgreSQL 服务端已安装与其主版本匹配的 pgvector。首次使用时创建一个空的 `security_log_analyzer` 数据库，并将 [backend/.env.example](backend/.env.example) 复制到 Git 忽略的 `backend/.env`。填写本机 PostgreSQL 的连接配置。首次启动时，在同一个 `backend/.env` 中填写 `AUTH_BOOTSTRAP_USERNAME` 和 `AUTH_BOOTSTRAP_PASSWORD` 创建本地管理员。密码要求 6–36 个 UTF-8 字节，建议将文件权限设为 `0600`。
+准备 Java 25 和正在运行的本机 PostgreSQL，确保 PostgreSQL 服务端已安装与其主版本匹配的 pgvector。首次使用时创建一个空的 `security_log_analyzer` 数据库，并将 [backend/.env.example](backend/.env.example) 复制到 Git 忽略的 `backend/.env`。填写本机 PostgreSQL 的连接配置。首次启动时，在同一个 `backend/.env` 中填写 `AUTH_BOOTSTRAP_USERNAME` 和 `AUTH_BOOTSTRAP_PASSWORD` 创建本地管理员。密码要求 6–36 个 UTF-8 字节，建议将文件权限设为 `0600`。
 
 ```bash
 cd backend
+./mvnw -v
 ./mvnw spring-boot:run
 ```
+
+IDEA 的项目 SDK、Maven Runner JRE 和后端启动配置统一选择 JDK 25。终端执行 `./mvnw -v` 时应显示 Java 25。若显示其他版本，将 `JAVA_HOME` 指向本机的 JDK 25 安装目录。
 
 Spring Boot 从项目根目录或 `backend/` 启动时都会读取 `.env`，配置值不加引号。`SERVER_ADDRESS` 是后端的监听地址，本地演示使用 `127.0.0.1`。`DATABASE_URL` 是 JDBC 地址，`DATABASE_USERNAME` 和 `DATABASE_PASSWORD` 用于数据库认证。启动时 Flyway 应用迁移并启用 `vector` 扩展。若迁移账号无权创建该扩展，由数据库管理员在项目库预先启用。
 
