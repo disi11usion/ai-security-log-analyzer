@@ -2,11 +2,11 @@
 
 > **AI-Powered Automated Security Log Analysis Platform** · AI 驱动的自动化安全日志分析平台
 
-面向小规模安全运营、AI 安全工程学习和作品展示。目标是持续接收日志，通过确定性规则与 Java Z-Score 发现异常，自动收集证据、检索相关知识、调用受控的外部 LLM，并生成可追溯分析和报告。人工调查和状态处置由授权人员负责。项目覆盖有限的检测场景，不能替代生产级商业 SIEM。
+面向小规模安全运营、AI 原生软件工程学习和作品展示。目标是持续接收日志，通过确定性规则与 Java Z-Score 发现异常，自动收集证据、检索相关知识、调用受控的外部 LLM，并生成可追溯分析和报告。人工调查和状态处置由授权人员负责。项目覆盖有限的检测场景，不能替代生产级商业 SIEM。
 
 **当前可运行。** 本地认证、合成 SSH/Nginx 导入、三条固定窗口规则、证据分页、日志查询、知识文档版本与分块。开发环境使用 Java 25、Spring Boot 4.2 和 Spring AI 2.1，并通过 JdbcClient 与 Flyway 使用 PostgreSQL。前端使用 React/Vite。
 
-**当前进度。** QA-001 已交付混合检索、窗口证据统计与结构化引用校验，继续支持本地 Mock 分析。下一阶段 AI-002 验证真实模型出站边界和结构化分析，之后再接自动编排、Z-Score、持续采集和报告。知识库是分析基础设施，手工检索用于辅助调查。[架构](docs/ARCHITECTURE.md) · [开发路线](docs/PROGRESS.md#修订后的开发路线) · [KB-002 实施指令](docs/plans/KB-002-Embedding-and-Semantic-Retrieval.md)
+**当前进度。** QA-001 已交付混合检索、窗口证据统计与结构化引用校验，继续支持本地 Mock 分析。REV-002 把架构审查、可重复测试与运行质量纳入交付目标。下一项 ENG-001 建立测试基线和模块审查流程，随后完善 CI 与最小运行诊断，再验证真实模型接入。知识库是分析基础设施，手工检索用于辅助调查。[架构](docs/ARCHITECTURE.md) · [开发路线](docs/PROGRESS.md#修订后的开发路线) · [KB-002 实施指令](docs/plans/KB-002-Embedding-and-Semantic-Retrieval.md)
 
 ## 本地运行
 
@@ -130,3 +130,5 @@ python3 backend/scripts/check-knowledge.py --database auth_test_knowledge_local
 - [当前数据库](docs/DATABASE.md)
 - [架构与后续设计](docs/ARCHITECTURE.md)
 - [长期需求草案](docs/REQUIREMENTS.md)
+- [工程质量策略](docs/engineering/QUALITY_STRATEGY.md)与 [AI 协作开发流程](docs/engineering/AI_DEVELOPMENT_WORKFLOW.md)
+- [ENG-001 实施指令](docs/plans/ENG-001-Software-Engineering-and-Automated-Testing.md)

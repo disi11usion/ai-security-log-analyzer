@@ -1,0 +1,40 @@
+# 工程质量策略
+
+## 已核对的工程基线
+
+基线为 `dev` 的 `8ac939e`，`main` 合并提交为 `e4eb231`。Java 25、Spring Boot 4.2.0、Spring AI 2.1.0、Maven Wrapper 3.9.11、JUnit Jupiter 6.1.3 和 Bun 锁文件已在仓库中。数据库为 PostgreSQL + pgvector，Flyway 当前迁移为 V001–V009。真实模型仍待授权，当前分析运行在本地 Mock。
+
+| 范围 | 实际仓库 | 工程缺口 |
+|---|---|---|
+| Java 测试 | 7 个测试类，22 个 JUnit 测试，覆盖 SQL 资源、文档解析与分块、融合排序、Embedding 适配、分析上下文及输出验证 | 解析器、固定规则、任务状态和 HTTP 契约缺少对应 Java 测试。覆盖率尚未测量 |
+| PostgreSQL | 9 个 `check-*.py` 脚本通过 HTTP、真实 SQL 和隔离库验收。已有合成检索与分析评估脚本 | 缺少入库的统一隔离库启动器与 V008→V009 升级夹具。逐脚本执行要求各自的测试库和数据前提 |
+| 前端 | `bun run build` 同时做 TypeScript 检查和 Vite 构建。进度有历史 Chrome 验收记录 | 仓库未纳管前端单测、Playwright 脚本和浏览器测试入口。构建通过只说明静态类型和打包通过 |
+| CI 与发布 | `.github/workflows/` 只有 `.gitkeep`，仓库有已发布的 v0.2.0 | 尚无仓库内 CI、覆盖率门禁、安全扫描、镜像构建和报告归档。GitHub 分支保护与扫描权限未核验 |
+| 运行诊断 | SLF4J 输出启动、登录失败、任务异常等运行事件。知识和导入接口已有局部 ProblemDetail 映射，前端统一基本 HTTP 错误 | 缺少统一错误码与请求关联、Actuator 端点、业务指标、OTel 日志与追踪。Spring AI 传递引入的 Micrometer 组件不能证明指标已经上报 |
+
+## 架构审查初筛
+
+| 模块 | 现状与优点 | ENG-001 验证点 |
+|---|---|---|
+| `auth` | Spring Security、JDBC Session、同源 CSRF 与逐请求权限版本检查 | 锁定匿名、权限不足、失效会话与写入 CSRF 的状态码和安全响应体 |
+| `demo` / `log` | 解析和标准化后，由 `DemoIngestionService` 在同一事务写事件和更新告警。同源行锁及外部事件 ID 支撑幂等 | 显式记录无外部 ID 的文本重放语义。回归并发导入、事务回滚、深分页和错误映射。记录 `demo → detection.repository`、`demo → log.repository` 的现行编排依赖 |
+| `detection` | 固定规则在 `DetectionRule`，告警证据和统计复用规则窗口，关键读取采用 PostgreSQL 可重复读 | 验证 UTC 半开区间、相同时间戳的稳定排序及统计和引用一致性。当前枚举集中规则策略，只有扩展证明需要时再拆接口 |
+| `knowledge` | 分块策略、Embedding 端口与 Spring AI Adapter，JdbcClient Repository、活动空间、原子发布和只读快照 | 回归撤回/共享权限变化与发布、检索或上下文选取的交错。复用旧索引时验证发布资格。记录对认证仓储的现行依赖，避免新增跨模块写入 |
+| `analysis` | 依赖注入、`AnalysisModel` 端口、本地 Mock 和结构化事实校验，持久任务有显式状态与租约 | 增加旧租约完成被拒绝、耗尽后终态、领取后权限撤销及格式失败测试。与索引任务的领取/终态协议先对照测试，再判断是否提取共享组件 |
+| `common` | `SqlLoader` 通过 classpath 加载并缓存 SQL，已有空白、缺失和资源读取测试基础 | 保持基础工具无业务模块依赖。比较异常契约重复与业务差异，避免把所有逻辑收进 common |
+| 前端 | 业务分包，`http-client.ts` 管理同源请求与 CSRF，React Query 管理轮询和缓存 | 验证注销/切换角色后的缓存隔离、任务轮询终态、失败反馈和不可信文本渲染 |
+
+现有 code review 关注 SOLID 的职责、依赖方向及可替换性，识别 Strategy、Adapter、Repository、Dependency Injection、Ports and Adapters 和数据库任务状态机。当前没有独立 Transactional Outbox。固定规则是同步事务，AI-003 的持久分析意图仍是规划。两个 500 ms 的调度入口可能争用执行资源，高峰排队、慢调用影响、事务持锁范围和错误响应差异均列为待验证点。
+
+## 测试与门禁的演进
+
+1. **最小验证（ENG-001）。** 复用现有 JUnit、Bun 构建和一条 PostgreSQL 合成日志烟测，记录能重跑的命令。后续按改动选关键断言，权限、脱敏、迁移、事务及幂等变更优先验证负向场景。Python 和 RAG 评估继续保留。MockMvc、Mockito、Testcontainers、ArchUnit 和 Playwright 有实际收益时再引入。
+2. **报告模式（ENG-002 早期）。** GitHub Actions PR 和 `dev/main` 推送运行可复现的 Maven 构建、Java 测试、TypeScript 检查、Bun 构建及隔离库迁移。先归档可用的 Surefire JUnit XML 和脱敏集成结果。JaCoCo 兼容性验证与行、分支覆盖率基线放在报告阶段，首轮 CI 优先构建与已有测试。规划按对象逐步试用 Checkstyle、SpotBugs、ArchUnit、CodeQL 或 Trivy，确认仓库资格、输入范围、运行时间和误报再升级门禁。[PostgreSQL 服务容器](https://docs.github.com/en/actions/tutorials/use-containerized-services/create-postgresql-service-containers)
+3. **阻断模式（经批准）。** 稳定构建、测试、空库和旧库迁移作为必需检查。模块边界只允许有书面依据与到期日的例外，已知严重安全缺陷须处理或获人工签批、限定范围及期限。新增代码行覆盖率 ≥80%、分支 ≥70% 为初始建议，基线评审后才开启。SRS 的核心模块覆盖目标继续单列。报告分母、包含/排除规则、比较基准、无新增可执行行/分支的 N/A 规则。PIT 变异测试留作夜间候选。
+4. **打包与部署（ENG-002、DEP-001）。** 镜像构建先验证并扫描，不发布。固定 JDK/Bun、锁文件和镜像来源与摘要。分离 PR 构建权限与受保护发布环境，默认只读 Token，禁止不可信 PR 使用部署/模型秘密；固定 Actions 提交 SHA。稳定的 required check 名称覆盖文档 PR，避免路径过滤造成检查一直等待。配置分支规则、镜像发布、部署及回滚由负责人单独批准。[必需检查说明](https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks)
+
+## 运行质量证据
+
+OBS-001 负责 Request ID/Trace ID、低基数指标、可访问性约束和异步关联，PERF-001 使用这些信号在隔离库定位问题。工程成功率指技术调用或任务完成比例，结构化输出及引用通过率指已验证的契约，真实 AI 准确率须另有标签和评审。三者分开报告。安全日志是输入数据，应用运行日志仅记录处理过程。
+
+每项任务提交可重跑的命令、具体测试环境、结果、已知风险、未执行项及适用的性能/可观测性变化。质量门禁通过后仍需人工审批。参见 [AI 协作流程](AI_DEVELOPMENT_WORKFLOW.md) 和 [ENG-001 实施指令](../plans/ENG-001-Software-Engineering-and-Automated-Testing.md)。
