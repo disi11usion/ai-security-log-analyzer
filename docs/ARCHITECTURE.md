@@ -332,7 +332,7 @@ macOS 优先使用本地 PostgreSQL + pgvector、Java 25 后端和 Vite 开发�
 - **关联和日志。** 服务端生成或校验可信边界的 `requestId`，传播至批次、任务、告警或分析 ID。结构化记录操作、耗时、结果码和尝试序号。认证与审计记录对调用方标识使用约定的安全字段。日志、追踪、指标标签均不使用请求正文、秘密、Prompt、原始日志或高基数 ID 作为指标维度。
 - **运行指标。** 跟踪 HTTP 错误与延迟、导入接受/拒绝/重复、检测入库到完成延迟、队列最老等待、租约过期、阻塞来源数、索引失败、AI 延迟/失败、限流、Token、预算及未知用量。公开健康仅返回简要状态，详细检查与指标限制在管理员或内部运维入口。通过任务状态和审计定位需要人工重试的对象。
 
-### 8.1 运行可观测性（OBS-001，规划）
+### 8.1 运行可观测性（OBS-001/002，规划）
 
 现有应用使用 SLF4J 和 Boot 默认日志后端。部分控制器映射 ProblemDetail，任务保存有限状态和失败码。项目目前没有统一 Request ID、Actuator 端点、指标导出或分布式追踪。运行日志只记录平台本身的处理过程。导入的安全日志作为业务数据处理，受独立的访问限制。
 
@@ -343,9 +343,9 @@ macOS 优先使用本地 PostgreSQL + pgvector、Java 25 后端和 Vite 开发�
 | Tracing | 候选 Micrometer Tracing 与 OpenTelemetry/OTLP，本机 Tempo 或 Jaeger 只选一种。对受控流程观察 HTTP → Controller → Service → Repository → PostgreSQL，以及检索、Embedding、模型和 Output Validation。使用固定 SQL 操作名及手工或自动埋点的一种来源，避免重复 Span。线程执行器传播上下文，跨数据库任务以安全关联 ID 或 span link 关联新 trace，各重试单独标识 |
 | Runtime alerting | 初期按同一组合成负载量测，依据持续窗口、样本数和恢复条件设阈值。覆盖 HTTP 错误、连接池饱和、任务积压、检索延迟退化、模型不可用、输出校验失败和预算异常。告警报告区分工程成功率、确定性校验率、真实模型准确率 |
 
-一期用本机 Demo 的一次 HTTP 请求和一次异步 Mock 任务验证脱敏日志关联、健康检查和最小延迟/错误指标。AI-002 真实试运行前必须具备可监测调用、失败、限流和预算异常的最低能力。二期验证 Prometheus 采集、Grafana 查询、异步 trace 关联与告警的触发和恢复。管理接口限制在本机或授权运维网络，外部授权仅返回约定的最小数据，详细指标和调试端点不走公开入口。数据库故障影响就绪检查，云端故障保留规则检测和基础操作。[Spring Boot 可观测性](https://docs.spring.io/spring-boot/reference/actuator/observability.html) · [Spring Boot Tracing](https://docs.spring.io/spring-boot/reference/actuator/tracing.html)
+12 月 22 日功能冻结前，用本机 HTTP 请求和异步 Mock 任务验证脱敏关联、健康及最小延迟和错误诊断。AI-002C 在真实试运行前验证调用、失败、限流和预算异常可诊断。第二阶段由 OBS-001 验证 Prometheus 采集与 Grafana 查询，OBS-002 验证从 HTTP 到异步分析持久化的完整链路与告警触发、恢复。管理接口限制在本机或授权运维网络，外部授权仅返回约定的最小数据，详细指标和调试端点不走公开入口。数据库故障影响就绪检查，云端故障保留规则检测和基础操作。[Spring Boot 可观测性](https://docs.spring.io/spring-boot/reference/actuator/observability.html) · [Spring Boot Tracing](https://docs.spring.io/spring-boot/reference/actuator/tracing.html)
 
-### 8.2 性能与故障诊断（PERF-001，规划）
+### 8.2 性能与故障诊断（PERF-001/002，规划）
 
 隔离测试库、合成数据和本机 Mock 为默认。记录基线与故障下的提交、硬件/OS、JDK 与容器约束、数据库规模、运行时间、并发、请求数、预热、错误率及延迟百分位。按第 9 节对应门槛逐步验收，单独报告失败样本。设置时长、资源上限、停止条件和恢复检查。真实系统不作为故障注入对象。
 
@@ -358,7 +358,7 @@ macOS 优先使用本地 PostgreSQL + pgvector、Java 25 后端和 Vite 开发�
 | 任务积压、容器意外退出、索引失败 | 观察最老任务等待、租约、进程退出和重启，检查幂等恢复、旧尝试写入和旧索引可见性 |
 | 检索质量及延迟退化 | 固定 QA-001 模型空间、配置与基线输入，分别比较 Hit/Recall、无答案、SQL 开销和 p95 延迟 |
 
-每个案例保存现象、指标、脱敏日志和链路、证据支持的根因、修复方案、前后对比、复验命令和回归测试。原生运行案例先做，容器异常退出在受控容器环境可用后完成。可将可复核案例纳入面试作品集，历史 QA-001 的离线延迟仍按当时条件报告。
+PERF-001 负责核心路径的基准和瓶颈测量，PERF-002 以慢查询、连接池压力与模型故障作为最低交付。每个案例保存现象、指标、脱敏日志和链路、证据支持的根因、修复方案、前后对比、复验命令和回归测试。原生运行案例先做，容器异常退出在受控容器环境可用后完成。可将可复核案例纳入面试作品集，历史 QA-001 的离线延迟仍按当时条件报告。
 
 ### 8.3 Cloudflare 工程边界（规划）
 
@@ -405,4 +405,4 @@ REV-002 不创建 Cloudflare 资源。真实模型调用、付费功能、公开
 
 INIT-005 仍作为历史数据库设计参考。REV-001 的新增决策及待审边界见 [ADR-006](adr/ADR-006-Automated-Security-Analysis-and-Statistical-Anomaly-Detection.md)。[KB-002 实施指令](plans/KB-002-Embedding-and-Semantic-Retrieval.md)
 
-REV-002 的工程治理决策见 [ADR-010](adr/ADR-010-AI-Native-Software-Engineering-and-Continuous-Quality-Governance.md)，可执行的下一步见 [ENG-001](plans/ENG-001-Software-Engineering-and-Automated-Testing.md)。
+两阶段冻结与发布门禁见 [12 月开发计划](plans/REV-002-December-Two-Stage-Sprint.md)。REV-002 的工程治理决策见 [ADR-010](adr/ADR-010-AI-Native-Software-Engineering-and-Continuous-Quality-Governance.md)，可执行的下一步见 [ENG-001](plans/ENG-001-Software-Engineering-and-Automated-Testing.md)。

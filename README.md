@@ -6,7 +6,7 @@
 
 **当前可运行。** 本地认证、合成 SSH/Nginx 导入、三条固定窗口规则、证据分页、日志查询、知识文档版本与分块。开发环境使用 Java 25、Spring Boot 4.2 和 Spring AI 2.1，并通过 JdbcClient 与 Flyway 使用 PostgreSQL。前端使用 React/Vite。
 
-**当前进度。** QA-001 已交付混合检索、窗口证据统计与结构化引用校验，继续支持本地 Mock 分析。REV-002 把架构审查、可重复测试与运行质量纳入交付目标。下一项 ENG-001 建立测试基线和模块审查流程，随后完善 CI 与最小运行诊断，再验证真实模型接入。知识库是分析基础设施，手工检索用于辅助调查。[架构](docs/ARCHITECTURE.md) · [开发路线](docs/PROGRESS.md#修订后的开发路线) · [KB-002 实施指令](docs/plans/KB-002-Embedding-and-Semantic-Retrieval.md)
+**当前进度。** QA-001 已交付混合检索、窗口证据统计与结构化引用校验，继续支持本地 Mock 分析。REV-002 把架构审查、可重复测试与运行质量纳入交付目标。下一项 ENG-001 先复用构建和一条隔离数据库烟测。2026 年 12 月 22 日计划冻结核心闭环，12 月 29 日计划完成监控、性能、部署与发布验收。真实模型的外部调用仍需通过出站门禁并获得单独授权。知识库是分析基础设施，手工检索用于辅助调查。[架构](docs/ARCHITECTURE.md) · [两阶段开发计划](docs/plans/REV-002-December-Two-Stage-Sprint.md) · [开发进度](docs/PROGRESS.md#修订后的开发路线) · [KB-002 实施指令](docs/plans/KB-002-Embedding-and-Semantic-Retrieval.md)
 
 ## 本地运行
 
