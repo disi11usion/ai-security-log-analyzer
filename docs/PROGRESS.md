@@ -193,6 +193,20 @@ Mock 结果未达到组合语料 Hit@5 ≥80% 的验收目标。真实模型质�
 - **工程验收。** Java 21 下 Maven Wrapper 22 项测试与打包、Bun 构建、语料静态检查通过。隔离库通过全新迁移、V008 升级、语料导入、九个既有脚本回归及 20 个 HTTP 合成验证。Chrome 390 px 验证告警分析历史、知识检索模式、分类、候选数、低相关提示及不可信正文纯文本渲染。真实模型推理、出站和语义评审暂未运行。
 - **下一阶段。** AI-002 按 ADR-004 验证真实供应商计费、出站与上下文遮蔽方案，独立标注忠实度和引用支持。[实施计划](plans/AI-002-Real-LLM-Integration.md) · [ADR-007](adr/ADR-007-Hybrid-Retrieval-and-Evidence-Grounding.md)
 
+### Java 25 构建基线
+
+2026-12-10 将 Maven 编译目标、开发要求和架构说明统一为 Java 25。本机 IDEA 的 Project SDK 与终端 `JAVA_HOME` 原已选择 JDK 25。Maven Wrapper 3.9.11 在 JDK 25.0.2 的空构建目录完成打包，22 项测试通过。编译日志为 `release 25`，`javap -verbose` 确认产物字节码版本 69。打包 JAR 使用 JDK 25 在独立空 PostgreSQL 库启动，Flyway 迁移与认证、SSH 演示、向量检索和 Mock RAG 四项 HTTP 回归通过。Maven 启动仍提示内置 Guice 使用已弃用的 Unsafe 方法。旧发布标签与历史实验保留原版本记录。
+
+[ADR-008](adr/ADR-008-Java-25-Baseline.md) · [JDK 与 Maven 学习笔记](learning/java-build-version.md)
+
+### Maven 后端依赖升级
+
+2026-12-10 升级 Spring Boot 4.1.3 → 4.2.0 与 Spring AI 2.0.3 → 2.1.0。父 POM 将 Spring Framework 提升至 7.1.0、Spring Security 至 7.2.0、Spring Session JDBC 至 4.2.0、HikariCP 至 7.1.0、JUnit 至 6.1.3，并同步更新 Maven Compiler 3.16.0 和 Surefire 3.6.1。显式覆盖 Flyway 13.13.0、Hibernate Validator 9.2.0.Final、PostgreSQL JDBC 42.7.15 与 Tomcat 11.0.30。保留 Maven Wrapper、Java 25 和本地 Mock。
+
+JDK 25.0.2 运行 Maven Wrapper `clean package`，22 项测试通过。隔离 PostgreSQL 测试覆盖空库、由 Flyway 12.4.0 建立的 V008 旧库升至 V009，以及认证、SSH、Nginx、日志查询、知识库、向量检索和 Mock RAG 回归。JAR 内核对了实际打包的版本。日常开发库未用于此次测试。
+
+[ADR-009](adr/ADR-009-Spring-Platform-Dependency-Upgrade.md) · [Maven 依赖管理学习笔记](learning/maven-dependency-management.md)
+
 ## 修订后的开发路线
 
 KB-002、AI-001 与 QA-001 已交付本地路径。后续从 AI-002 开始。先用当前日志样本完成固定规则到自动 AI 分析的闭环，再接统计检测和持续采集。

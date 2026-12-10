@@ -36,7 +36,7 @@ Nginx Combined 与 SSH 文本共享请求体限制及逐行报错。解析器将
 
 ## 1. 系统边界与设计原则
 
-单组织、模块化单体。React/Vite/TypeScript 经同源 REST API 使用 Java 21 / Spring Boot。PostgreSQL 保存日志、指标、基线、告警、任务与 pgvector 向量。三层分析各自记录其证据、版本和处理结果。
+单组织、模块化单体。React/Vite/TypeScript 经同源 REST API 使用 Java 25 / Spring Boot。PostgreSQL 保存日志、指标、基线、告警、任务与 pgvector 向量。三层分析各自记录其证据、版本和处理结果。
 
 ```mermaid
 flowchart LR
@@ -164,7 +164,7 @@ sequenceDiagram
 
 ### AUTH-001 本地实现
 
-Spring Boot 4.1.3 管理 Spring Security 与 Spring Session JDBC 的依赖版本。账号查询和初始化使用 JdbcClient、Repository 和 `sql/auth/` 资源，V004 建立用户、角色和会话表。登录采用表单请求和 BCrypt 成本因子 12。Spring Security 轮换会话 ID 并保存 `SecurityContext`。会话在空闲 30 分钟后由 Spring Session 过期，最长 8 小时由请求过滤器检查。过滤器在 CSRF 和角色授权之前查询账号状态及权限版本。
+Spring Boot 4.2.0 管理 Spring Security 与 Spring Session JDBC 的依赖版本。账号查询和初始化使用 JdbcClient、Repository 和 `sql/auth/` 资源，V004 建立用户、角色和会话表。登录采用表单请求和 BCrypt 成本因子 12。Spring Security 轮换会话 ID 并保存 `SecurityContext`。会话在空闲 30 分钟后由 Spring Session 过期，最长 8 小时由请求过滤器检查。过滤器在 CSRF 和角色授权之前查询账号状态及权限版本。
 
 会话 Cookie 限制在当前主机。同源 Vite 代理供开发使用，Cookie 在安全请求上设置 `Secure`。已认证请求缺少或提交无效 CSRF Token 返回 403，未登录的受保护请求返回 401。匿名登录本身也需要有效 Token。前端只在内存缓存当前用户，注销或受保护请求返回 401 时清理业务查询缓存并回到登录页。
 
@@ -213,7 +213,7 @@ KB-002 复用 KB-001 同步上传和不可变块，单独调度建索引。当�
 
 一次检索固定向量空间及文档发布版本。空间标识绑定供应商、模型及可用的版本、维度、距离算法和预处理版本。索引文本与查询使用同一空间，拒绝维度不符、非有限值和无法用于余弦比较的向量。小规模知识集默认在 pgvector 做精确余弦距离排序，先过滤可见的 READY 分块，再取 Top-K，平分按分块 ID 排序。默认 K 为 5，上限 10。当前返回精确排序的候选，支持语料类别过滤。相关性下限待获得真实模型评估结果后校准。相似度仅用于排序和筛选。重建在独立空间准备，校验后切换活动指针。查询向量计算期间遇到空间切换时重新检查指针和可见性，禁止使用旧空间向量查询新空间。返回模型空间、索引 ID 和发布修订。ADMIN 可读取受限文档，ANALYST 和内部自动主体只读取共享文档，后者仅可用于告警分析。近似索引和历史 AI 引用持久化留待后续切片。[pgvector 精确检索与索引](https://github.com/pgvector/pgvector#querying)
 
-Spring Boot 4.1.3 搭配 Spring AI 2.0.3。Spring AI `EmbeddingModel` 适配器目前使用本地 Mock，未注册真实供应商客户端。工作器通过数据库租约认领任务，Embedding 在事务外执行，保存和发布使用短事务。调用超时为 5 秒，单进程最多同时 4 次调用。真实出站、Token 口径和原子预算账本依 ADR-004 实施。[检索学习笔记](learning/semantic-retrieval.md)
+当前后端使用 Spring Boot 4.2.0 和 Spring AI 2.1.0。Spring AI `EmbeddingModel` 适配器目前使用本地 Mock，未注册真实供应商客户端。工作器通过数据库租约认领任务，Embedding 在事务外执行，保存和发布使用短事务。调用超时为 5 秒，单进程最多同时 4 次调用。真实出站、Token 口径和原子预算账本依 ADR-004 实施。[检索学习笔记](learning/semantic-retrieval.md)
 
 #### QA-001 混合检索与证据关联
 
@@ -314,17 +314,17 @@ AI-001 格式仍可读取。新聚合以同一 UTC 窗口内可读事件计数�
 
 ## 8. 部署、配置和可观测性
 
-macOS 优先使用本地 PostgreSQL + pgvector、Java 21 后端和 Vite 开发服务器。以下 Docker Compose 拓扑用于后续容器部署验证。
+macOS 优先使用本地 PostgreSQL + pgvector、Java 25 后端和 Vite 开发服务器。以下 Docker Compose 拓扑用于后续容器部署验证。
 
 | 组件 | Compose 拓扑与职责 |
 |---|---|
 | `web` | 分发前端静态资源，同源转发 `/api/v1`。非本地环境由入口终结 HTTPS，仅发布必要端口。Vite 开发环境代理到本机后端 |
-| `app` | 一个 Java 21 后端进程和内部任务工作器，通过私有网络访问 PostgreSQL。仅在授权的云端配置下访问固定供应商 HTTPS 端点 |
+| `app` | 一个 Java 25 后端进程和内部任务工作器，通过私有网络访问 PostgreSQL。仅在授权的云端配置下访问固定供应商 HTTPS 端点 |
 | `db` | PostgreSQL + pgvector，私有网络和持久化卷。Flyway 管理迁移，包括扩展及会话结构。区分迁移权限和应用数据权限 |
 
 启动时等待数据库健康后执行迁移，应用就绪需数据库可访问且迁移完成。运行中数据库故障时应用标记未就绪并对依赖数据库的请求返回可操作的错误。业务就绪不依赖云端模型。限制反代请求体和超时，屏蔽公网详细健康／指标。密钥从环境变量或被忽略的本地秘密文件读取，项目不关闭 TLS 校验。演示环境使用合成数据。备份 DB 并记录应用和扩展版本，恢复到隔离实例后核对日志、告警、证据、报告与待执行任务。恢复后的任务在对账和重新启用前不能触发真实云端调用。[Docker Compose 启动顺序](https://docs.docker.com/compose/how-tos/startup-order/)
 
-- **版本验证。** Spring Boot 与 Spring AI BOM 选择匹配的稳定版本，再核对 Java 21、Spring Security／Session、Flyway PostgreSQL 支持与供应商适配。KB-002 已构建验证 Spring Boot 4.1.3、Spring AI 2.0.3 与 Java 21，AI-002 再验证 Chat 适配。INIT-009 锁定 Bun 和前端依赖。INIT-010 先核验本地 PostgreSQL 与 pgvector 匹配、迁移和连接。部署阶段核验数据库镜像与扩展、镜像摘要和 ARM64/AMD64 清单，再按 SRS 验证 Windows x64 和 Linux 容器。此处仅核对了设计依赖的官方文档。[Spring AI 兼容说明](https://docs.spring.io/spring-ai/reference/getting-started.html)
+- **版本验证。** Spring Boot 与 Spring AI BOM 选择匹配的稳定版本，再核对 Java 25、Spring Security／Session、Flyway PostgreSQL 支持与供应商适配。KB-002 已构建验证 Spring Boot 4.1.3、Spring AI 2.0.3 与当时的 Java 21，AI-002 再验证 Chat 适配。INIT-009 锁定 Bun 和前端依赖。INIT-010 先核验本地 PostgreSQL 与 pgvector 匹配、迁移和连接。部署阶段核验数据库镜像与扩展、镜像摘要和 ARM64/AMD64 清单，再按 SRS 验证 Windows x64 和 Linux 容器。此处仅核对了设计依赖的官方文档。[Spring AI 兼容说明](https://docs.spring.io/spring-ai/reference/getting-started.html)
 - **关联和日志。** 服务端生成或校验可信边界的 `requestId`，传播至批次、任务、告警或分析 ID。结构化记录操作、耗时、结果码和尝试序号。认证与审计记录对调用方标识使用约定的安全字段。日志、追踪、指标标签均不使用请求正文、秘密、Prompt、原始日志或高基数 ID 作为指标维度。
 - **运行指标。** 跟踪 HTTP 错误与延迟、导入接受/拒绝/重复、检测入库到完成延迟、队列最老等待、租约过期、阻塞来源数、索引失败、AI 延迟/失败、限流、Token、预算及未知用量。公开健康仅返回简要状态，详细检查与指标限制在管理员或内部运维入口。通过任务状态和审计定位需要人工重试的对象。
 
