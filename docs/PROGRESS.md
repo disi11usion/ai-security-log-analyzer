@@ -212,8 +212,10 @@ JDK 25.0.2 运行 Maven Wrapper `clean package`，22 项测试通过。隔离 Po
 2026-12-10 基于 `dev` 的 `8ac939e` 与 `main` 的 `e4eb231` 统一工程路线。保留安全日志平台的业务定位、REV-001 及 KB-002、AI-001、QA-001 的交付。仓库内检测、检索和分析现状与未来架构分列。下一项为 ENG-001，先以既有 Maven 测试、前端构建和一条隔离库烟测建立轻量验证入口。负责人要求初期以开发进度为主，覆盖率测量移到 ENG-002 报告阶段。
 
 - 更新 README、AGENTS、SRS、架构、进度和 AI-002 实施计划。新增 [ADR-010](adr/ADR-010-AI-Native-Software-Engineering-and-Continuous-Quality-Governance.md)、[质量策略](engineering/QUALITY_STRATEGY.md)、[AI 开发流程](engineering/AI_DEVELOPMENT_WORKFLOW.md)、[ENG-001 实施指令](plans/ENG-001-Software-Engineering-and-Automated-Testing.md)和[学习笔记](learning/engineering-quality-governance.md)。
-- 本次运行既有 Maven Wrapper `test`，22 项通过。运行 `bun run build`，类型检查与构建通过，Vite 仍提示主包体积；语料校验通过，43 个文件、3,146 个已测分块。验证 37 个新增本地链接及锚点、14 个路线任务编号、ADR-010 唯一性和纯文档 diff。本次未运行数据库迁移、浏览器验收、覆盖率、扫描或性能实验，旧结果保留其版本和条件。
+- 原 REV-002 草案交付时运行既有 Maven Wrapper `test`，22 项通过。运行 `bun run build`，类型检查与构建通过，Vite 仍提示主包体积；语料校验通过，43 个文件、3,146 个已测分块。验证 37 个新增本地链接及锚点、14 个路线任务编号、ADR-010 唯一性和纯文档 diff。该轮未运行数据库迁移、浏览器验收、覆盖率、扫描或性能实验，旧结果保留其版本和条件。
 - GitHub Actions 只有占位文件。覆盖率、正式门禁、可观测性和 Docker/Cloudflare 环境均待实施。数据库规划未改变，V001–V009 保持当前物理基线。待负责人评审初始工具、覆盖率、阻断条件和运行试点范围。
+
+2026-12-10 两阶段修订基于 `dev` 的 `428cd0f`。核对任务日期、依赖、文档链接与 Markdown diff。本轮只修订文档，未重新运行应用、构建或数据库测试。
 
 ## 修订后的开发路线
 
@@ -225,21 +227,11 @@ JDK 25.0.2 运行 Maven Wrapper `clean package`，22 项测试通过。隔离 Po
 | AI-001 · Evidence Builder and Mock RAG Analysis | 证据版本、自动构建检索输入、Mock 分析和引用契约 | KB-002 内部接口和当前规则/告警证据 |
 | QA-001 | 混合检索和证据、引用校验 | KB-002、AI-001。[实验结果](evaluation/qa-001-results.md) |
 
-| 顺序 | 任务与状态 | 交付和依赖 |
-|---:|---|---|
-| 1 | REV-002 · DRAFT DELIVERED | 工程目标、治理、下一项实施计划，等待负责人评审 |
-| 2 | ENG-001 · TODO | 轻量架构审查、既有构建、一条核心烟测和按改动触发的测试。[实施指令](plans/ENG-001-Software-Engineering-and-Automated-Testing.md) |
-| 3 | ENG-002 · TODO | 复用 ENG-001 的验证命令，先跑构建及现有回归，再测量覆盖率并评审门禁 |
-| 4 | OBS-001 · TODO | 先做日志关联、健康与指标，再补导出、追踪和运行告警。依赖可重复测试与 CI |
-| 5 | ENG-003 · TODO | 基础协作规范从 REV-002 起适用，后续完善 Prompt、工具与审查记录。CI 审查环节依赖 ENG-002 |
-| 6 | AI-002 · TODO | 真实 Embedding/LLM 模型合同、出站控制、账本与评估。Mock 测试可提前准备，真实试运行依赖 OBS-001 的最小诊断及单独授权。[实施计划](plans/AI-002-Real-LLM-Integration.md) |
-| 7 | AI-003 · TODO | 自动策略、幂等、恢复与告警到分析编排。依赖 AI-001/002 合同，可用 Mock 验证闭环 |
-| 8 | ANO-001 · TODO | Java Z-Score、指标及历史基线依赖现有日志和统一告警合同。先用合成覆盖数据 |
-| 9 | PERF-001 · TODO | 依赖 OBS-001 信号与可重复负载。本机实验可先行，容器案例待有受控容器环境 |
-| 10 | LOG-003 · TODO | 持续采集、检查点和来源隔离。依赖已有解析和 ADR-002/003，接入 ANO-001 覆盖契约 |
-| 11 | CF-001 · TODO | GraphQL 授权数据接入，依赖 LOG-003 和数据/账号授权。Logpush、R2 为可选后续 |
-| 12 | ALT-001 · TODO | 告警调查、关联与人工状态，依赖固定/统计信号及分析历史 |
-| 13 | REP-001 · TODO | 看板和报告，依赖采集、告警、分析及调查合同 |
-| 14 | DEP-001 · TODO | Docker/Cloudflare 受控发布、监控、备份恢复与回滚，依赖 CI、OBS、运行场景和部署授权 |
+按 [两阶段开发计划](plans/REV-002-December-Two-Stage-Sprint.md)推进。REV-002 为 **DRAFT DELIVERED**，其余新切片为 **TODO**。AI-002 与 ANO-001 保留总任务编号，分别拆为 A/B/C 与 A/B。ENG-003 的协作规范融入每个任务。
 
-将 OBS-001 的最小交付放到真实模型前，便于发现失败、限流和预算异常。基础 AI 协作规范当下适用，无需等待 ENG-003 工具试验。Cloudflare 接入排在持续采集合同后，保持现有数据流和安全边界。
+| 计划里程碑 | 任务链 | 验收依据 |
+|---|---|---|
+| 2026-12-22 · Feature Complete | ENG-001 → ENG-002 → AI-002A/B/C → AI-003 → ANO-001A/B → LOG-003 → ALT-001 → REP-001 → CORE-001 | 在隔离库用合成数据验证持续采集、两种检测、自动分析、调查、看板及 Markdown 报告。真实模型待授权时采用 Mock，并单列待验内容 |
+| 2026-12-29 · Release Ready | OBS-001/002 → PERF-001/002 → CF-001（P2） → DEP-001 → FINAL-001 | 完整回归、迁移和权限、监控与异步追踪、性能结果、三个故障案例、Compose 部署及恢复。真实模型与公网验收分别以授权和实测为准 |
+
+真实试运行以 AI-002C 安全、账本和最低运行诊断通过为前置。ANO-001B 先用合成覆盖验证窗口契约，LOG-003 再接入采集覆盖，CF-001 不阻塞里程碑。下一项按[精简 ENG-001 指令](plans/ENG-001-Software-Engineering-and-Automated-Testing.md)执行。
