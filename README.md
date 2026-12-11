@@ -34,15 +34,15 @@ bun install --frozen-lockfile
 bun run dev
 ```
 
-打开本机页面并用刚创建的账号登录。点击“导入示例”，然后选择“查看证据”。在空库首次导入时预计新增 5 条事件并生成 1 条告警。再次导入同一批样本时预计新增 0 条、重复 5 条。Vite 默认将 `/api` 代理到本机后端，可用 `DEMO_BACKEND_URL` 覆盖后端地址。[告警工作台](http://127.0.0.1:5173)
+打开本机页面并用刚创建的账号登录。在告警页点击“导入日志”，在“示例样本”标签页选择“导入样本”，然后在告警行选择“调查”。在空库首次导入时预计新增 5 条事件并生成 1 条告警。再次导入同一批样本时预计新增 0 条、重复 5 条。Vite 默认将 `/api` 代理到本机后端，可用 `DEMO_BACKEND_URL` 覆盖后端地址。[告警工作台](http://127.0.0.1:5173)
 
 在 `frontend/` 执行 `bun run build` 可检查 TypeScript 并构建静态文件。
 
-页面也支持导入原始 SSH 文本。展开“导入 SSH 文本日志”，用“填入合成样本”观察有效记录、拒绝原因和告警证据。传统 syslog 时间需要日志来源的年份和时区。[SSH 文本导入学习笔记](docs/learning/ssh-text-ingestion.md)
+页面也支持导入原始 SSH 文本。在“导入日志”的“SSH 文本”标签页用“填入合成样本”观察有效记录、拒绝原因和告警证据。传统 syslog 时间需要日志来源的年份和时区。[SSH 文本导入学习笔记](docs/learning/ssh-text-ingestion.md)
 
 ## Nginx 日志导入
 
-在告警工作台展开“导入 Nginx 文本日志”，填入合成样本并导入。示例预期入库 21 条、拒绝 1 条并生成一条 HTTP 4xx 告警。导入返回行号、拒绝原因、统计及前 10 条脱敏解析结果。API 为 `POST /api/v1/demo/sources/{sourceKey}/nginx-text`，请求体为 UTF-8 `text/plain`，每批最多 100 行、64 KiB，需登录并提交 CSRF Token。
+在告警页点击“导入日志”，切换到“Nginx 文本”标签页，填入合成样本并导入。示例预期入库 21 条、拒绝 1 条并生成一条 HTTP 4xx 告警。导入返回行号、拒绝原因、统计及前 10 条脱敏解析结果。API 为 `POST /api/v1/demo/sources/{sourceKey}/nginx-text`，请求体为 UTF-8 `text/plain`，每批最多 100 行、64 KiB，需登录并提交 CSRF Token。
 
 只保存源 IP、UTC 时间、HTTP 方法、状态码和脱敏路径。比如 `/api/v1/users/42?token=demo` 保存为 `/api/v1/users/:redacted`，未知路由保存为 `/:redacted`。用户、查询串、Referer、User-Agent 和原始行均不入库。Combined 文本没有稳定事件 ID，重放会再次计数。SSH JSON 仍按来源和外部事件 ID 去重。[Nginx 日志导入学习笔记](docs/learning/nginx-log-ingestion.md)
 
@@ -80,7 +80,7 @@ bun run dev
 
 ## 本地 Mock 告警分析
 
-登录后在告警工作台导入 SSH 示例，选择「查看证据」→「开始 Mock 分析」。任务完成后可核对规则严重度、Mock 风险评估、证据引用、候选知识和调查建议。「重新分析」会保留原记录并采集新的证据快照。管理员可先给共享知识文档建立索引，观察本次分析是否引用了对应的文档版本；没有可用知识时提供仅基于告警证据的结果。
+登录后在告警页导入 SSH 示例，选择「调查」→「开始分析」。任务完成后可核对规则严重度、Mock 风险评估、证据引用、候选知识和调查建议。「重新分析」会保留原记录并采集新的证据快照。管理员可先给共享知识文档建立索引，观察本次分析是否引用了对应的文档版本；没有可用知识时提供仅基于告警证据的结果。
 
 新版后端启动时应用 V008。设置 Spring 属性 `analysis.mock.enabled=false` 可停用 Mock，任务状态会标记已跳过。该流程在本机运行，无需云端凭据。[Mock RAG 学习笔记](docs/learning/mock-rag-analysis.md)
 
