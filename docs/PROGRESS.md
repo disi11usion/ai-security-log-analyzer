@@ -1,6 +1,6 @@
 # 开发进度
 
-更新日期 2026-12-09
+更新日期 2026-12-11
 
 ## 当前交付
 
@@ -217,6 +217,15 @@ JDK 25.0.2 运行 Maven Wrapper `clean package`，22 项测试通过。隔离 Po
 
 2026-12-10 两阶段修订基于 `dev` 的 `428cd0f`。核对任务日期、依赖、文档链接与 Markdown diff。本轮只修订文档，未重新运行应用、构建或数据库测试。
 
+## ONBOARD-CLAUDE-001 首次审查与 LOG-003 契约 · DRAFT DELIVERED
+
+2026-12-11 基于 `dev` 的 `b795c1a` 完成只读审查。JDK 25.0.2 运行 Maven Wrapper `test`，22 项通过；`bun install --frozen-lockfile` 与 `bun run build` 通过。PostgreSQL 集成脚本、迁移与浏览器验收本次为 NOT RUN。审查报告见 [Claude Onboarding Report](https://claude.ai/artifact/7DCQ4jKAEUqdWNNJfVaP57)。
+
+- 负责人批准 ENG-001 规格，并把分析任务租约测试列入验收（审查发现 F1：分析任务不续约，完成写入为 0 行时没有记录）。
+- 负责人确认在 LOG-003 实现 ADR-003 的检测队列（F3），并要求同时定义无 ID 日志的接收幂等（F2）。新增 [LOG-003 实施计划](plans/LOG-003-Detection-Queue-and-Ingestion-Idempotency.md)，并为 ADR-003 补充实施状态。REV-002、架构和数据库规划同步加上链接。
+- 负责人批准：LOG-003 拆为 LOG-003A（服务端检测队列、水位与迟到、批次幂等）和 LOG-003B（采集、凭据、检查点），LOG-003A 在 AI-003 之前完成；导入 API 改为返回批次与检测状态；迟到与未来时间容差均为 5 分钟。具体日期未调整，按任务顺序执行。
+- 本次只修改 Markdown，未改代码与迁移。
+
 ## 修订后的开发路线
 
 以下基线已经交付本地路径，历史任务保留：
@@ -231,7 +240,7 @@ JDK 25.0.2 运行 Maven Wrapper `clean package`，22 项测试通过。隔离 Po
 
 | 计划里程碑 | 任务链 | 验收依据 |
 |---|---|---|
-| 2026-12-22 · Feature Complete | ENG-001 → ENG-002 → AI-002A/B/C → AI-003 → ANO-001A/B → LOG-003 → ALT-001 → REP-001 → CORE-001 | 在隔离库用合成数据验证持续采集、两种检测、自动分析、调查、看板及 Markdown 报告。真实模型待授权时采用 Mock，并单列待验内容 |
+| 2026-12-22 · Feature Complete | ENG-001 → ENG-002 → AI-002A/B/C → LOG-003A → AI-003 → ANO-001A/B → LOG-003B → ALT-001 → REP-001 → CORE-001 | 在隔离库用合成数据验证持续采集、两种检测、自动分析、调查、看板及 Markdown 报告。真实模型待授权时采用 Mock，并单列待验内容 |
 | 2026-12-29 · Release Ready | OBS-001/002 → PERF-001/002 → CF-001（P2） → DEP-001 → FINAL-001 | 完整回归、迁移和权限、监控与异步追踪、性能结果、三个故障案例、Compose 部署及恢复。真实模型与公网验收分别以授权和实测为准 |
 
 真实试运行以 AI-002C 安全、账本和最低运行诊断通过为前置。ANO-001B 先用合成覆盖验证窗口契约，LOG-003 再接入采集覆盖，CF-001 不阻塞里程碑。下一项按[精简 ENG-001 指令](plans/ENG-001-Software-Engineering-and-Automated-Testing.md)执行。
