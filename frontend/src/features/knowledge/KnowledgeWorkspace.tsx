@@ -1,5 +1,5 @@
 import { Button, Drawer, Table } from '@heroui/react'
-import { BookOpen, Plus, X } from 'lucide-react'
+import { BookOpen, Plus } from 'lucide-react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { flexRender, getCoreRowModel, useReactTable, type ColumnDef } from '@tanstack/react-table'
 import { useState, type FormEvent } from 'react'
@@ -47,7 +47,7 @@ export function KnowledgeWorkspace() {
         actions={admin && <Button onPress={() => setImporting(true)}><Plus size={16} aria-hidden />导入文档</Button>}
       />
       <KnowledgeSearch />
-      <div className={selected ? 'knowledge-split has-detail' : 'knowledge-split'}>
+      <div className="knowledge-split">
         <section className="panel" aria-labelledby="knowledge-list">
           <div className="panel-head"><h2 id="knowledge-list">文档</h2></div>
           {documents.isPending && <Loading label="正在读取文档" />}
@@ -89,8 +89,19 @@ export function KnowledgeWorkspace() {
             </>
           )}
         </section>
-        {selected && <DocumentPanel key={selected} id={selected} admin={admin} close={() => setSelected(undefined)} />}
       </div>
+
+      <Drawer>
+        <Drawer.Backdrop isOpen={selected !== undefined} onOpenChange={open => { if (!open) setSelected(undefined) }}>
+          <Drawer.Content placement="right">
+            <Drawer.Dialog className="side-dialog">
+              <Drawer.CloseTrigger aria-label="关闭文档详情" />
+              <Drawer.Header><Drawer.Heading>文档详情</Drawer.Heading></Drawer.Header>
+              <Drawer.Body>{selected && <DocumentPanel key={selected} id={selected} admin={admin} />}</Drawer.Body>
+            </Drawer.Dialog>
+          </Drawer.Content>
+        </Drawer.Backdrop>
+      </Drawer>
 
       {admin && (
         <Drawer>
@@ -102,6 +113,7 @@ export function KnowledgeWorkspace() {
                 <Drawer.Body>
                   <UploadForm create submitUpload={createDocument} onUploaded={async result => {
                     setPage(0)
+                    setImporting(false)
                     setSelected(result.documentId)
                     await client.invalidateQueries({ queryKey: knowledgeKey })
                   }} />
@@ -115,7 +127,7 @@ export function KnowledgeWorkspace() {
   )
 }
 
-function DocumentPanel({ id, admin, close }: { id: string; admin: boolean; close: () => void }) {
+function DocumentPanel({ id, admin }: { id: string; admin: boolean }) {
   const client = useQueryClient()
   const base = [...knowledgeKey, id]
   const [versionPage, setVersionPage] = useState(0)
@@ -132,21 +144,20 @@ function DocumentPanel({ id, admin, close }: { id: string; admin: boolean; close
 
   const current = document.data
   return (
-    <section className="panel" aria-labelledby="document-detail">
-      <div className="panel-head">
-        <h2 id="document-detail">{current?.title ?? '文档详情'}</h2>
-        <Button variant="ghost" size="sm" onPress={close}><X size={15} aria-hidden />关闭</Button>
-      </div>
+    <>
       {document.isPending && <Loading label="正在读取文档详情" />}
       {document.isError && <QueryFailure error={document.error} retry={document.refetch} />}
       {document.isSuccess && current && (
-        <div className="panel-body stack" style={{ overflowWrap: 'anywhere' }}>
-          <dl className="facts" style={{ borderTop: 0, paddingTop: 0 }}>
-            <div><dt>状态</dt><dd><span className="tag" data-tone={statusTones[current.status]}>{statusLabels[current.status]}</span></dd></div>
+        <div className="stack" style={{ overflowWrap: 'anywhere', gap: '1.5rem' }}>
+          <div className="dossier-head">
+            <span className="tag" data-tone={statusTones[current.status]} style={{ justifySelf: 'start' }}>{statusLabels[current.status]}</span>
+            <h2>{current.title}</h2>
+          </div>
+          <dl className="facts">
             <div><dt>可见性</dt><dd>{visibilityLabels[current.visibility]}</dd></div>
-            <div className="wide"><dt>来源</dt><dd>{current.source}</dd></div>
             <div><dt>许可</dt><dd>{current.license}</dd></div>
-            <div><dt>更新于（UTC）</dt><dd>{formatTime(current.updatedAt)}</dd></div>
+            <div className="wide"><dt>来源</dt><dd>{current.source}</dd></div>
+            <div className="wide"><dt>更新于（UTC）</dt><dd>{formatTime(current.updatedAt)}</dd></div>
           </dl>
           {lifecycle.isError && <Notice tone="error">{lifecycle.error.message}</Notice>}
           {lifecycle.isSuccess && <Notice tone="ok">文档状态已更新。</Notice>}
@@ -201,7 +212,7 @@ function DocumentPanel({ id, admin, close }: { id: string; admin: boolean; close
           )}
         </div>
       )}
-    </section>
+    </>
   )
 }
 
