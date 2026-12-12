@@ -6,11 +6,11 @@
 
 **当前可运行。** 本地认证、合成 SSH/Nginx 导入、三条固定窗口规则、证据分页、日志查询、知识文档版本与分块。开发环境使用 Java 25、Spring Boot 4.2 和 Spring AI 2.1，并通过 JdbcClient 与 Flyway 使用 PostgreSQL。前端使用 React/Vite。
 
-**当前进度。** QA-001 已交付混合检索、窗口证据统计与结构化引用校验，继续支持本地 Mock 分析。REV-002 把架构审查、可重复测试与运行质量纳入交付目标。下一项 ENG-001 先复用构建和一条隔离数据库烟测。2026 年 12 月 22 日计划冻结核心闭环，12 月 29 日计划完成监控、性能、部署与发布验收。真实模型的外部调用仍需通过出站门禁并获得单独授权。知识库是分析基础设施，手工检索用于辅助调查。[架构](docs/ARCHITECTURE.md) · [两阶段开发计划](docs/plans/REV-002-December-Two-Stage-Sprint.md) · [开发进度](docs/PROGRESS.md#修订后的开发路线) · [KB-002 实施指令](docs/plans/KB-002-Embedding-and-Semantic-Retrieval.md)
+**当前进度。** QA-001 已交付混合检索、窗口证据统计与结构化引用校验，继续支持本地 Mock 分析。REV-002 把架构审查、可重复测试与运行质量纳入交付目标。[ENG-001](docs/learning/eng-001-core-checks.md) 已完成本地构建、隔离库烟测和分析租约验证，待评审。[ENG-002](docs/learning/eng-002-ci-baseline.md) 已提供 CI 工作流和本地覆盖率基线，GitHub 运行待验证。2026 年 12 月 22 日计划冻结核心闭环，12 月 29 日计划完成监控、性能、部署与发布验收。真实模型的外部调用仍需通过出站门禁并获得单独授权。知识库是分析基础设施，手工检索用于辅助调查。[架构](docs/ARCHITECTURE.md) · [两阶段开发计划](docs/plans/REV-002-December-Two-Stage-Sprint.md) · [开发进度](docs/PROGRESS.md#修订后的开发路线) · [KB-002 实施指令](docs/plans/KB-002-Embedding-and-Semantic-Retrieval.md)
 
 ## 本地运行
 
-准备 Java 25 和正在运行的本机 PostgreSQL，确保 PostgreSQL 服务端已安装与其主版本匹配的 pgvector。首次使用时创建一个空的 `security_log_analyzer` 数据库，并将 [backend/.env.example](backend/.env.example) 复制到 Git 忽略的 `backend/.env`。填写本机 PostgreSQL 的连接配置。首次启动时，在同一个 `backend/.env` 中填写 `AUTH_BOOTSTRAP_USERNAME` 和 `AUTH_BOOTSTRAP_PASSWORD` 创建本地管理员。密码要求 6–36 个 UTF-8 字节，建议将文件权限设为 `0600`。
+准备 Java 25、本机 PostgreSQL 19.x 和 pgvector 1.x。使用项目 Maven Wrapper（Maven 3.9.11），前端使用 Bun ^1.4.5，运行集成测试还需要 Python ^3.15.2。版本范围及验证方法见 [ENG-002](docs/learning/eng-002-ci-baseline.md)。首次使用时创建一个空的 `security_log_analyzer` 数据库，并将 [backend/.env.example](backend/.env.example) 复制到 Git 忽略的 `backend/.env`。填写本机 PostgreSQL 的连接配置。首次启动时，在同一个 `backend/.env` 中填写 `AUTH_BOOTSTRAP_USERNAME` 和 `AUTH_BOOTSTRAP_PASSWORD` 创建本地管理员。密码要求 6–36 个 UTF-8 字节，建议将文件权限设为 `0600`。
 
 ```bash
 cd backend

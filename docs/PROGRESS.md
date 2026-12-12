@@ -1,6 +1,6 @@
 # 开发进度
 
-更新日期 2026-12-11
+更新日期 2026-12-12
 
 ## 当前交付
 
@@ -234,6 +234,21 @@ JDK 25.0.2 运行 Maven Wrapper `clean package`，22 项测试通过。隔离 Po
 - 运行 `bun run build`，类型检查与构建通过，仍有主包体积提示。使用不进仓库的合成 mock 服务在桌面和移动尺寸截图检查主要页面。真实后端联调、浏览器自动化测试为 NOT RUN。
 - 未围绕同步 `alertsUpdated` 新建 UI，待 LOG-003A 契约落地后替换为批次与检测状态。待负责人评审视觉方向。
 
+## ENG-001 模块审查与核心测试 · DRAFT DELIVERED
+
+- 2026-12-12，基于 `dev@e54df6d`。更新 README、本进度、[学习笔记与复验命令](learning/eng-001-core-checks.md) 和 `backend/scripts/check-mock-analysis.py`。仅自审，待独立评审和负责人确认。
+- `(cd backend && ./mvnw package)` 通过 22 个测试，`(cd frontend && bun run build)` 通过，主包仍超过 500 kB。两个隔离空库各成功应用 9 条迁移，`check-demo.py` 与 `check-mock-analysis.py` 通过。新增租约拒写、有效写入、重领快照与耗尽终态断言。
+- F1 的未续约和零行更新缺少诊断仍待处理。未改生产行为，未跑浏览器联调、CI、覆盖率和全量回归。下一项 ENG-002 复用上述命令建立 CI 报告。
+
+## ENG-002 CI 与覆盖率基线 · DRAFT DELIVERED
+
+- 2026-12-12，`dev@e54df6d` 加本地 ENG-001。新增 [工作流](../.github/workflows/ci.yml)、`backend/scripts/` 下的 check-core.py、quality-report.py、scan-dependencies.sh。更新 backend/pom.xml、README、质量策略、本进度与[学习笔记和复验命令](learning/eng-002-ci-baseline.md)。
+- 本地 `./mvnw -B -ntp -Pcoverage verify` 22 测试通过，JUnit 行 26.62%、分支 31.11%。Bun 冻结安装及构建通过，保留体积警告。两轮隔离库迁移与核心测试通过。jdeps 13 条跨模块依赖。Trivy 识别 JAR 80 包及 Bun 144 包，本次 0 条发现。actionlint 通过。
+- 2026-12-12 按负责人要求将 CI 与本地主版本统一为 PostgreSQL 19。更新 ci.yml、check-core.py 及 ENG-002 学习笔记。actionlint 通过，`python3 backend/scripts/check-core.py` 两套测试均报告 PostgreSQL 19.0、pgvector 1.0.0、9 条迁移成功。模拟 16.10 被拒绝，19.1 被接受。
+- 2026-12-12 更新 frontend/package.json 和 ENG-002 学习笔记，显式用 Bun 执行 tsc 和 Vite。临时 node 替身让旧命令以 91 退出，新命令在同一环境下通过 `bun install --frozen-lockfile --offline` 和 `bun run build`，普通环境复跑构建通过，主包体积警告仍在。CI 沿用 Bun 1.4.5。
+- 2026-12-12 更新 ci.yml、frontend/package.json、check-core.py、README 与学习笔记，新增 check-toolchain.py。CI 固定 Python 3.15.3，兼容下限 3.15.2。工具链检查通过 Java 25.0.2、Maven 3.9.11、Bun 1.4.5。actionlint、Maven 离线 verify（22 测试）、Bun 离线冻结安装与构建、两套 PostgreSQL 19.0 / pgvector 1.0.0 集成测试及版本边界检查通过。
+- 仅自审。GitHub Actions 上的 Ubuntu 安装、远端测试和制品下载 NOT RUN。未推送、未启用阻断阈值，待独立评审和负责人确认。后续验证远端 CI，业务顺序为 AI-002A 本地 Mock 适配准备。
+
 ## 修订后的开发路线
 
 以下基线已经交付本地路径，历史任务保留：
@@ -251,4 +266,4 @@ JDK 25.0.2 运行 Maven Wrapper `clean package`，22 项测试通过。隔离 Po
 | 2026-12-22 · Feature Complete | ENG-001 → ENG-002 → AI-002A/B/C → LOG-003A → AI-003 → ANO-001A/B → LOG-003B → ALT-001 → REP-001 → CORE-001 | 在隔离库用合成数据验证持续采集、两种检测、自动分析、调查、看板及 Markdown 报告。真实模型待授权时采用 Mock，并单列待验内容 |
 | 2026-12-29 · Release Ready | OBS-001/002 → PERF-001/002 → CF-001（P2） → DEP-001 → FINAL-001 | 完整回归、迁移和权限、监控与异步追踪、性能结果、三个故障案例、Compose 部署及恢复。真实模型与公网验收分别以授权和实测为准 |
 
-真实试运行以 AI-002C 安全、账本和最低运行诊断通过为前置。ANO-001B 先用合成覆盖验证窗口契约，LOG-003 再接入采集覆盖，CF-001 不阻塞里程碑。下一项按[精简 ENG-001 指令](plans/ENG-001-Software-Engineering-and-Automated-Testing.md)执行。
+真实试运行以 AI-002C 安全、账本和最低运行诊断通过为前置。ANO-001B 先用合成覆盖验证窗口契约，LOG-003 再接入采集覆盖，CF-001 不阻塞里程碑。[ENG-002](learning/eng-002-ci-baseline.md) 待远端验证，下一业务切片见 [AI-002A](plans/AI-002-Real-LLM-Integration.md)。

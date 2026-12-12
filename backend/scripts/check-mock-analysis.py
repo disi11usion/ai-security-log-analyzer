@@ -5,6 +5,7 @@ import base64
 from concurrent.futures import ThreadPoolExecutor
 import json
 import os
+from pathlib import Path
 import re
 import subprocess
 from time import monotonic, sleep
@@ -32,7 +33,8 @@ def call(path, status=200, *, client=admin, **kwargs):
 
 def sql(query):
     return subprocess.run(['psql', '-XqAt', '-v', 'ON_ERROR_STOP=1', '-v', f'admin={os.environ["AUTH_TEST_USERNAME"]}',
-                           '--dbname', args.database], input=query, text=True, check=True, capture_output=True).stdout.strip()
+                           '--dbname', args.database], input=query, text=True, check=True, timeout=15,
+                          capture_output=True).stdout.strip()
 
 
 cookie = UUID(base64.b64decode(admin.session_cookie(), validate=True).decode())
@@ -164,17 +166,56 @@ assert weak['summary']['status'] == 'SUCCEEDED' and weak['result']['retrievalOut
 assert weak['result']['citations'] == [] and weak['result']['output']['knowledgeReferences'] == []
 
 
-# Retry an abandoned lease from the same immutable snapshot, and reject a revoked requester.
-existing = UUID(result['summary']['id'])
-expired = UUID(sql(f"""
+def running_copy(existing, attempt):
+    return f"""
 INSERT INTO alert_analysis (alert_id, requested_by, authorization_version, request_key, status, evidence_snapshot,
   evidence_fingerprint, model_version, prompt_version, attempt, lease_id, lease_until)
 SELECT alert_id, requested_by, authorization_version, gen_random_uuid(), 'RUNNING', evidence_snapshot,
-  evidence_fingerprint, model_version, prompt_version, 1, gen_random_uuid(), now() - interval '1 second'
-FROM alert_analysis WHERE id = '{existing}' RETURNING id;
-"""))
-assert wait_analysis(f'/analyses/{expired}')['summary']['status'] == 'SUCCEEDED'
+  evidence_fingerprint, model_version, prompt_version, {attempt}, gen_random_uuid(), now() - interval '1 second'
+FROM alert_analysis WHERE id = '{existing}'"""
+
+
+def check_completion_guard(existing):
+    # Exercise the production UPDATE. The worker cannot see this uncommitted fixture.
+    complete = (Path(__file__).resolve().parents[1] / 'src/main/resources/sql/analysis/complete.sql').read_text()
+    old, current = uuid4(), uuid4()
+
+    def finish(lease):
+        return f"""
+        SELECT quote_literal('{lease}') AS lease \\gset
+        WITH written AS ({complete} RETURNING id) SELECT count(*) FROM written;
+        """
+
+    counts = sql(f"""
+        BEGIN;
+        {running_copy(existing, 1)} RETURNING quote_literal(id) AS id \\gset
+        SELECT quote_literal('FAILED') AS status, quote_literal('ANALYSIS_FAILED') AS reason,
+               'NULL' AS result \\gset
+        UPDATE alert_analysis SET lease_id = '{old}' WHERE id = :id;
+        {finish(old)}
+        UPDATE alert_analysis SET lease_id = '{current}', lease_until = now() + interval '60 seconds',
+            attempt = 2 WHERE id = :id;
+        {finish(old)}
+        {finish(current)}
+        ROLLBACK;
+    """).splitlines()
+    assert counts == ['0', '0', '1'], f'expired, superseded, current lease writes: {counts}'
+
+
+existing = UUID(result['summary']['id'])
+check_completion_guard(existing)
+expired = UUID(sql(running_copy(existing, 1) + ' RETURNING id;'))
+recovered = wait_analysis(f'/analyses/{expired}')
+assert recovered['summary']['status'] == 'SUCCEEDED'
+assert recovered['evidence'] == result['evidence']
 assert sql(f"SELECT attempt FROM alert_analysis WHERE id = '{expired}';") == '2'
+exhausted = UUID(sql(running_copy(existing, 3) + ' RETURNING id;'))
+failed = wait_analysis(f'/analyses/{exhausted}')
+assert failed['summary']['status'] == 'FAILED' and failed['summary']['reasonCode'] == 'LEASE_EXHAUSTED'
+assert sql(f"""SELECT attempt, lease_id IS NULL, lease_until IS NULL, analysis_result IS NULL
+               FROM alert_analysis WHERE id = '{exhausted}';""") == '3|t|t|t'
+print('PASS: expired and superseded writes rejected, current lease accepted, snapshot recovery and exhaustion.')
+
 revoked = UUID(sql(f"""
 UPDATE app_user SET enabled = false WHERE username = 'ai001_analyst';
 INSERT INTO alert_analysis (alert_id, requested_by, authorization_version, request_key, evidence_snapshot,
