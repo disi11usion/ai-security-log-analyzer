@@ -1,12 +1,10 @@
 package com.aisecurityloganalyzer.analysis.application;
 
 import com.aisecurityloganalyzer.analysis.model.Analysis.*;
-import org.springframework.stereotype.Component;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.util.List;
 
-@Component
 class MockAnalysisModel implements AnalysisModel {
     private final JsonMapper json;
 

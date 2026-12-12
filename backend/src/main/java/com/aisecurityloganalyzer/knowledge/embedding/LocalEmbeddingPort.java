@@ -18,14 +18,24 @@ import java.util.stream.IntStream;
 @Component
 final class LocalEmbeddingPort implements EmbeddingPort {
     private final boolean enabled;
+    private final BgeM3EmbeddingModel fixture;
 
-    LocalEmbeddingPort(@Value("${knowledge.embedding.enabled:true}") boolean enabled) {
+    LocalEmbeddingPort(@Value("${knowledge.embedding.enabled:true}") boolean enabled,
+                       @Value("${knowledge.embedding.bge-fixture-port:0}") int fixturePort) {
         this.enabled = enabled;
+        this.fixture = fixturePort == 0 ? null : BgeM3EmbeddingModel.loopback(fixturePort);
     }
 
     @Override
     public boolean supports(Space space) {
-        return enabled && space.provider().equals("mock") && space.model().equals("lexical-hash")
+        if (!enabled || !space.provider().equals("mock")) {
+            return false;
+        }
+        if (BgeM3EmbeddingModel.MODEL.equals(space.model())) {
+            return fixture != null && space.dimensions() == BgeM3EmbeddingModel.DIMENSIONS
+                    && space.modelRevision().equals("fixture-v1") && space.preprocessor().equals("raw-v1");
+        }
+        return space.model().equals("lexical-hash")
                 && space.modelRevision().equals("1") && space.preprocessor().equals("unicode-terms-v1");
     }
 
@@ -34,7 +44,8 @@ final class LocalEmbeddingPort implements EmbeddingPort {
         if (!supports(space)) {
             throw new IllegalStateException("Embedding space is disabled");
         }
-        return SpringAiEmbeddingAdapter.embed(new MockModel(space.dimensions()), space.dimensions(), texts);
+        EmbeddingModel model = BgeM3EmbeddingModel.MODEL.equals(space.model()) ? fixture : new MockModel(space.dimensions());
+        return SpringAiEmbeddingAdapter.embed(model, space.dimensions(), texts);
     }
 
     private record MockModel(int dimensions) implements EmbeddingModel {

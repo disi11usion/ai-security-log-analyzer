@@ -6,7 +6,7 @@
 
 **当前可运行。** 本地认证、合成 SSH/Nginx 导入、三条固定窗口规则、证据分页、日志查询、知识文档版本与分块。开发环境使用 Java 25、Spring Boot 4.2 和 Spring AI 2.1，并通过 JdbcClient 与 Flyway 使用 PostgreSQL。前端使用 React/Vite。
 
-**当前进度。** QA-001 已交付混合检索、窗口证据统计与结构化引用校验，继续支持本地 Mock 分析。REV-002 把架构审查、可重复测试与运行质量纳入交付目标。[ENG-001](docs/learning/eng-001-core-checks.md) 已完成本地构建、隔离库烟测和分析租约验证，待评审。[ENG-002](docs/learning/eng-002-ci-baseline.md) 已提供 CI 工作流和本地覆盖率基线，GitHub 运行待验证。2026 年 12 月 22 日计划冻结核心闭环，12 月 29 日计划完成监控、性能、部署与发布验收。真实模型的外部调用仍需通过出站门禁并获得单独授权。知识库是分析基础设施，手工检索用于辅助调查。[架构](docs/ARCHITECTURE.md) · [两阶段开发计划](docs/plans/REV-002-December-Two-Stage-Sprint.md) · [开发进度](docs/PROGRESS.md#修订后的开发路线) · [KB-002 实施指令](docs/plans/KB-002-Embedding-and-Semantic-Retrieval.md)
+**当前进度。** QA-001 已交付混合检索、窗口证据统计与结构化引用校验，继续支持本地 Mock 分析。REV-002 把架构审查、可重复测试与运行质量纳入交付目标。[ENG-001](docs/learning/eng-001-core-checks.md) 已完成本地构建、隔离库烟测和分析租约验证，待评审。[ENG-002](docs/learning/eng-002-ci-baseline.md) 已通过[首次 GitHub Actions 验证](https://github.com/disi11usion/ai-security-log-analyzer/actions/runs/48937500288)。2026 年 12 月 22 日计划冻结核心闭环，12 月 29 日计划完成监控、性能、部署与发布验收。真实模型的外部调用仍需通过出站门禁并获得单独授权。知识库是分析基础设施，手工检索用于辅助调查。[架构](docs/ARCHITECTURE.md) · [两阶段开发计划](docs/plans/REV-002-December-Two-Stage-Sprint.md) · [开发进度](docs/PROGRESS.md#修订后的开发路线) · [KB-002 实施指令](docs/plans/KB-002-Embedding-and-Semantic-Retrieval.md)
 
 ## 本地运行
 
@@ -70,7 +70,7 @@ bun run dev
 
 文档上传后为 `CHUNKED`。管理员在文档详情的最新版本上点击「构建检索索引」，等待索引发布，再在「检索知识片段」输入查询并按语料类别筛选。结果带正文章节、原文区间和版本来源。分析员可检索已发布的共享文档。JAR 启动时由 Flyway 应用 V007，已有文档也可按同一方式建立索引。
 
-本地默认使用 256 维 Mock 词项向量验证检索流程。Mock 不具备语义推理能力，真实云端模型及预算接入待授权。可通过 Spring 属性 `knowledge.embedding.enabled=false` 禁用向量检索与构建。[检索学习笔记](docs/learning/semantic-retrieval.md) · [知识库笔记](docs/learning/knowledge-base.md) · [分块笔记](docs/learning/text-chunking.md)
+本地默认使用 256 维 Mock 词项向量验证检索流程。[AI-002A](docs/learning/ai-002a-bge-m3.md) 在隔离测试库通过回环 HTTP 替身验证 1024 维索引重建与切换，不需要云端凭据。Mock 不具备语义推理能力，真实云端模型及预算接入待授权。可通过 Spring 属性 `knowledge.embedding.enabled=false` 禁用向量检索与构建。[检索学习笔记](docs/learning/semantic-retrieval.md) · [知识库笔记](docs/learning/knowledge-base.md) · [分块笔记](docs/learning/text-chunking.md)
 
 ## QA-001 检索质量与证据增强
 
@@ -79,6 +79,8 @@ bun run dev
 告警分析展示完整可读窗口统计、代表性日志样本、可复核的已观察事实和待验证假设。质量结果请分开看本地检索、Mock 工程验证与待授权的真实 LLM 评价。[实验](docs/evaluation/qa-001-results.md) · [原理](docs/learning/hybrid-search.md)
 
 ## 本地 Mock 告警分析
+
+默认模型仍为本地 Mock。构建后从仓库根目录运行 `python3 backend/scripts/check-core.py`，会在独立测试库使用无密钥的 [AI-002B Chat HTTP 替身](docs/learning/ai-002b-chat.md) 验证请求与分析结果。若 Chat 使用的知识已撤回，重新查询时会隐藏生成内容并保留原始告警证据。
 
 登录后在告警页导入 SSH 示例，选择「调查」→「开始分析」。任务完成后可核对规则严重度、Mock 风险评估、证据引用、候选知识和调查建议。「重新分析」会保留原记录并采集新的证据快照。管理员可先给共享知识文档建立索引，观察本次分析是否引用了对应的文档版本；没有可用知识时提供仅基于告警证据的结果。
 

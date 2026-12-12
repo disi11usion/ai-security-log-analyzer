@@ -1,5 +1,6 @@
 """Run ENG-002 against a private native PostgreSQL cluster and the packaged Mock application."""
 
+from contextlib import nullcontext
 import os
 import re
 from pathlib import Path
@@ -9,6 +10,9 @@ import subprocess
 import sys
 import tempfile
 import time
+
+from bge_fixture import bge_fixture
+from chat_fixture import chat_fixture
 
 BACKEND = Path(__file__).resolve().parents[1]
 TARGET = BACKEND / 'target'
@@ -51,16 +55,24 @@ def check_database(env, database):
 
 
 def check_suite(env, jar, suite, work):
-    database = 'auth_test_ai001_' + suite.replace('-', '_')
+    vector = suite == 'vector-retrieval'
+    chat = suite == 'chat-analysis'
+    fixture = {'vector-retrieval': bge_fixture, 'chat-analysis': chat_fixture}.get(suite, nullcontext)
+    database = 'auth_test_vector_ai002a' if vector else 'auth_test_ai001_' + suite.replace('-', '_')
     run(env, 'createdb', database)
-    port = free_port()
-    app_env = dict(env, SERVER_PORT=port, SERVER_ADDRESS='127.0.0.1',
+    app_env = dict(env, SERVER_ADDRESS='127.0.0.1',
                    DATABASE_URL=f"jdbc:postgresql://127.0.0.1:{env['PGPORT']}/{database}",
                    DATABASE_USERNAME=env['PGUSER'], DATABASE_PASSWORD=env['PGPASSWORD'],
                    AUTH_BOOTSTRAP_USERNAME=env['AUTH_TEST_USERNAME'],
                    AUTH_BOOTSTRAP_PASSWORD=env['AUTH_TEST_PASSWORD'])
     log = work / 'startup.log'
-    with log.open('w') as output:
+    with log.open('w') as output, fixture() as fixture_port:
+        if vector:
+            app_env['KNOWLEDGE_EMBEDDING_BGE_FIXTURE_PORT'] = str(fixture_port)
+        if chat:
+            app_env['ANALYSIS_CHAT_FIXTURE_PORT'] = str(fixture_port)
+        port = free_port()
+        app_env['SERVER_PORT'] = port
         app = subprocess.Popen(['java', '-jar', jar], env=app_env, cwd=work,
                                stdout=output, stderr=subprocess.STDOUT)
         try:
@@ -73,8 +85,13 @@ def check_suite(env, jar, suite, work):
             else:
                 raise TimeoutError('Application startup exceeded 60 seconds')
             evidence = check_database(env, database)
-            args = ['--database', database] if suite == 'mock-analysis' else []
-            run(env, sys.executable, BACKEND / 'scripts' / f'check-{suite}.py', '--port', port, *args)
+            args = ['--database', database] if suite != 'demo' else []
+            if vector:
+                args.append('--bge-fixture')
+            if chat:
+                args.append('--chat-fixture')
+            script = 'mock-analysis' if chat else suite
+            run(env, sys.executable, BACKEND / 'scripts' / f'check-{script}.py', '--port', port, *args)
             return evidence
         finally:
             app.terminate()
@@ -102,7 +119,7 @@ def main():
                        capture_output=True)
         run(env, 'pg_ctl', '-o', f"-h 127.0.0.1 -p {env['PGPORT']} -k ''", '-l', 'db.log', '-w', 'start')
         try:
-            for suite in ('demo', 'mock-analysis'):
+            for suite in ('demo', 'mock-analysis', 'vector-retrieval', 'chat-analysis'):
                 print(f'Running {suite}', flush=True)
                 try:
                     evidence = check_suite(env, jar, suite, work)

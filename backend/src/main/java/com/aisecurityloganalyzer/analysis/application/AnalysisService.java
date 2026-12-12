@@ -39,7 +39,7 @@ public class AnalysisService {
         UUID id = jobs.findRequest(alertId, account.id(), key).orElseGet(() -> {
             String snapshot = json.writeValueAsString(evidence.build(alertId));
             return jobs.enqueue(alertId, account.id(), account.version(), key, snapshot, sha256(snapshot),
-                    model.version(), AnalysisWorker.CONTEXT_VERSION);
+                    model.version(), model.promptVersion());
         });
         return jobs.detail(id).orElseThrow().summary();
     }
@@ -65,6 +65,11 @@ public class AnalysisService {
         var available = result.citations().stream().filter(allowed::contains).toList();
         var invalid = result.citations().stream().filter(citation -> !allowed.contains(citation)).map(Citation::alias).toList();
         var visibleContext = context.stream().filter(ref -> allowed.contains(ref.citation())).toList();
+        // A generated narrative can paraphrase even an uncited excerpt.
+        if (ChatAnalysisModel.VERSION.equals(stored.summary().modelVersion()) && allowed.size() != candidates.size()) {
+            var hidden = candidates.stream().filter(ref -> !allowed.contains(ref)).map(Citation::alias).distinct().toList();
+            return new Detail(stored.summary(), stored.evidence(), null, hidden);
+        }
         return new Detail(stored.summary(), stored.evidence(),
                 new Result(result.retrievalOutcome(), result.embeddingSpaceId(), available, result.output(),
                         visibleContext, result.contextLimitations()), invalid);

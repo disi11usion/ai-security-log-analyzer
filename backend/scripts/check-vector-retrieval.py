@@ -16,6 +16,7 @@ from auth_test_client import TestSession
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--port', type=int, required=True)
 parser.add_argument('--database', required=True)
+parser.add_argument('--bge-fixture', action='store_true')
 args = parser.parse_args()
 if not re.fullmatch(r'auth_test_vector_[a-z0-9_]+', args.database):
     parser.error('Use an empty disposable auth_test_vector_… database')
@@ -117,6 +118,33 @@ assert query()['space']['dimensions'] == 64
 call(f'/index-spaces/{space}/activate', status=204, method='POST')
 assert query()['space']['dimensions'] == 256
 
+# AI-002A: identical content rebuilt into a separate, explicitly synthetic space.
+if args.bge_fixture:
+    candidate = UUID(sql("""INSERT INTO embedding_space
+        (provider, model, model_revision, dimensions, metric, preprocessor)
+        VALUES ('mock','@cf/baai/bge-m3','fixture-v1',1024,'COSINE','raw-v1') RETURNING id;"""))
+    activate = f'/index-spaces/{candidate}/activate'
+    call(activate, status=409, method='POST')
+    bad_doc, bad_version = upload('fixture-wrong-dimension')
+    rejected = wait(enqueue(bad_doc, bad_version, space=candidate), 'FAILED')
+    assert rejected['processed'] == 0 and rejected['failureCode'] == 'INDEXING_FAILED'
+    call(activate, status=409, method='POST')
+    assert query(top_k=2)['items'] == hits
+    rebuild = enqueue(doc, first, space=candidate)
+    assert wait(rebuild)['processed'] == 2
+    assert query(top_k=2)['items'] == hits
+    call(activate, status=204, method='POST')
+    retrieved = query('timeline', top_k=2)
+    assert retrieved['space']['id'] == str(candidate) and retrieved['space']['dimensions'] == 1024
+    assert len(retrieved['items']) == 2 and 'timeline' in retrieved['items'][0]['content']
+    assert {row['indexId'] for row in retrieved['items']} == {rebuild}
+    for invalid in ('fixture-wrong-dimension', 'fixture-unavailable', 'fixture-redirect'):
+        unavailable = query(invalid)
+        assert unavailable['outcome'] == 'DEPENDENCY_UNAVAILABLE' and not unavailable['items']
+    call(f'/index-spaces/{space}/activate', status=204, method='POST')
+    assert query(top_k=2)['items'] == hits
+    print('PASS: AI-002A loopback contract, isolated rebuild, publication, rejection and rollback.')
+
 # A failed second batch must leave the old publication usable. Retry resumes saved chunks.
 _, updated = upload(''.join(f'# Part {i}\n\nssh identity version two {i}.\n\n' for i in range(30)), document=doc)
 sql(f"""
@@ -141,6 +169,9 @@ assert enqueue(doc, updated) == broken
 assert wait(broken)['processed'] == 30
 assert {hit['versionId'] for hit in query()['items']} == {str(updated)}
 enqueue(doc, first, status=409)
+if args.bge_fixture:
+    call(activate, status=409, method='POST')
+    assert query()['space']['id'] == str(space)
 
 restricted, private_version = upload('SSH identity private review.', visibility='RESTRICTED')
 fixture = Path(__file__).resolve().parents[2] / 'datasets/knowledge/ssh-brute-force.md'

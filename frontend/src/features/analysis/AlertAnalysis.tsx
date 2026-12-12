@@ -102,6 +102,9 @@ function AnalysisResult({ detail }: { detail: AnalysisDetail }) {
         </span>
         <span className="provenance">规则命中 {evidence.hitCount} 条 · 样本 {evidence.events.length} 条</span>
       </div>
+      {!result && detail.unavailableKnowledgeAliases.length > 0 && (
+        <Notice tone="info">分析使用的知识已不可用，已隐藏生成内容。可按当前证据重新分析。</Notice>
+      )}
       {statistics && (
         <div className="muted">
           <p>当前窗口可读 {statistics.observedCount} 条，样本省略 {statistics.omittedCount} 条（时间/状态分层 v{statistics.samplingVersion}）。</p>

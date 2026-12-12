@@ -1,0 +1,49 @@
+package com.aisecurityloganalyzer.analysis.application;
+
+import org.springframework.ai.chat.messages.AssistantMessage;
+import org.springframework.ai.chat.model.ChatModel;
+import org.springframework.ai.chat.model.ChatResponse;
+import org.springframework.ai.chat.model.Generation;
+import org.springframework.ai.chat.prompt.Prompt;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.StreamReadFeature;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.json.JsonMapper;
+
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+
+record FixtureChatModel(Function<byte[], byte[]> exchange) implements ChatModel {
+    private static final JsonMapper JSON = JsonMapper.builder()
+            .enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION)
+            .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS).build();
+
+    @Override
+    public ChatResponse call(Prompt prompt) {
+        var messages = List.of(Map.of("role", "system", "content", prompt.getSystemMessage().getText()),
+                Map.of("role", "user", "content", prompt.getUserMessage().getText()));
+        var body = JSON.writeValueAsBytes(Map.of("model", ChatAnalysisModel.VERSION, "messages", messages,
+                "response_format", Map.of("type", "json_object"), "stream", false));
+        byte[] response = exchange.apply(body);
+        try {
+            var root = JSON.readTree(response);
+            var choices = root.path("choices");
+            if (root.has("error") || !ChatAnalysisModel.VERSION.equals(root.path("model").asString())
+                    || !choices.isArray() || choices.size() != 1) {
+                throw new AnalysisOutputValidator.InvalidOutput();
+            }
+            var choice = choices.get(0);
+            var message = choice.path("message");
+            var content = message.path("content");
+            if (!"stop".equals(choice.path("finish_reason").asString())
+                    || !"assistant".equals(message.path("role").asString()) || !content.isString()
+                    || message.has("tool_calls") || message.has("function_call") || message.has("refusal")) {
+                throw new AnalysisOutputValidator.InvalidOutput();
+            }
+            return new ChatResponse(List.of(new Generation(new AssistantMessage(content.asString()))));
+        } catch (JacksonException malformed) {
+            throw new AnalysisOutputValidator.InvalidOutput();
+        }
+    }
+}
