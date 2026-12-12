@@ -1,7 +1,7 @@
 import { Button, Spinner } from '@heroui/react'
 import { useMutation } from '@tanstack/react-query'
-import { FileText } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
+import { Notice } from '../../shared/ui/page'
 import { importSshText } from './ingestion-api'
 
 const syntheticSample = [
@@ -27,35 +27,33 @@ export function SshTextImport({ onImported }: { onImported: () => Promise<void> 
   }
 
   return (
-    <details className="text-import">
-      <summary><FileText size={18} aria-hidden />导入 SSH 文本日志</summary>
-      <form onSubmit={submit} className="text-import-form">
-        <p className="muted">本地演示只使用合成日志。传统 syslog 时间需要年份和时区。文本行没有事件 ID，重复提交会再次入库。</p>
-        <div className="import-fields">
-          <label>来源<input required value={sourceKey} onChange={(event) => setSourceKey(event.target.value)} maxLength={80} /></label>
-          <label>年份<input type="number" min={1970} max={9999} value={year} onChange={(event) => setYear(event.target.value)} /></label>
-          <label>时区<input value={zone} onChange={(event) => setZone(event.target.value)} maxLength={64} /></label>
+    <form onSubmit={submit} className="form">
+      <p className="muted">只使用合成日志。传统 syslog 时间不含年份，需要补充年份和时区。文本行没有事件 ID，重复提交会再次入库。</p>
+      <div className="fields">
+        <label className="field">来源<input required value={sourceKey} onChange={(event) => setSourceKey(event.target.value)} maxLength={80} /></label>
+        <label className="field">年份<input type="number" min={1970} max={9999} value={year} onChange={(event) => setYear(event.target.value)} /></label>
+        <label className="field">时区<input value={zone} onChange={(event) => setZone(event.target.value)} maxLength={64} /></label>
+      </div>
+      <label className="field">日志文本 <small>每批最多 100 行、64 KiB</small>
+        <textarea rows={8} required value={text} onChange={(event) => setText(event.target.value)} maxLength={65536} spellCheck={false} />
+      </label>
+      <div className="row">
+        <Button type="submit" isDisabled={!text.trim() || !sourceKey.trim()} isPending={mutation.isPending}>
+          {mutation.isPending && <Spinner size="sm" />}导入 SSH 日志
+        </Button>
+        <Button variant="outline" onPress={() => { setText(syntheticSample); setYear('2026'); setZone('UTC') }} isDisabled={mutation.isPending}>填入合成样本</Button>
+      </div>
+      {mutation.isError && <Notice tone="error">{mutation.error.message}</Notice>}
+      {mutation.isSuccess && (
+        <div className="stack-sm">
+          <Notice tone="ok">共 {mutation.data.total} 条：入库 {mutation.data.accepted}，拒绝 {mutation.data.rejected}，更新告警 {mutation.data.alertsUpdated}。</Notice>
+          {mutation.data.errors.length > 0 && (
+            <ul className="line-errors" aria-label="拒绝原因">
+              {mutation.data.errors.map((item) => <li key={item.line}>第 {item.line} 行：{item.reason}</li>)}
+            </ul>
+          )}
         </div>
-        <label>日志文本<textarea rows={7} required value={text} onChange={(event) => setText(event.target.value)} maxLength={65536} /></label>
-        <div className="flex flex-wrap gap-2">
-          <Button variant="outline" onPress={() => { setText(syntheticSample); setYear('2026'); setZone('UTC') }} isDisabled={mutation.isPending}>填入合成样本</Button>
-          <Button type="submit" isDisabled={!text.trim() || !sourceKey.trim()} isPending={mutation.isPending}>
-            {mutation.isPending && <Spinner size="sm" />}
-            导入文本
-          </Button>
-        </div>
-        {mutation.isError && <p className="notice error" role="alert">{mutation.error.message}</p>}
-        {mutation.isSuccess && (
-          <div>
-            <p className="notice success" role="status">共 {mutation.data.total} 条，入库 {mutation.data.accepted} 条，拒绝 {mutation.data.rejected} 条，更新告警 {mutation.data.alertsUpdated} 条。</p>
-            {mutation.data.errors.length > 0 && (
-              <ul className="line-errors" aria-label="拒绝原因">
-                {mutation.data.errors.map((item) => <li key={item.line}>第 {item.line} 行 · {item.reason}</li>)}
-              </ul>
-            )}
-          </div>
-        )}
-      </form>
-    </details>
+      )}
+    </form>
   )
 }

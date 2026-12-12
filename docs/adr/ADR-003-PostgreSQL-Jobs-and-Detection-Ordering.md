@@ -21,4 +21,8 @@
 
 INIT-005 细化锁顺序、任务和贡献唯一性、清理条件及租约字段。实施时测试接收事务失败、提交后重发、工作器失联、旧租约写入、队首失败和不同批内排列。
 
+## 实施状态（2026-12-11）
+
+当前代码尚未实现本决定。`DemoIngestionService` 在导入事务内同步计算告警，没有批次、检测任务、来源水位和迟到截止线，告警唯一键也不含规则版本。负责人确认在 LOG-003 实现检测队列。契约草案见 [LOG-003 实施计划](../plans/LOG-003-Detection-Queue-and-Ingestion-Idempotency.md)。在此之前，同步检测是过渡实现。
+
 [PostgreSQL SELECT 行锁](https://www.postgresql.org/docs/current/sql-select.html)

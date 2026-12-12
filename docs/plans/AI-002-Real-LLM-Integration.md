@@ -1,6 +1,6 @@
 # AI-002 · 真实 Embedding、LLM 与出站可靠性
 
-本任务保留原编号作为总项，三个切片均待实施。复用 ENG-001/002 的验证入口与 QA-001 的 Mock/RAG 基线。相关决策见 [ADR-001](../adr/ADR-001-AI-Provider-Selection.md) 和 [ADR-004](../adr/ADR-004-Cloud-AI-Egress-and-Usage-Ledger.md)。
+本任务保留原编号作为总项，[AI-002A 本地替身与空间切换已验证](../learning/ai-002a-bge-m3.md)，[AI-002B 本地 Chat 适配与历史读取已验证](../learning/ai-002b-chat.md)，AI-002C 和真实验收待实施。复用 ENG-001/002 的验证入口与 QA-001 的 Mock/RAG 基线。相关决策见 [ADR-001](../adr/ADR-001-AI-Provider-Selection.md) 和 [ADR-004](../adr/ADR-004-Cloud-AI-Egress-and-Usage-Ledger.md)。
 
 | 切片 | 开发与本地验收 |
 |---|---|

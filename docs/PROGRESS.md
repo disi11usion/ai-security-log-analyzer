@@ -1,6 +1,6 @@
 # 开发进度
 
-更新日期 2026-12-09
+更新日期 2026-12-13
 
 ## 当前交付
 
@@ -217,6 +217,50 @@ JDK 25.0.2 运行 Maven Wrapper `clean package`，22 项测试通过。隔离 Po
 
 2026-12-10 两阶段修订基于 `dev` 的 `428cd0f`。核对任务日期、依赖、文档链接与 Markdown diff。本轮只修订文档，未重新运行应用、构建或数据库测试。
 
+## ONBOARD-CLAUDE-001 首次审查与 LOG-003 契约 · DRAFT DELIVERED
+
+2026-12-11 基于 `dev` 的 `b795c1a` 完成只读审查。JDK 25.0.2 运行 Maven Wrapper `test`，22 项通过；`bun install --frozen-lockfile` 与 `bun run build` 通过。PostgreSQL 集成脚本、迁移与浏览器验收本次为 NOT RUN。审查报告见 [Claude Onboarding Report](https://claude.ai/artifact/7DCQ4jKAEUqdWNNJfVaP57)。
+
+- 负责人批准 ENG-001 规格，并把分析任务租约测试列入验收（审查发现 F1：分析任务不续约，完成写入为 0 行时没有记录）。
+- 负责人确认在 LOG-003 实现 ADR-003 的检测队列（F3），并要求同时定义无 ID 日志的接收幂等（F2）。新增 [LOG-003 实施计划](plans/LOG-003-Detection-Queue-and-Ingestion-Idempotency.md)，并为 ADR-003 补充实施状态。REV-002、架构和数据库规划同步加上链接。
+- 负责人批准：LOG-003 拆为 LOG-003A（服务端检测队列、水位与迟到、批次幂等）和 LOG-003B（采集、凭据、检查点），LOG-003A 在 AI-003 之前完成；导入 API 改为返回批次与检测状态；迟到与未来时间容差均为 5 分钟。具体日期未调整，按任务顺序执行。
+- 本次只修改 Markdown，未改代码与迁移。
+
+## UI-001 前端视觉与交互重做 · DRAFT DELIVERED
+
+2026-12-11 基于 `dev` 的 `5b980c9`，在分支 `claude/project-thread-db8m5a` 重做前端视觉与交互，不改 API 契约、后端和数据库，不新增依赖。设计说明见 [学习笔记](learning/frontend-ui-redesign.md)。
+
+- 新增左侧导航外壳、共享页面组件和统一设计令牌；告警页改为概况 + 带严重度色条和阈值刻度的告警表，知识库文档详情改为右侧抽屉，导入移入抽屉（示例 / SSH / Nginx 标签页）；调查抽屉按“摘要 → 证据 → Mock 分析”排列。日志、知识库和登录页同步重做。README 中的操作步骤同步更新。
+- 运行 `bun run build`，类型检查与构建通过，仍有主包体积提示。使用不进仓库的合成 mock 服务在桌面和移动尺寸截图检查主要页面。真实后端联调、浏览器自动化测试为 NOT RUN。
+- 未围绕同步 `alertsUpdated` 新建 UI，待 LOG-003A 契约落地后替换为批次与检测状态。待负责人评审视觉方向。
+
+## ENG-001 模块审查与核心测试 · DRAFT DELIVERED
+
+- 2026-12-12，基于 `dev@e54df6d`。更新 README、本进度、[学习笔记与复验命令](learning/eng-001-core-checks.md) 和 `backend/scripts/check-mock-analysis.py`。仅自审，待独立评审和负责人确认。
+- `(cd backend && ./mvnw package)` 通过 22 个测试，`(cd frontend && bun run build)` 通过，主包仍超过 500 kB。两个隔离空库各成功应用 9 条迁移，`check-demo.py` 与 `check-mock-analysis.py` 通过。新增租约拒写、有效写入、重领快照与耗尽终态断言。
+- F1 的未续约和零行更新缺少诊断仍待处理。未改生产行为，未跑浏览器联调、CI、覆盖率和全量回归。下一项 ENG-002 复用上述命令建立 CI 报告。
+
+## ENG-002 CI 与覆盖率基线 · DRAFT DELIVERED
+
+- 2026-12-12，`dev@e54df6d` 加本地 ENG-001。新增 [工作流](../.github/workflows/ci.yml)、`backend/scripts/` 下的 check-core.py、quality-report.py、scan-dependencies.sh。更新 backend/pom.xml、README、质量策略、本进度与[学习笔记和复验命令](learning/eng-002-ci-baseline.md)。
+- 本地 `./mvnw -B -ntp -Pcoverage verify` 22 测试通过，JUnit 行 26.62%、分支 31.11%。Bun 冻结安装及构建通过，保留体积警告。两轮隔离库迁移与核心测试通过。jdeps 13 条跨模块依赖。Trivy 识别 JAR 80 包及 Bun 144 包，本次 0 条发现。actionlint 通过。
+- 2026-12-12 按负责人要求将 CI 与本地主版本统一为 PostgreSQL 19。更新 ci.yml、check-core.py 及 ENG-002 学习笔记。actionlint 通过，`python3 backend/scripts/check-core.py` 两套测试均报告 PostgreSQL 19.0、pgvector 1.0.0、9 条迁移成功。模拟 16.10 被拒绝，19.1 被接受。
+- 2026-12-12 更新 frontend/package.json 和 ENG-002 学习笔记，显式用 Bun 执行 tsc 和 Vite。临时 node 替身让旧命令以 91 退出，新命令在同一环境下通过 `bun install --frozen-lockfile --offline` 和 `bun run build`，普通环境复跑构建通过，主包体积警告仍在。CI 沿用 Bun 1.4.5。
+- 2026-12-12 更新 ci.yml、frontend/package.json、check-core.py、README 与学习笔记，新增 check-toolchain.py。CI 固定 Python 3.15.3，兼容下限 3.15.2。工具链检查通过 Java 25.0.2、Maven 3.9.11、Bun 1.4.5。actionlint、Maven 离线 verify（22 测试）、Bun 离线冻结安装与构建、两套 PostgreSQL 19.0 / pgvector 1.0.0 集成测试及版本边界检查通过。
+- 后续已推送 `3a9941c` 至 dev。[Core CI](https://github.com/disi11usion/ai-security-log-analyzer/actions/runs/48937500288) 两个作业成功，22 个单测及两套隔离库测试通过，core-evidence 已下载验证。未启用覆盖率阻断，待独立评审。
+
+## AI-002A 本地 Embedding 适配与发布验证 · DRAFT DELIVERED
+
+- 2026-12-12，基于 dev 的 `3a9941c`。新增 BgeM3EmbeddingModel、对应 JUnit 和 bge_fixture.py，调整 LocalEmbeddingPort、check-core.py、check-vector-retrieval.py。更新 README、AI-002 计划、ADR-001、本进度和[学习笔记](learning/ai-002a-bge-m3.md)。
+- `(cd backend && ./mvnw -o -B -ntp -Pcoverage verify)` 25 项通过。`python3 backend/scripts/quality-report.py` 行 28.53%、分支 34.10%。`python3 backend/scripts/check-core.py` 三套隔离测试通过，含 1024 维空间重建、错误维度拒写、切换回退、过期修订拦截和失败降级。
+- 默认保留 256 维 Mock。仅自审，未推送本次变更。未调用云端、未验证真实模型质量或费用，供应商尚未确定。下一项 AI-002B 用回环替身验证 Chat。
+
+## AI-002B 本地 ChatModel 与结构化分析 · DRAFT DELIVERED
+
+- 2026-12-13，dev 的 `3a9941c` 加本地 AI-002A。新增 AnalysisModelConfiguration、ChatAnalysisModel、FixtureChatModel、LoopbackFixture、ChatAnalysisModelTest 和 chat_fixture.py。更新 AnalysisModel、MockAnalysisModel、AnalysisService、AnalysisWorker、BgeM3EmbeddingModel、check-core.py、check-mock-analysis.py、AlertAnalysis.tsx、README、AI-002 计划、本进度与[学习笔记](learning/ai-002b-chat.md)。
+- `(cd backend && ./mvnw -o -B -ntp -Pcoverage verify)` 28 项通过，`python3 backend/scripts/quality-report.py` 行 30.64%、分支 35.09%。`python3 backend/scripts/check-core.py` 四套通过，含 Chat HTTP 请求检查、伪引用、篡改统计、工具调用、429、旧记录读取、过期提示词跳过和撤回后隐藏生成结果。`(cd frontend && bun run build)` 通过，主包 763.79 kB 警告。
+- 默认 Mock 未变。仅自审，未推送、未跑本次远端 CI 和浏览器联调，未调用真实模型。当前敏感样例过滤与 429 通用失败处理不足以放行真实数据。下一项 AI-002C 处理出站门禁、预算账本及运行诊断。
+
 ## 修订后的开发路线
 
 以下基线已经交付本地路径，历史任务保留：
@@ -227,11 +271,11 @@ JDK 25.0.2 运行 Maven Wrapper `clean package`，22 项测试通过。隔离 Po
 | AI-001 · Evidence Builder and Mock RAG Analysis | 证据版本、自动构建检索输入、Mock 分析和引用契约 | KB-002 内部接口和当前规则/告警证据 |
 | QA-001 | 混合检索和证据、引用校验 | KB-002、AI-001。[实验结果](evaluation/qa-001-results.md) |
 
-按 [两阶段开发计划](plans/REV-002-December-Two-Stage-Sprint.md)推进。REV-002 为 **DRAFT DELIVERED**，其余新切片为 **TODO**。AI-002 与 ANO-001 保留总任务编号，分别拆为 A/B/C 与 A/B。ENG-003 的协作规范融入每个任务。
+按 [两阶段开发计划](plans/REV-002-December-Two-Stage-Sprint.md)推进。REV-002、ENG-001/002、AI-002A/B 的交付和待验项见上方记录，其余新切片为 **TODO**。AI-002 与 ANO-001 保留总任务编号，分别拆为 A/B/C 与 A/B。ENG-003 的协作规范融入每个任务。
 
 | 计划里程碑 | 任务链 | 验收依据 |
 |---|---|---|
-| 2026-12-22 · Feature Complete | ENG-001 → ENG-002 → AI-002A/B/C → AI-003 → ANO-001A/B → LOG-003 → ALT-001 → REP-001 → CORE-001 | 在隔离库用合成数据验证持续采集、两种检测、自动分析、调查、看板及 Markdown 报告。真实模型待授权时采用 Mock，并单列待验内容 |
+| 2026-12-22 · Feature Complete | ENG-001 → ENG-002 → AI-002A/B/C → LOG-003A → AI-003 → ANO-001A/B → LOG-003B → ALT-001 → REP-001 → CORE-001 | 在隔离库用合成数据验证持续采集、两种检测、自动分析、调查、看板及 Markdown 报告。真实模型待授权时采用 Mock，并单列待验内容 |
 | 2026-12-29 · Release Ready | OBS-001/002 → PERF-001/002 → CF-001（P2） → DEP-001 → FINAL-001 | 完整回归、迁移和权限、监控与异步追踪、性能结果、三个故障案例、Compose 部署及恢复。真实模型与公网验收分别以授权和实测为准 |
 
-真实试运行以 AI-002C 安全、账本和最低运行诊断通过为前置。ANO-001B 先用合成覆盖验证窗口契约，LOG-003 再接入采集覆盖，CF-001 不阻塞里程碑。下一项按[精简 ENG-001 指令](plans/ENG-001-Software-Engineering-and-Automated-Testing.md)执行。
+真实试运行以 AI-002C 安全、账本和最低运行诊断通过为前置。ANO-001B 先用合成覆盖验证窗口契约，LOG-003 再接入采集覆盖，CF-001 不阻塞里程碑。下一业务切片见 [AI-002C](plans/AI-002-Real-LLM-Integration.md)。

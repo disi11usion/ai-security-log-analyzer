@@ -20,7 +20,6 @@ import java.util.stream.Collectors;
 @Component
 @ConditionalOnWebApplication
 class AnalysisWorker {
-    static final String CONTEXT_VERSION = "evidence-rag-v2";
     private static final Logger LOGGER = LoggerFactory.getLogger(AnalysisWorker.class);
     private final AnalysisRepository jobs;
     private final UserAccountRepository accounts;
@@ -59,7 +58,7 @@ class AnalysisWorker {
                 skip(work, "MODEL_DISABLED");
                 return;
             }
-            if (!model.version().equals(work.modelVersion()) || !CONTEXT_VERSION.equals(work.promptVersion())) {
+            if (!model.version().equals(work.modelVersion()) || !model.promptVersion().equals(work.promptVersion())) {
                 skip(work, "CONFIG_VERSION_UNAVAILABLE");
                 return;
             }
@@ -97,7 +96,7 @@ class AnalysisWorker {
         } catch (AnalysisOutputValidator.InvalidOutput invalid) {
             fail(work, "INVALID_MODEL_OUTPUT");
         } catch (RuntimeException unavailable) {
-            LOGGER.warn("Mock analysis failed for {} ({})", work.id(), unavailable.getClass().getSimpleName());
+            LOGGER.warn("Analysis failed for {} ({})", work.id(), unavailable.getClass().getSimpleName());
             fail(work, "ANALYSIS_FAILED");
         }
     }

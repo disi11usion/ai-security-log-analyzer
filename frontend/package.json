@@ -3,9 +3,10 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "engines": { "bun": "^1.4.5" },
   "scripts": {
     "dev": "bun --bun vite",
-    "build": "tsc --noEmit && bun --bun vite build",
+    "build": "bun --bun tsc --noEmit && bun --bun vite build",
     "preview": "bun --bun vite preview"
   },
   "dependencies": {

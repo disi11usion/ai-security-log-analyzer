@@ -1,0 +1,94 @@
+name: Core CI
+
+on:
+  pull_request:
+  push:
+    branches: [dev, main]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  frontend:
+    name: Frontend build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: '1.4.5'
+      - name: Type check and bundle
+        working-directory: frontend
+        run: |
+          bun -e '
+            const range = require("./package.json").engines.bun
+            console.log("Bun", Bun.version)
+            if (!Bun.semver.satisfies(Bun.version, range)) throw Error("Expected Bun " + range)
+          '
+          bun install --frozen-lockfile
+          bun run build
+
+  backend:
+    name: Backend and PostgreSQL
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '25.0.2+10'
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.15.3'
+      - name: Verify Python, Maven Wrapper and Java
+        run: python3 backend/scripts/check-toolchain.py
+      - name: Build and run JUnit with JaCoCo
+        working-directory: backend
+        run: ./mvnw -B -ntp -Pcoverage verify
+      - name: Summarize unit coverage and module dependencies
+        if: always() && hashFiles('backend/target/surefire-reports/TEST-*.xml') != ''
+        run: python3 backend/scripts/quality-report.py | tee backend/target/summary.txt
+      - name: Install PostgreSQL 19 and pgvector
+        run: |
+          sudo apt-get update -qq
+          if ! apt-cache show postgresql-19-pgvector >/dev/null 2>&1; then
+            sudo apt-get install -y postgresql-common
+            sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+            sudo apt-get update -qq
+          fi
+          sudo apt-get install -y postgresql-19 postgresql-client-19 postgresql-19-pgvector
+          echo "/usr/lib/postgresql/19/bin" >> "$GITHUB_PATH"
+      - name: Verify Flyway, demo and Mock analysis
+        run: python3 backend/scripts/check-core.py
+      - name: Report dependency findings
+        if: always() && hashFiles('backend/target/*.jar') != ''
+        run: |
+          cd "$RUNNER_TEMP"
+          curl --fail --silent --show-error --location --retry 3 --max-time 120 \
+            https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_Linux-64bit.tar.gz -o trivy.tgz
+          echo 'c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6  trivy.tgz' | sha256sum -c -
+          tar xzf trivy.tgz trivy
+          cd "$GITHUB_WORKSPACE"
+          PATH="$RUNNER_TEMP:$PATH" bash backend/scripts/scan-dependencies.sh | tee backend/target/dependencies.txt
+      - name: Archive test evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: core-evidence
+          retention-days: 7
+          path: |
+            backend/target/quality/TEST-*.xml
+            backend/target/site/jacoco/jacoco.xml
+            backend/target/summary.txt
+            backend/target/core.txt
+            backend/target/dependencies.txt

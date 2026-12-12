@@ -9,6 +9,8 @@ import java.util.List;
 interface AnalysisModel {
     String version();
 
+    default String promptVersion() { return "evidence-rag-v2"; }
+
     String analyze(Input input);
 
     record ObservedEvent(String alias, Integer statusClass) { }

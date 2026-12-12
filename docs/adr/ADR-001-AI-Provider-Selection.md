@@ -47,3 +47,16 @@
 - https://openai.com/api/pricing/
 - https://api-docs.deepseek.com/
 - https://ai.google.dev/gemini-api/docs/pricing
+
+## AI-002A 候选复核（2026-12-12，仍为 Proposed）
+
+| 核对项 | Cloudflare Workers AI | OpenAI |
+|---|---|---|
+| 候选与接口 | [@cf/baai/bge-m3](https://developers.cloudflare.com/workers-ai/models/bge-m3/)，先验证 [OpenAI 兼容接口](https://developers.cloudflare.com/workers-ai/configuration/open-ai-compatibility/) `/ai/v1/embeddings`，不混用原生 run 的 text 请求格式 | [text-embedding-3-small](https://developers.openai.com/api/docs/guides/embeddings)，`/v1/embeddings`，同样可桥接 Spring AI EmbeddingModel |
+| 维度与许可 | [BAAI 模型卡](https://huggingface.co/BAAI/bge-m3) 标注 dense 1024 维、MIT、8192 tokens。托管模型页列 60000 tokens，含义和实际批量上限待核，不能直接据此放行长输入。服务条款另计 | 默认 1536 维，可缩短。托管 API 按 [服务协议](https://openai.com/policies/services-agreement/) 使用 |
+| 每百万输入 Token 参考价 | 模型页 USD 0.0118，[价目表](https://developers.cloudflare.com/workers-ai/platform/pricing/) USD 0.012 或 1075 Neurons。每日免费额度受账号总用量影响 | [标准价 USD 0.02](https://developers.openai.com/api/docs/models/text-embedding-3-small) |
+| 数据与地区 | [数据政策](https://developers.cloudflare.com/workers-ai/platform/data-usage/) 对标准无状态推理声明不训练、处理完成后不保留内容，运营元数据、法律义务和有状态功能有例外。未确认本账号处理地区和驻留承诺 | [数据控制](https://developers.openai.com/api/docs/guides/your-data/) 默认滥用监测日志可能保留最多 30 天，法律例外、零留存资格及项目所在地区另核 |
+
+候选优先级依据多语言、价格和既有兼容接口。两家均未实测账号权限、地区可用性、延迟、质量、实际维度和账单。不得把价目表写成已批准的预算。正式选择前须固定 QA-001 语料和检索参数，在独立真实空间重新索引并比较 Hit@5、引用质量、失败率及用量。
+
+本地替身不经过 Gateway。未来如采用 AI Gateway，须复核[日志默认开启及例外](https://developers.cloudflare.com/ai-gateway/observability/logging/)、[缓存默认关闭](https://developers.cloudflare.com/ai-gateway/features/caching/)和[请求重试配置](https://developers.cloudflare.com/ai-gateway/configuration/request-handling/)，禁用正文保存、缓存和隐式重试，按 ADR-004 逐次预留。尚未调整账号设置。

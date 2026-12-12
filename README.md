@@ -6,11 +6,11 @@
 
 **当前可运行。** 本地认证、合成 SSH/Nginx 导入、三条固定窗口规则、证据分页、日志查询、知识文档版本与分块。开发环境使用 Java 25、Spring Boot 4.2 和 Spring AI 2.1，并通过 JdbcClient 与 Flyway 使用 PostgreSQL。前端使用 React/Vite。
 
-**当前进度。** QA-001 已交付混合检索、窗口证据统计与结构化引用校验，继续支持本地 Mock 分析。REV-002 把架构审查、可重复测试与运行质量纳入交付目标。下一项 ENG-001 先复用构建和一条隔离数据库烟测。2026 年 12 月 22 日计划冻结核心闭环，12 月 29 日计划完成监控、性能、部署与发布验收。真实模型的外部调用仍需通过出站门禁并获得单独授权。知识库是分析基础设施，手工检索用于辅助调查。[架构](docs/ARCHITECTURE.md) · [两阶段开发计划](docs/plans/REV-002-December-Two-Stage-Sprint.md) · [开发进度](docs/PROGRESS.md#修订后的开发路线) · [KB-002 实施指令](docs/plans/KB-002-Embedding-and-Semantic-Retrieval.md)
+**当前进度。** QA-001 已交付混合检索、窗口证据统计与结构化引用校验，继续支持本地 Mock 分析。REV-002 把架构审查、可重复测试与运行质量纳入交付目标。[ENG-001](docs/learning/eng-001-core-checks.md) 已完成本地构建、隔离库烟测和分析租约验证，待评审。[ENG-002](docs/learning/eng-002-ci-baseline.md) 已通过[首次 GitHub Actions 验证](https://github.com/disi11usion/ai-security-log-analyzer/actions/runs/48937500288)。2026 年 12 月 22 日计划冻结核心闭环，12 月 29 日计划完成监控、性能、部署与发布验收。真实模型的外部调用仍需通过出站门禁并获得单独授权。知识库是分析基础设施，手工检索用于辅助调查。[架构](docs/ARCHITECTURE.md) · [两阶段开发计划](docs/plans/REV-002-December-Two-Stage-Sprint.md) · [开发进度](docs/PROGRESS.md#修订后的开发路线) · [KB-002 实施指令](docs/plans/KB-002-Embedding-and-Semantic-Retrieval.md)
 
 ## 本地运行
 
-准备 Java 25 和正在运行的本机 PostgreSQL，确保 PostgreSQL 服务端已安装与其主版本匹配的 pgvector。首次使用时创建一个空的 `security_log_analyzer` 数据库，并将 [backend/.env.example](backend/.env.example) 复制到 Git 忽略的 `backend/.env`。填写本机 PostgreSQL 的连接配置。首次启动时，在同一个 `backend/.env` 中填写 `AUTH_BOOTSTRAP_USERNAME` 和 `AUTH_BOOTSTRAP_PASSWORD` 创建本地管理员。密码要求 6–36 个 UTF-8 字节，建议将文件权限设为 `0600`。
+准备 Java 25、本机 PostgreSQL 19.x 和 pgvector 1.x。使用项目 Maven Wrapper（Maven 3.9.11），前端使用 Bun ^1.4.5，运行集成测试还需要 Python ^3.15.2。版本范围及验证方法见 [ENG-002](docs/learning/eng-002-ci-baseline.md)。首次使用时创建一个空的 `security_log_analyzer` 数据库，并将 [backend/.env.example](backend/.env.example) 复制到 Git 忽略的 `backend/.env`。填写本机 PostgreSQL 的连接配置。首次启动时，在同一个 `backend/.env` 中填写 `AUTH_BOOTSTRAP_USERNAME` 和 `AUTH_BOOTSTRAP_PASSWORD` 创建本地管理员。密码要求 6–36 个 UTF-8 字节，建议将文件权限设为 `0600`。
 
 ```bash
 cd backend
@@ -34,15 +34,15 @@ bun install --frozen-lockfile
 bun run dev
 ```
 
-打开本机页面并用刚创建的账号登录。点击“导入示例”，然后选择“查看证据”。在空库首次导入时预计新增 5 条事件并生成 1 条告警。再次导入同一批样本时预计新增 0 条、重复 5 条。Vite 默认将 `/api` 代理到本机后端，可用 `DEMO_BACKEND_URL` 覆盖后端地址。[告警工作台](http://127.0.0.1:5173)
+打开本机页面并用刚创建的账号登录。在告警页点击“导入日志”，在“示例样本”标签页选择“导入样本”，然后在告警行选择“调查”。在空库首次导入时预计新增 5 条事件并生成 1 条告警。再次导入同一批样本时预计新增 0 条、重复 5 条。Vite 默认将 `/api` 代理到本机后端，可用 `DEMO_BACKEND_URL` 覆盖后端地址。[告警工作台](http://127.0.0.1:5173)
 
 在 `frontend/` 执行 `bun run build` 可检查 TypeScript 并构建静态文件。
 
-页面也支持导入原始 SSH 文本。展开“导入 SSH 文本日志”，用“填入合成样本”观察有效记录、拒绝原因和告警证据。传统 syslog 时间需要日志来源的年份和时区。[SSH 文本导入学习笔记](docs/learning/ssh-text-ingestion.md)
+页面也支持导入原始 SSH 文本。在“导入日志”的“SSH 文本”标签页用“填入合成样本”观察有效记录、拒绝原因和告警证据。传统 syslog 时间需要日志来源的年份和时区。[SSH 文本导入学习笔记](docs/learning/ssh-text-ingestion.md)
 
 ## Nginx 日志导入
 
-在告警工作台展开“导入 Nginx 文本日志”，填入合成样本并导入。示例预期入库 21 条、拒绝 1 条并生成一条 HTTP 4xx 告警。导入返回行号、拒绝原因、统计及前 10 条脱敏解析结果。API 为 `POST /api/v1/demo/sources/{sourceKey}/nginx-text`，请求体为 UTF-8 `text/plain`，每批最多 100 行、64 KiB，需登录并提交 CSRF Token。
+在告警页点击“导入日志”，切换到“Nginx 文本”标签页，填入合成样本并导入。示例预期入库 21 条、拒绝 1 条并生成一条 HTTP 4xx 告警。导入返回行号、拒绝原因、统计及前 10 条脱敏解析结果。API 为 `POST /api/v1/demo/sources/{sourceKey}/nginx-text`，请求体为 UTF-8 `text/plain`，每批最多 100 行、64 KiB，需登录并提交 CSRF Token。
 
 只保存源 IP、UTC 时间、HTTP 方法、状态码和脱敏路径。比如 `/api/v1/users/42?token=demo` 保存为 `/api/v1/users/:redacted`，未知路由保存为 `/:redacted`。用户、查询串、Referer、User-Agent 和原始行均不入库。Combined 文本没有稳定事件 ID，重放会再次计数。SSH JSON 仍按来源和外部事件 ID 去重。[Nginx 日志导入学习笔记](docs/learning/nginx-log-ingestion.md)
 
@@ -70,7 +70,7 @@ bun run dev
 
 文档上传后为 `CHUNKED`。管理员在文档详情的最新版本上点击「构建检索索引」，等待索引发布，再在「检索知识片段」输入查询并按语料类别筛选。结果带正文章节、原文区间和版本来源。分析员可检索已发布的共享文档。JAR 启动时由 Flyway 应用 V007，已有文档也可按同一方式建立索引。
 
-本地默认使用 256 维 Mock 词项向量验证检索流程。Mock 不具备语义推理能力，真实云端模型及预算接入待授权。可通过 Spring 属性 `knowledge.embedding.enabled=false` 禁用向量检索与构建。[检索学习笔记](docs/learning/semantic-retrieval.md) · [知识库笔记](docs/learning/knowledge-base.md) · [分块笔记](docs/learning/text-chunking.md)
+本地默认使用 256 维 Mock 词项向量验证检索流程。[AI-002A](docs/learning/ai-002a-bge-m3.md) 在隔离测试库通过回环 HTTP 替身验证 1024 维索引重建与切换，不需要云端凭据。Mock 不具备语义推理能力，真实云端模型及预算接入待授权。可通过 Spring 属性 `knowledge.embedding.enabled=false` 禁用向量检索与构建。[检索学习笔记](docs/learning/semantic-retrieval.md) · [知识库笔记](docs/learning/knowledge-base.md) · [分块笔记](docs/learning/text-chunking.md)
 
 ## QA-001 检索质量与证据增强
 
@@ -80,7 +80,9 @@ bun run dev
 
 ## 本地 Mock 告警分析
 
-登录后在告警工作台导入 SSH 示例，选择「查看证据」→「开始 Mock 分析」。任务完成后可核对规则严重度、Mock 风险评估、证据引用、候选知识和调查建议。「重新分析」会保留原记录并采集新的证据快照。管理员可先给共享知识文档建立索引，观察本次分析是否引用了对应的文档版本；没有可用知识时提供仅基于告警证据的结果。
+默认模型仍为本地 Mock。构建后从仓库根目录运行 `python3 backend/scripts/check-core.py`，会在独立测试库使用无密钥的 [AI-002B Chat HTTP 替身](docs/learning/ai-002b-chat.md) 验证请求与分析结果。若 Chat 使用的知识已撤回，重新查询时会隐藏生成内容并保留原始告警证据。
+
+登录后在告警页导入 SSH 示例，选择「调查」→「开始分析」。任务完成后可核对规则严重度、Mock 风险评估、证据引用、候选知识和调查建议。「重新分析」会保留原记录并采集新的证据快照。管理员可先给共享知识文档建立索引，观察本次分析是否引用了对应的文档版本；没有可用知识时提供仅基于告警证据的结果。
 
 新版后端启动时应用 V008。设置 Spring 属性 `analysis.mock.enabled=false` 可停用 Mock，任务状态会标记已跳过。该流程在本机运行，无需云端凭据。[Mock RAG 学习笔记](docs/learning/mock-rag-analysis.md)
 
