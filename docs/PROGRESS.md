@@ -261,6 +261,12 @@ JDK 25.0.2 运行 Maven Wrapper `clean package`，22 项测试通过。隔离 Po
 - `(cd backend && ./mvnw -o -B -ntp -Pcoverage verify)` 28 项通过，`python3 backend/scripts/quality-report.py` 行 30.64%、分支 35.09%。`python3 backend/scripts/check-core.py` 四套通过，含 Chat HTTP 请求检查、伪引用、篡改统计、工具调用、429、旧记录读取、过期提示词跳过和撤回后隐藏生成结果。`(cd frontend && bun run build)` 通过，主包 763.79 kB 警告。
 - 默认 Mock 未变。仅自审，未推送、未跑本次远端 CI 和浏览器联调，未调用真实模型。当前敏感样例过滤与 429 通用失败处理不足以放行真实数据。下一项 AI-002C 处理出站门禁、预算账本及运行诊断。
 
+## ENG-002A CI 耗时优化 · DRAFT DELIVERED
+
+- 2026-12-13，基于 dev 的 `9997e09`。AI-002A/B 已推送并合入 main 的 `e649e2a`，两个分支的 CI 均通过，main 首次下载 Maven 失败后重跑成功。
+- 关联 NFR-ENG-02、AT-10。调整 .github/workflows/ci.yml、backend/scripts/check-core.py、[ENG-002 学习笔记](learning/eng-002-ci-baseline.md) 与本进度。启用 Maven、Wrapper 和 Trivy 缓存，四套隔离测试双并发，CI 使用 PostgreSQL 19 + pgvector 1.0.0 服务容器，开发环境保留原生启动。业务 API、模型出站和扫描范围不变。
+- `actionlint .github/workflows/ci.yml`、`(cd backend && ./mvnw -o -B -ntp -Pcoverage verify)` 28 项、`python3 backend/scripts/check-core.py` 四套通过，套件总耗时 21.0 秒。模拟失败汇总与端口映射通过。仅自审，容器启动、冷暖缓存及远端耗时以本次 PR 运行记录为准。下一业务任务 AI-002C。
+
 ## 修订后的开发路线
 
 以下基线已经交付本地路径，历史任务保留：

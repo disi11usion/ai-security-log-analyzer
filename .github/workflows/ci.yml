@@ -39,6 +39,20 @@ jobs:
     name: Backend and PostgreSQL
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    services:
+      postgres:
+        # pgvector/pgvector:1.0.0-pg19, disposable on this runner only.
+        image: pgvector/pgvector@sha256:982950097fbc56a7e66f3e2a064d767c7421bd58cf879d9ea1e4be403e2bb837
+        env:
+          POSTGRES_USER: engtest
+          POSTGRES_DB: postgres
+          POSTGRES_PASSWORD: ci-${{ github.run_id }}-${{ github.run_attempt }}
+          POSTGRES_INITDB_ARGS: --locale=C --encoding=UTF8
+        ports:
+          - "127.0.0.1:55432:5432"
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U engtest -d postgres"
+          --health-interval 2s --health-timeout 3s --health-retries 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -47,6 +61,9 @@ jobs:
         with:
           distribution: temurin
           java-version: '25.0.2+10'
+          # setup-java v6 caches ~/.m2/repository and ~/.m2/wrapper/dists separately.
+          cache: maven
+          cache-dependency-path: backend/pom.xml
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.15.3'
@@ -58,19 +75,28 @@ jobs:
       - name: Summarize unit coverage and module dependencies
         if: always() && hashFiles('backend/target/surefire-reports/TEST-*.xml') != ''
         run: python3 backend/scripts/quality-report.py | tee backend/target/summary.txt
-      - name: Install PostgreSQL 19 and pgvector
-        run: |
-          sudo apt-get update -qq
-          if ! apt-cache show postgresql-19-pgvector >/dev/null 2>&1; then
-            sudo apt-get install -y postgresql-common
-            sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
-            sudo apt-get update -qq
-          fi
-          sudo apt-get install -y postgresql-19 postgresql-client-19 postgresql-19-pgvector
-          echo "/usr/lib/postgresql/19/bin" >> "$GITHUB_PATH"
-      - name: Verify Flyway, demo and Mock analysis
-        run: python3 backend/scripts/check-core.py
+      - name: Verify Flyway and four isolated suites
+        env:
+          CI_POSTGRES_PORT: '55432'
+          CI_POSTGRES_PASSWORD: ci-${{ github.run_id }}-${{ github.run_attempt }}
+        run: python3 backend/scripts/check-core.py --ci-service
+      - name: Select daily Trivy database cache
+        id: trivy-date
+        if: always() && hashFiles('backend/target/*.jar') != ''
+        run: echo "day=$(date -u +%F)" >> "$GITHUB_OUTPUT"
+      - name: Cache Trivy vulnerability and Java databases
+        if: always() && steps.trivy-date.outputs.day != ''
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ${{ runner.temp }}/trivy-cache/db
+            ${{ runner.temp }}/trivy-cache/java-db
+          key: trivy-0.77.0-${{ runner.os }}-${{ runner.arch }}-${{ steps.trivy-date.outputs.day }}
+          restore-keys: |
+            trivy-0.77.0-${{ runner.os }}-${{ runner.arch }}-
       - name: Report dependency findings
+        env:
+          TRIVY_CACHE_DIR: ${{ runner.temp }}/trivy-cache
         if: always() && hashFiles('backend/target/*.jar') != ''
         run: |
           cd "$RUNNER_TEMP"
