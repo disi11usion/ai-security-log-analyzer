@@ -52,9 +52,16 @@ actionlint .github/workflows/ci.yml
 
 **解释分母。** 总体覆盖率为已覆盖数除以已覆盖数与未覆盖数之和，分母为零显示 N/A。它不能代表核心模块目标达成情况，也没有计算 PR 新增代码覆盖率。下一轮可优先补固定规则窗口与解析失败单测。确定比较基准和测试范围后再评审阈值。
 
-**数据库版本对齐。** GitHub 托管 Ubuntu 24.04 选用 [Temurin 25.0.2+10](https://github.com/adoptium/temurin25-binaries/releases/tag/jdk-25.0.2%2B10) 和 [PostgreSQL 官方 APT 仓库](https://www.postgresql.org/download/linux/ubuntu/)的 postgresql-19、postgresql-client-19、postgresql-19-pgvector。固定主版本，允许补丁和扩展更新。把 19 的 bin 目录放在 PATH 前面，再从实际连接读取 server_version_num 校验主版本，避免只验证客户端。core.txt 同时记录服务端和扩展版本。2026-12-12 调整后本地两套测试均报告 PostgreSQL 19.0、pgvector 1.0.0、9 条迁移。模拟查询验证 16.10 被拒绝、19.1 被接受。
+## ENG-002A · CI 耗时优化
 
-**未验证。** 尚未运行真实 Actions、验证制品下载、旧库升级、Windows、容器或压测。未调用真实模型。远端写入和门禁启用另需授权。
+2026-12-13，基于 `dev@9997e09`。原 [dev 后端作业](https://github.com/disi11usion/ai-security-log-analyzer/actions/runs/48992158437) 约 131 秒，[main 成功重跑](https://github.com/disi11usion/ai-security-log-analyzer/actions/runs/48992440616) 约 124 秒，其中集成测试约 49 秒、扫描约 25～28 秒。首次下载、首次保存缓存和缓存命中需要分开比较。
+
+1. [工作流](../../.github/workflows/ci.yml) 选用 [Temurin 25.0.2+10](https://github.com/adoptium/temurin25-binaries/releases/tag/jdk-25.0.2%2B10)。[setup-java 固定版本](https://github.com/actions/setup-java/blob/d1374f8ac74474200d16ef8ecee22c7ae7a51880/src/cache.ts) 分别缓存 Maven 依赖和 Wrapper 发行包。依赖使用 backend/pom.xml，发行包按 maven-wrapper.properties 区分，不缓存 settings.xml。
+2. [actions/cache](https://github.com/actions/cache/tree/55cc8345863c7cc4c66a329aec7e433d2d1c52a9) 只保存 Trivy 的 db、java-db。按版本、系统、架构、UTC 日期生成键，允许恢复历史缓存。Trivy 继续执行有效期检查，数据过期仍会下载。冷缓存会多出压缩与上传时间。
+3. [启动器](../../backend/scripts/check-core.py) 通过两个线程优先调度向量和 Chat，再调度 Mock 和 demo。每套用独立数据库、工作目录、管理员口令、日志和 JVM。由系统分配 HTTP 端口，读取 Tomcat 启动日志获得实际端口。主线程收集全部结果并统一判定失败。并行会提高峰值内存和 CPU，启动探针仍依赖日志格式。
+4. CI 用固定摘要的 pgvector/pgvector:1.0.0-pg19 服务容器，仅向回环地址映射 55432，校验容器内部端口 5432、JDBC 会话、服务端版本、扩展和迁移。随作业销毁。默认本地命令继续使用临时原生数据库，忽略 CI 连接变量。
+
+本机 actionlint、离线 Maven verify（28 项）与四套隔离测试通过。并发套件共 21.0 秒，不含集群初始化，也不直接与远端耗时比较。模拟单套失败验证四套全部结束、报告不含异常正文且总体失败，另验证服务端口映射。Docker 服务容器与缓存恢复以 GitHub 运行结果为准。
 
 ## 独立练习
 
