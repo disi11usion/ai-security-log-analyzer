@@ -34,12 +34,14 @@ class AnalysisOutputValidator {
         require(raw != null && raw.length() <= 24_000);
         try {
             JsonNode root = json.readTree(raw);
-            require(root.isObject() && Set.copyOf(root.propertyNames()).equals(FIELDS));
+            if (!root.isObject() || !Set.copyOf(root.propertyNames()).equals(FIELDS)) {
+                throw new InvalidOutput(Check.FIELDS, FieldMismatch.describe(root, FIELDS));
+            }
             text(root.path("summary"), 2000);
             text(root.path("suspectedThreatType"), 500);
             text(root.path("assessedSeverity"), 20);
             require(java.util.Arrays.stream(Severity.values())
-                    .anyMatch(severity -> severity.name().equals(root.path("assessedSeverity").asString())));
+                    .anyMatch(severity -> severity.name().equals(root.path("assessedSeverity").asString())), Check.SEVERITY);
             for (String field : TEXT_LISTS) {
                 JsonNode list = root.path(field);
                 require(list.isArray() && !list.isEmpty() && list.size() <= 10);
@@ -52,28 +54,28 @@ class AnalysisOutputValidator {
             references(output.evidence(), logs);
             references(output.knowledgeReferences(), knowledge);
             var hypothesis = output.claims().hypothesis();
-            require(new HashSet<>(hypothesis.logAliases()).equals(aliases(output.evidence())));
-            require(new HashSet<>(hypothesis.knowledgeAliases()).equals(aliases(output.knowledgeReferences())));
-            require(output.limitations().containsAll(context.limitations()));
+            require(new HashSet<>(hypothesis.logAliases()).equals(aliases(output.evidence())), Check.ALIAS_MATCH);
+            require(new HashSet<>(hypothesis.knowledgeAliases()).equals(aliases(output.knowledgeReferences())), Check.ALIAS_MATCH);
+            require(output.limitations().containsAll(context.limitations()), Check.LIMITATIONS);
             return output;
         } catch (tools.jackson.core.JacksonException malformed) {
-            throw new InvalidOutput();
+            throw new InvalidOutput(Check.JSON);
         }
     }
 
     private static void claimShape(JsonNode claims, Snapshot snapshot, AnalysisModel.Input context) {
-        require(fields(claims, "observed", "hypothesis"));
+        require(fields(claims, "observed", "hypothesis"), Check.CLAIMS);
         JsonNode observed = claims.path("observed");
-        require(fields(observed, "alertHits", "observedEvents", "sampleSize", "windowMinutes", "evidenceAlias"));
+        require(fields(observed, "alertHits", "observedEvents", "sampleSize", "windowMinutes", "evidenceAlias"), Check.OBSERVED);
         exactNumber(observed.path("alertHits"), snapshot.hitCount());
         exactNumber(observed.path("observedEvents"), context.observedCount());
         exactNumber(observed.path("sampleSize"), snapshot.events().size());
         exactNumber(observed.path("windowMinutes"), snapshot.windowMinutes());
-        require(observed.path("evidenceAlias").isString() && "WINDOW".equals(observed.path("evidenceAlias").asString()));
+        require(observed.path("evidenceAlias").isString() && "WINDOW".equals(observed.path("evidenceAlias").asString()), Check.OBSERVED);
         JsonNode hypothesis = claims.path("hypothesis");
-        require(fields(hypothesis, "description", "status", "logAliases", "knowledgeAliases"));
+        require(fields(hypothesis, "description", "status", "logAliases", "knowledgeAliases"), Check.HYPOTHESIS);
         text(hypothesis.path("description"), 500);
-        require(hypothesis.path("status").isString() && "UNCONFIRMED".equals(hypothesis.path("status").asString()));
+        require(hypothesis.path("status").isString() && "UNCONFIRMED".equals(hypothesis.path("status").asString()), Check.HYPOTHESIS);
         aliasShape(hypothesis.path("logAliases"), 1, 20);
         aliasShape(hypothesis.path("knowledgeAliases"), 0, 10);
     }
@@ -87,7 +89,7 @@ class AnalysisOutputValidator {
     }
 
     private static void exactNumber(JsonNode node, long expected) {
-        require(node.isIntegralNumber() && node.canConvertToLong() && node.asLong() == expected);
+        require(node.isIntegralNumber() && node.canConvertToLong() && node.asLong() == expected, Check.OBSERVED);
     }
 
     private static void aliasShape(JsonNode array, int min, int max) {
@@ -116,15 +118,37 @@ class AnalysisOutputValidator {
     private static void references(List<Reference> references, Set<String> allowed) {
         var unique = new HashSet<String>();
         for (Reference reference : references) {
-            require(allowed.contains(reference.alias()) && unique.add(reference.alias()));
+            require(allowed.contains(reference.alias()) && unique.add(reference.alias()), Check.REFERENCE);
         }
     }
 
     private static void require(boolean condition) {
-        if (!condition) {
-            throw new InvalidOutput();
+        require(condition, Check.SHAPE);
+    }
+
+    private static void require(boolean condition, Check check) {
+        if (!condition) throw new InvalidOutput(check);
+    }
+
+    enum Check { JSON, FIELDS, SHAPE, SEVERITY, CLAIMS, OBSERVED, HYPOTHESIS, REFERENCE, ALIAS_MATCH, LIMITATIONS }
+
+    // Only local contract names can reach diagnostics. Never retain unknown keys or values.
+    record FieldMismatch(boolean object, boolean templateWrapper, List<String> missing, int extraCount) {
+        static FieldMismatch describe(JsonNode root, Set<String> expected) {
+            var missing = expected.stream().filter(key -> !root.has(key)).sorted().toList();
+            int extra = root.isObject() ? root.size() - (expected.size() - missing.size()) : 0;
+            return new FieldMismatch(root.isObject(), root.size() == 1 && root.path("template").isObject(), missing, extra);
         }
     }
 
-    static final class InvalidOutput extends RuntimeException { }
+    static final class InvalidOutput extends RuntimeException {
+        final Check check;
+        final FieldMismatch fields;
+        InvalidOutput() { this(Check.SHAPE); }
+        InvalidOutput(Check check) { this(check, null); }
+        private InvalidOutput(Check check, FieldMismatch fields) {
+            this.check = check;
+            this.fields = fields;
+        }
+    }
 }

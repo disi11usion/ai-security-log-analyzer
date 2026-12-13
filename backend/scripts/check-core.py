@@ -148,6 +148,11 @@ def check_cloudflare(env, jar):
         result = run(env, *command, str(port))
         assert result.endswith('CLOUDFLARE_CHECKS_PASS')
         assert 'never-accept-this-as-content' not in result
+        attempt, = [line.removeprefix('REPLAY_ID=') for line in result.splitlines() if line.startswith('REPLAY_ID=')]
+        offline = {key: env[key] for key in ('PATH', 'HOME', 'JAVA_HOME', 'TMPDIR') if key in env}
+        replay = run(offline, 'java', '-Dloader.main=com.aisecurityloganalyzer.evaluation.cloudflare.ChatReplay',
+                     '-cp', jar, 'org.springframework.boot.loader.launch.PropertiesLauncher', attempt)
+        assert replay.endswith('VALID') and 'mode=ORIGINAL' in replay
     with ThreadPoolExecutor(max_workers=2) as pool:
         results = list(pool.map(lambda _: run(env, *command, 'race').splitlines()[-1], range(2)))
     assert sorted(results) == ['DENIED', 'GRANTED']

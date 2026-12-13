@@ -7,7 +7,7 @@ public enum Scenario {
     BATCH("INDEX", null, 256, 0),
     LOOKUP("QUERY", null, 256, 0),
     PING("CHAT", "ping-v1", 512, 128),
-    ANALYSIS("CHAT", "chat-evidence-v1", 4096, 2000);
+    ANALYSIS("CHAT", "glm-ssh-assessment-v3", 2048, 640);
 
     public static final String BGE = "@cf/baai/bge-m3";
     public static final String GLM = "@cf/zai-org/glm-4.7-flash";

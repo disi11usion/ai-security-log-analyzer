@@ -11,6 +11,8 @@ import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import java.net.URI;
 import java.net.http.HttpRequest;
 import java.time.Duration;
+import java.nio.file.Path;
+import java.util.List;
 import java.util.UUID;
 
 /** Launched only in an isolated database by check-core.py. No provider credentials or live transport. */
@@ -23,7 +25,7 @@ public final class CloudflareChecks {
         ledger = new CloudflareLedger(jdbc, new DataSourceTransactionManager(db));
     }
 
-    public static void main(String[] args) {
+    public static void main(String[] args) throws Exception {
         var db = new DriverManagerDataSource("jdbc:postgresql://127.0.0.1:" + Integer.parseInt(System.getenv("PGPORT"))
                 + "/auth_test_ai002d", "engtest", System.getenv("PGPASSWORD"));
         var checks = new CloudflareChecks(db);
@@ -45,16 +47,57 @@ public final class CloudflareChecks {
         System.out.println("CLOUDFLARE_CHECKS_PASS");
     }
 
-    private void probes(int port) {
+    private void probes(int port) throws Exception {
         var space = jdbc.queryForObject("SELECT * FROM embedding_space WHERE provider='cloudflare'",
                 (rs, i) -> new Space(rs.getObject("id", UUID.class),rs.getString("provider"),rs.getString("model"),
                         rs.getString("model_revision"),rs.getInt("dimensions"),rs.getString("preprocessor"),false));
+        var files = new CaptureFiles(Path.of(""));
+        var capture = new ChatCapture(files, List.of());
         var executor = new ProbeExecutor(ledger, (s,id,body) -> CloudflareTransport.post(
-                HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + s.path())),body,Duration.ofSeconds(5)));
+                HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + s.path())),body,Duration.ofSeconds(5)), capture);
         var approval = UUID.randomUUID();
         for (var scenario : Scenario.values()) executor.run(approval, scenario, space);
         check(count("business_outcome='VALID' AND state='SETTLED'") == 4);
+        check(count("scenario='ANALYSIS' AND prompt_version='glm-ssh-assessment-v3' AND max_billable_output_tokens=640") == 1);
+        denied(() -> executor.run(approval, Scenario.ANALYSIS, space));
         denied(() -> executor.run(approval, Scenario.BATCH, space));
+
+        var successId = jdbc.queryForObject("SELECT attempt_id FROM cloudflare_usage WHERE scenario='ANALYSIS'", UUID.class);
+        var saved = files.load(successId);
+        var metadata = ChatCapture.JSON.readTree(saved.metadata());
+        check(approval.toString().equals(metadata.path("approvalId").asString()));
+        check(metadata.at("/usage/input").asInt() == 100 && metadata.path("estimatedNeurons").asDouble() > 0);
+        check("VALID".equals(metadata.path("outcome").asString()));
+        check(ChatReplay.run(files,successId.toString()) == 0);
+        check(count("true") == 4);
+        System.out.println("REPLAY_ID=" + successId);
+        var missing = new ProbeExecutor(ledger, (s,id,body) -> """
+                {"model":"@cf/zai-org/glm-4.7-flash","usage":{"prompt_tokens":43,"completion_tokens":12},
+                 "choices":[{"finish_reason":"stop","message":{"role":"assistant","content":"{}"}}]}
+                """.getBytes(), capture);
+        rejected(() -> missing.run(UUID.randomUUID(), Scenario.ANALYSIS, space));
+        UUID badId = jdbc.queryForObject("""
+                SELECT attempt_id FROM cloudflare_usage WHERE state='SETTLED' AND business_outcome='INVALID'
+                AND actual_input_tokens=43 AND actual_output_tokens=12
+                """, UUID.class);
+        var bad = ChatCapture.JSON.readTree(files.load(badId).metadata());
+        check("INVALID_FIELDS".equals(bad.path("outcome").asString()) && bad.path("missing").size() == 10);
+        check(ChatReplay.run(files,badId.toString()) == 1);
+        check(count("true") == 5);
+        // A regular file as parent guarantees failure even when tests run with elevated permissions.
+        var unwritable = new ChatCapture(new CaptureFiles(java.nio.file.Files.createTempFile(Path.of(""), "blocked", ".tmp")), List.of());
+        var blocked = new ProbeExecutor(ledger, (s,id,body) -> saved.response(), unwritable);
+        blocked.run(UUID.randomUUID(), Scenario.ANALYSIS, space);
+        check(count("state='SETTLED' AND scenario='ANALYSIS' AND business_outcome='VALID' AND actual_output_tokens=64") == 2);
+
+        var httpError = new ProbeExecutor(ledger, (s,id,body) -> {
+            throw new CloudflareTransport.Failure(CloudflareTransport.Error.CAPACITY, 429, "{\"errors\":[]}".getBytes());
+        }, capture);
+        rejected(() -> httpError.run(UUID.randomUUID(), Scenario.ANALYSIS, space));
+        var failedId = jdbc.queryForObject("SELECT attempt_id FROM cloudflare_usage WHERE outcome='CAPACITY' AND state='UNKNOWN'", UUID.class);
+        check(ChatCapture.JSON.readTree(files.load(failedId).metadata()).path("httpStatus").asInt() == 429);
+        denied(() -> ledger.reserve(UUID.randomUUID(), Scenario.ANALYSIS));
+        reconcile();
 
         var invalid = new ProbeExecutor(ledger, (s,id,body) -> """
                 {"model":"@cf/zai-org/glm-4.7-flash","usage":{"prompt_tokens":42,"completion_tokens":32},"choices":[]}
@@ -63,7 +106,32 @@ public final class CloudflareChecks {
         check(count("state='SETTLED' AND business_outcome='INVALID' AND actual_input_tokens=42") == 1);
         var unknown = new ProbeExecutor(ledger, (s,id,body) -> "{}".getBytes());
         rejected(() -> unknown.run(UUID.randomUUID(), Scenario.PING, space));
-        check(count("state='UNKNOWN' AND reserved_neurons>0 AND actual_input_tokens IS NULL") == 1);
+        check(count("state='UNKNOWN' AND outcome='INVALID_RECEIPT' AND reserved_neurons>0 AND actual_input_tokens IS NULL") == 1);
+        denied(() -> ledger.reserve(UUID.randomUUID(), Scenario.PING));
+        reconcile();
+
+        // Stage B: valid-looking batch vectors do not establish billable token counts.
+        var vector = "[1" + ",0".repeat(1023) + "]";
+        var batch = """
+                {"model":"@cf/baai/bge-m3","data":[{"index":0,"embedding":%s},{"index":1,"embedding":%s}]}
+                """.formatted(vector, vector);
+        var noUsage = new ProbeExecutor(ledger, (s,id,body) -> batch.getBytes());
+        var batchApproval = UUID.randomUUID();
+        rejected(() -> noUsage.run(batchApproval, Scenario.BATCH, space));
+        check(count("""
+                scenario='BATCH' AND state='UNKNOWN' AND outcome='EMBEDDING_USAGE_MISSING' AND requires_review
+                AND reserved_neurons=0.275200 AND actual_input_tokens IS NULL AND estimated_actual_neurons IS NULL
+                AND business_outcome='VALID'
+                """) == 1);
+        denied(() -> ledger.reserve(UUID.randomUUID(), Scenario.PING));
+        denied(() -> ledger.reserve(UUID.randomUUID(), Scenario.ANALYSIS));
+        reconcile();
+        denied(() -> ledger.reserve(batchApproval, Scenario.BATCH));
+        ledger.release(ledger.reserve(batchApproval, Scenario.PING));
+
+        var duplicate = new ProbeExecutor(ledger, (s,id,body) -> batch.replace("\"index\":1", "\"index\":0").getBytes());
+        rejected(() -> duplicate.run(UUID.randomUUID(), Scenario.BATCH, space));
+        check(count("state='UNKNOWN' AND outcome='EMBEDDING_USAGE_MISSING' AND business_outcome='INVALID'") == 1);
         denied(() -> ledger.reserve(UUID.randomUUID(), Scenario.PING));
         reconcile();
     }
@@ -109,10 +177,10 @@ public final class CloudflareChecks {
                     estimated_input_tokens,max_billable_output_tokens,reserved_neurons,estimated_usd,state,completed_at,
                     actual_input_tokens,actual_output_tokens,estimated_actual_neurons)
                 SELECT gen_random_uuid(),'BATCH','test','INDEX','test',1,0,
-                    7900-sum(coalesce(r.confirmed_neurons,u.reserved_neurons)),0,'SETTLED',now(),1,0,1
+                    8000-?-sum(coalesce(r.confirmed_neurons,u.reserved_neurons)),0,'SETTLED',now(),1,0,1
                 FROM cloudflare_usage u LEFT JOIN cloudflare_reconciliation r USING(attempt_id)
                 WHERE created_at >= date_trunc('day',now(),'UTC') AND state<>'RELEASED'
-                """);
+                """, Scenario.ANALYSIS.reserve());
     }
 
     private void hold(int amount, String when) {

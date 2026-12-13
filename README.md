@@ -8,6 +8,10 @@
 
 **当前进度。** QA-001 已交付混合检索、窗口证据统计与结构化引用校验，继续支持本地 Mock 分析。REV-002 把架构审查、可重复测试与运行质量纳入交付目标。[ENG-001](docs/learning/eng-001-core-checks.md) 已完成本地构建、隔离库烟测和分析租约验证，待评审。[ENG-002](docs/learning/eng-002-ci-baseline.md) 已通过[首次 GitHub Actions 验证](https://github.com/disi11usion/ai-security-log-analyzer/actions/runs/48937500288)。2026 年 12 月 22 日计划冻结核心闭环，12 月 29 日计划完成监控、性能、部署与发布验收。真实模型的外部调用仍需通过出站门禁并获得单独授权。知识库是分析基础设施，手工检索用于辅助调查。[架构](docs/ARCHITECTURE.md) · [两阶段开发计划](docs/plans/REV-002-December-Two-Stage-Sprint.md) · [开发进度](docs/PROGRESS.md#修订后的开发路线) · [KB-002 实施指令](docs/plans/KB-002-Embedding-and-Semantic-Retrieval.md)
 
+## AI-002D-E · 合成 SSH 分析与本地回放
+
+GLM v3 只生成十个判断与引用字段，Java 组装事实后再次严格校验原有 11 字段结果。[单次真实合成分析和离线回放](docs/evaluation/ai-002d-stage-b.md)均通过，语义质量待评估。调试保存默认关闭，原始响应不得提交或上传。[本地回放、权限与保留期](docs/AI-002D-CLOUDFLARE.md) · [学习笔记](docs/learning/ai-002d-deterministic-assembly.md)
+
 ## AI-002D · Workers AI Free 受控评估
 
 首选 Cloudflare Workers AI 的 BGE-M3 和 GLM-4.7-Flash。默认 Web 应用和异步任务仍使用本机 Mock。V011 增加未激活的 1024 维空间和独立额度账本。真实适配器只用于另行授权的非 Web 合成试运行。普通开发和 CI 无需 Cloudflare 凭据。

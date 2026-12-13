@@ -32,7 +32,33 @@
 
 先确认兼容端点接受参数、维度正确、输出可验证且价格可控，再在固定数据上比较 QA-001。检索相关性、引用语义和每个有效结果的成本分别评估。结构校验通过只能说明格式和部分事实一致。未经授权不得利用反复调用筛选成功结果。
 
-## 验证记录
+## Stage B 首次实测与回归
+
+[首次实测](../evaluation/ai-002d-stage-b.md)中，HTTP 200 和两条 1024 维结果证明了接口可达。账本仍然暂停，因为 HTTP 成功无法确定计费用量。若将缺失的 usage 当作零，每次请求都会释放预留，最终可能绕过预算。若把预留当成实耗，又会丢失对账差异。
+
+[Receipt](../../backend/src/main/java/com/aisecurityloganalyzer/evaluation/cloudflare/Receipt.java) 在校验前只记录结构计数和标志。[CloudflareChecks](../../backend/src/test/java/com/aisecurityloganalyzer/evaluation/cloudflare/CloudflareChecks.java) 用两个本地构造的 1024 维向量复现缺失用量的情况，断言预留仍在、实际用量为空且两个 Chat 场景均被拒绝。37 项单测、四套回归和账本检查通过。建议提交信息为 `test(ai): cover missing Workers AI embedding usage and log response shape`。
+
+### 对账和第二步验证
+
+1. [回执解析](../../backend/src/main/java/com/aisecurityloganalyzer/evaluation/cloudflare/Receipt.java)用 Optional.empty 表示模型匹配且没有用量的 Embedding。损坏的用量会抛出已脱敏的异常，避免把异常数据当作缺省。
+2. [执行器](../../backend/src/main/java/com/aisecurityloganalyzer/evaluation/cloudflare/ProbeExecutor.java)先写 UNKNOWN，再进行向量校验。正常向量和重复 index 的向量分别产生 VALID 和 INVALID，两者均需对账。写入独立复核记录后可以继续下一个场景，同一审批仍不能重复发送。
+3. GLM 实测中 PING 有效，ANALYSIS 用量有效但业务无效。两次都发生消耗。关闭额外推理的请求参数未改变输出上限，也不能替代用量回执。
+4. [输出校验器](../../backend/src/main/java/com/aisecurityloganalyzer/analysis/application/AnalysisOutputValidator.java)新增枚举错误分类，避免把包含输入片段的异常或模型正文写入日志。该变更晚于本次实测，无法追溯本次失败字段。
+
+最终通过 40 个单测、四套集成及本机 Cloudflare 专项。覆盖缺省和畸形回执、重复向量索引、复核后防重放、工具调用和错误分类。建议提交信息为 `fix(ai): reconcile missing embedding usage and verify bounded GLM probes`。
+
+### GLM v2 如何减少输出歧义
+
+1. [GlmAnalysisPrompt](../../backend/src/main/java/com/aisecurityloganalyzer/analysis/application/GlmAnalysisPrompt.java) 把已知观察值、空知识列表与局限放入 JSON 模板，动态数据只在 user 消息中。使用显式空串让模型知道哪些内容可填写，代价是输入长度增加。
+2. [CloudflareChatProbe](../../backend/src/main/java/com/aisecurityloganalyzer/analysis/application/CloudflareChatProbe.java) 先运行共用校验器，再检查 v2 的单条引用、数组长度和局限顺序。模型必须自行返回合格结果，避免自动修补掩盖错误。
+3. 真实响应触发 FIELDS，说明 JSON 解析后顶层结构不满足契约。后加的 FieldMismatch 只报告对象标志、template 包装标志、本地已知的缺失键和额外键数量，避免模型把未知字段名当作日志输出通道。
+4. [测试](../../backend/src/test/java/com/aisecurityloganalyzer/analysis/application/GlmAnalysisPromptTest.java) 尝试篡改统计、引用和局限。离线通过证明校验行为符合预期，模型的生成稳定性仍需单独评估。[单次验证记录](../evaluation/ai-002d-stage-b.md)保留真实失败。
+
+独立练习可用本地替身返回一层 template 包装，再返回含私密键名的对象，断言两者都被拒绝且日志不包含私密键名。面试时尝试解释 JSON 可解析、字段符合契约、事实有证据支持这三个条件分别如何验证。
+
+建议提交信息为 `feat(ai): constrain GLM SSH analysis with a versioned JSON template`。
+
+## Stage A 验证记录
 
 - 在 backend 运行 `./mvnw -o -B -ntp -Pcoverage verify`，37 个 JUnit 测试通过。包括[配置、定价、响应和网络边界](../../backend/src/test/java/com/aisecurityloganalyzer/evaluation/cloudflare/CloudflareTest.java)。单测行覆盖 31.83%，分支 35.63%，不含外部 JVM 集成覆盖。
 - 根目录执行 `python3 backend/scripts/check-core.py`。原四套隔离回归通过，11 个迁移。新增[本机 HTTP 替身](../../backend/scripts/cloudflare_fixture.py)和[独立 JVM 检查](../../backend/src/test/java/com/aisecurityloganalyzer/evaluation/cloudflare/CloudflareChecks.java)通过。覆盖 V010 升级、四种请求、未知用量阻断、超额、重复结算、跨期和并发。无终端的打包程序被拒绝。

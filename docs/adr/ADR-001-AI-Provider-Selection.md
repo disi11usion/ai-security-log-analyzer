@@ -10,7 +10,7 @@
 
 ## AI-002D 当前决策
 
-负责人确认首选 Cloudflare Workers AI Free。向量使用 [BGE-M3](https://developers.cloudflare.com/workers-ai/models/bge-m3/)，对话使用 [GLM-4.7-Flash](https://developers.cloudflare.com/workers-ai/models/glm-4.7-flash/)，经 OpenAI 兼容端点直连。[原 Qwen 候选](https://developers.cloudflare.com/workers-ai/models/qwen3-30b-a3b-fp8/) 标注 2026-11-20 弃用，不作为默认或自动回退。付费上限为 0 USD，无充值、升级或 Gateway。仅确认选择，尚未批准真实发送、语料重建和生产接入。
+负责人确认首选 Cloudflare Workers AI Free。向量使用 [BGE-M3](https://developers.cloudflare.com/workers-ai/models/bge-m3/)，对话使用 [GLM-4.7-Flash](https://developers.cloudflare.com/workers-ai/models/glm-4.7-flash/)，经 OpenAI 兼容端点直连。[原 Qwen 候选](https://developers.cloudflare.com/workers-ai/models/qwen3-30b-a3b-fp8/) 标注 2026-11-20 弃用，不作为默认或自动回退。付费上限为 0 USD，无充值、升级或 Gateway。已批准[本轮最小合成试运行](../evaluation/ai-002d-stage-b.md)，语料重建和生产接入尚未批准。
 
 [计价及验证依据](../AI-002D-CLOUDFLARE.md) 按 2026-12-13 官方 Neurons 表记录。能否达到质量目标、账户可用性、地区与留存适用性仍待验证。下文保留早期方案演变，旧预算和供应商建议不再作为执行依据。
 

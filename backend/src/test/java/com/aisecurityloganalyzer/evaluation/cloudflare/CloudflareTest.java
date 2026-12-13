@@ -63,21 +63,46 @@ class CloudflareTest {
 
     @Test
     void exactCostsAndIncompleteReceipts() {
-        assertEquals(new BigDecimal("95.328000"), Scenario.ANALYSIS.reserve());
+        assertEquals(new BigDecimal("34.560000"), Scenario.ANALYSIS.reserve());
+        assertTrue(new Receipt(500,641,null).exceeds(Scenario.ANALYSIS));
         assertEquals(new BigDecimal("0.275200"), Scenario.BATCH.reserve());
         assertEquals(0, Scenario.equivalentUsd(new BigDecimal("1000")).compareTo(new BigDecimal("0.011")));
         String json = """
                 {"model":"@cf/zai-org/glm-4.7-flash","usage":{"prompt_tokens":30,"completion_tokens":100,
                 "completion_tokens_details":{"reasoning_tokens":60},"total_tokens":130}}
                 """;
-        assertEquals(new Receipt(30,100,60L), Receipt.parse(Scenario.PING,json.getBytes()));
-        assertNull(Receipt.parse(Scenario.BATCH, json.getBytes()));
+        assertEquals(new Receipt(30,100,60L), Receipt.parse(Scenario.PING,json.getBytes()).orElseThrow());
+        assertThrows(Receipt.InvalidReceipt.class, () -> Receipt.parse(Scenario.BATCH, json.getBytes()));
         for (String bad : new String[]{"{","{}",json.replace("30,", "-1,"),json.replace("130","129"),
                 json.replace("30,", "30.0,"),json.replace("usage","ignored"), json+"{}"}) {
-            assertNull(Receipt.parse(Scenario.PING,bad.getBytes()));
+            assertThrows(Receipt.InvalidReceipt.class, () -> Receipt.parse(Scenario.PING,bad.getBytes()));
         }
         assertTrue(new Receipt(1,129,null).exceeds(Scenario.PING));
         assertTrue(new Receipt(1,5,6L).exceeds(Scenario.PING));
+    }
+
+    @Test
+    void onlyMatchingEmbeddingsMayDeferMissingUsage() {
+        String prefix = "{\"model\":\"@cf/baai/bge-m3\"";
+        assertTrue(Receipt.parse(Scenario.BATCH, (prefix + "}").getBytes()).isEmpty());
+        assertTrue(Receipt.parse(Scenario.LOOKUP, (prefix + ",\"usage\":null}").getBytes()).isEmpty());
+        for (String suffix : new String[]{",\"error\":{}}", ",\"usage\":{}}", ",\"usage\":false}",
+                ",\"usage\":{\"prompt_tokens\":0}}", ",\"usage\":null,\"usage\":null}"}) {
+            assertThrows(Receipt.InvalidReceipt.class, () -> Receipt.parse(Scenario.BATCH, (prefix + suffix).getBytes()));
+        }
+    }
+
+    @Test
+    void glmRejectsNonEmptyOrMalformedToolCalls() {
+        var json = new JsonMapper();
+        for (Object calls : new Object[]{java.util.List.of(), java.util.List.of(Map.of("type","function")), Map.of(), ""}) {
+            Runnable ping = () -> CloudflareChatProbe.run(Scenario.PING, body ->
+                    json.writeValueAsBytes(Map.of("model",Scenario.GLM,"choices", java.util.List.of(
+                            Map.of("finish_reason","stop","message",Map.of("role","assistant",
+                                    "content","{\"ok\":true}","tool_calls",calls))))));
+            if (calls instanceof java.util.List<?> list && list.isEmpty()) ping.run();
+            else assertThrows(RuntimeException.class, ping::run);
+        }
     }
 
     @Test

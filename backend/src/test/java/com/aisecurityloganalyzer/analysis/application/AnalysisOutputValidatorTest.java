@@ -56,6 +56,30 @@ class AnalysisOutputValidatorTest {
     }
 
     @Test
+    void classifiesRejectionsWithoutRetainingProviderText() {
+        assertEquals(AnalysisOutputValidator.Check.JSON, reject("{private-data").check);
+        assertEquals(AnalysisOutputValidator.Check.FIELDS, reject("{}").check);
+        assertEquals(AnalysisOutputValidator.Check.OBSERVED, reject(valid.replace("\"alertHits\":5", "\"alertHits\":1")).check);
+        assertEquals(AnalysisOutputValidator.Check.REFERENCE, reject(valid.replace("\"E1\"", "\"E200\"")).check);
+        assertEquals(AnalysisOutputValidator.Check.LIMITATIONS, reject(valid.replace("局限。", "private-data")).check);
+    }
+
+    @Test
+    void describesTopLevelMismatchWithoutLoggingProviderKeysOrValues() {
+        var wrapped = reject("{\"template\":" + valid + "}").fields;
+        assertTrue(wrapped.templateWrapper());
+        assertEquals(11, wrapped.missing().size());
+        assertFalse(reject("[]").fields.object());
+        var missing = reject(valid.replace("\"summary\":", "\"private-key\":")).fields;
+        assertEquals(List.of("summary"), missing.missing());
+        assertEquals(1, missing.extraCount());
+        var extra = reject(valid.replaceFirst("\\{", "{\"private-key\":\"private-text\",")).fields;
+        assertTrue(extra.missing().isEmpty());
+        assertEquals(1, extra.extraCount());
+        assertFalse(extra.toString().contains("private"));
+    }
+
+    @Test
     void rejectsUnsupportedClaimsAndEventsOutsideWindow() {
         reject(valid.replace("\"alertHits\":5", "\"alertHits\":1"));
         reject(valid.replace("\"observedEvents\":5", "\"observedEvents\":\"5\""));
@@ -67,7 +91,10 @@ class AnalysisOutputValidatorTest {
         assertThrows(AnalysisOutputValidator.InvalidOutput.class, () -> validator.validate(valid, stale, input));
     }
 
-    private void reject(String raw) {
-        assertThrows(AnalysisOutputValidator.InvalidOutput.class, () -> validator.validate(raw, snapshot, input));
+    private AnalysisOutputValidator.InvalidOutput reject(String raw) {
+        var error = assertThrows(AnalysisOutputValidator.InvalidOutput.class, () -> validator.validate(raw, snapshot, input));
+        assertNull(error.getMessage());
+        assertNull(error.getCause());
+        return error;
     }
 }

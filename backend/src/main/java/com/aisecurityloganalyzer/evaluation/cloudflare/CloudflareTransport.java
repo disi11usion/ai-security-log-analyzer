@@ -18,10 +18,19 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 /** Only the interactive runner constructs a live client. No configurable host or HTTP client. */
 final class CloudflareTransport {
+    static final int MAX_RESPONSE = 256 * 1024;
     enum Error { BAD_REQUEST, AUTH, FORBIDDEN, RETIRED, FREE_EXHAUSTED, CAPACITY, RATE_LIMIT, REDIRECT, SERVER, HTTP, TIMEOUT, CANCELLED, IO }
     static final class Failure extends RuntimeException {
         final Error error;
-        Failure(Error error) { super(error.name()); this.error = error; }
+        final int status;
+        final byte[] body;
+        Failure(Error error) { this(error, 0, null); }
+        Failure(Error error, int status, byte[] body) {
+            super(error.name());
+            this.error = error;
+            this.status = status;
+            this.body = body;
+        }
     }
 
     private final String account;
@@ -64,10 +73,11 @@ final class CloudflareTransport {
                     }, body.length)).build();
             if (System.nanoTime() >= end) throw new Failure(Error.TIMEOUT);
             var pending = client.sendAsync(request, HttpResponse.BodyHandlers.limiting(
-                    HttpResponse.BodyHandlers.ofByteArray(), 256 * 1024));
+                    HttpResponse.BodyHandlers.ofByteArray(), MAX_RESPONSE));
             try {
                 var response = pending.get(end - System.nanoTime(), TimeUnit.NANOSECONDS);
-                if (response.statusCode() != 200) throw new Failure(classify(response.statusCode(), response.body()));
+                if (response.statusCode() != 200) throw new Failure(
+                        classify(response.statusCode(), response.body()), response.statusCode(), response.body());
                 return response.body();
             } catch (InterruptedException interrupted) {
                 pending.cancel(true);
