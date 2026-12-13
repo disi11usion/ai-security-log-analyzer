@@ -141,6 +141,23 @@ if args.bge_fixture:
     for invalid in ('fixture-wrong-dimension', 'fixture-unavailable', 'fixture-redirect'):
         unavailable = query(invalid)
         assert unavailable['outcome'] == 'DEPENDENCY_UNAVAILABLE' and not unavailable['items']
+    before = sql("SELECT count(*) FROM fixture_usage")
+    assert query('qa@example.invalid', mode='HYBRID')['outcome'] == 'DEPENDENCY_UNAVAILABLE'
+    assert sql("SELECT count(*) FROM fixture_usage") == before
+    assert query('fixture-timeout')['outcome'] == 'DEPENDENCY_UNAVAILABLE'
+    assert sql("SELECT count(*) FROM fixture_usage WHERE state='UNKNOWN' AND outcome='UNAVAILABLE'") == '1'
+    assert query('fixture-safe-retry')['outcome'] == 'DEPENDENCY_UNAVAILABLE'
+    assert sql("SELECT count(*) FROM fixture_usage WHERE outcome='RATE_LIMITED_UNBILLED' AND actual=0") == '2'
+    assert sql("SELECT count(*) FROM fixture_usage WHERE outcome='RATE_LIMITED' AND state='UNKNOWN'") == '1'
+    assert sql("SELECT count(DISTINCT purpose) FROM fixture_usage WHERE state='SETTLED' AND actual>0") == '2'
+    # Leave room for exactly one maximum response, but not two even after the first settles.
+    sql("""INSERT INTO fixture_usage(purpose, model, reserved)
+           SELECT 'QUERY','test-hold',67108864 - 1049000 - sum(coalesce(actual,reserved))
+           FROM fixture_usage WHERE created_at >= date_trunc('day', now(), 'UTC')""")
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(pool.map(lambda client: query('timeline', client=client)['outcome'], sessions))
+    assert sorted(results) == ['BUDGET_DENIED', 'FOUND']
+    assert query('timeline')['outcome'] == 'BUDGET_DENIED'
     call(f'/index-spaces/{space}/activate', status=204, method='POST')
     assert query(top_k=2)['items'] == hits
     print('PASS: AI-002A loopback contract, isolated rebuild, publication, rejection and rollback.')

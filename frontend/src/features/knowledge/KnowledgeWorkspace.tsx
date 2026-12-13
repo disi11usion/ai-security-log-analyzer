@@ -1,5 +1,5 @@
 import { Button, Drawer, Table } from '@heroui/react'
-import { BookOpen, Plus } from 'lucide-react'
+import { BookOpen, FileText, Plus } from 'lucide-react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { flexRender, getCoreRowModel, useReactTable, type ColumnDef } from '@tanstack/react-table'
 import { useState, type FormEvent } from 'react'
@@ -17,7 +17,9 @@ const noDocuments: KnowledgeDocument[] = []
 const statusTones: Record<KnowledgeDocument['status'], string | undefined> = { CHUNKED: 'ok', WITHDRAWN: 'warning', DELETED: 'danger' }
 
 const documentColumns: ColumnDef<KnowledgeDocument>[] = [
-  { accessorKey: 'title', header: '文档' },
+  { accessorKey: 'title', header: '文档', cell: ({ row }) => (
+    <span className="doc-title"><FileText size={16} aria-hidden />{row.original.title}</span>
+  ) },
   { accessorKey: 'status', header: '状态', cell: ({ row }) => <span className="tag" data-tone={statusTones[row.original.status]}>{statusLabels[row.original.status]}</span> },
   { accessorKey: 'visibility', header: '可见性', cell: ({ row }) => visibilityLabels[row.original.visibility] },
   { id: 'open', header: '' },
@@ -43,13 +45,13 @@ export function KnowledgeWorkspace() {
     <main className="page">
       <PageHeader
         title="知识库"
-        description="安全知识文档的版本、分块和检索。分析时引用的知识片段都能回溯到原文位置。"
+        description="检索安全知识，查看文档版本和分析引用的原文片段。"
         actions={admin && <Button onPress={() => setImporting(true)}><Plus size={16} aria-hidden />导入文档</Button>}
       />
       <KnowledgeSearch />
       <div className="knowledge-split">
         <section className="panel" aria-labelledby="knowledge-list">
-          <div className="panel-head"><h2 id="knowledge-list">文档</h2></div>
+          <div className="panel-head"><h2 id="knowledge-list">知识文档</h2></div>
           {documents.isPending && <Loading label="正在读取文档" />}
           {documents.isError && <QueryFailure error={documents.error} retry={documents.refetch} />}
           {documents.isSuccess && (

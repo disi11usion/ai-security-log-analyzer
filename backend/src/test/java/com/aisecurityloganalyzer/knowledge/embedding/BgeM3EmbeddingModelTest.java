@@ -45,13 +45,22 @@ class BgeM3EmbeddingModelTest {
     @Test
     void fixtureIsOptInAndCannotRepresentACloudSpace() {
         var candidate = space("mock", 1024);
-        assertFalse(new LocalEmbeddingPort(true, 0).supports(candidate));
-        assertFalse(new LocalEmbeddingPort(false, 12345).supports(candidate));
-        var port = new LocalEmbeddingPort(true, 12345);
+        assertFalse(new LocalEmbeddingPort(true, 0, null).supports(candidate));
+        assertFalse(new LocalEmbeddingPort(false, 12345, null).supports(candidate));
+        var port = new LocalEmbeddingPort(true, 12345, null);
         assertTrue(port.supports(candidate));
         assertFalse(port.supports(space("cloudflare", 1024)));
         assertFalse(port.supports(space("mock", 256)));
-        assertThrows(IllegalStateException.class, () -> port.embed(space("cloudflare", 1024), List.of("test")));
+        assertThrows(IllegalStateException.class, () -> port.embed(space("cloudflare", 1024), List.of("test"), EmbeddingPort.Purpose.QUERY));
+    }
+
+    @Test
+    void sensitiveBatchNeverReachesTransport() {
+        var model = new BgeM3EmbeddingModel(body -> fail("Unexpected send"));
+        for (var value : List.of("password=test", "user@example.invalid", "10.0.0.1", "fd00::1", "Bearer test")) {
+            assertThrows(IllegalArgumentException.class, () ->
+                    SpringAiEmbeddingAdapter.embed(model, 1024, List.of("safe", value)));
+        }
     }
 
     private static void reject(byte[] response) {

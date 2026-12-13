@@ -231,6 +231,14 @@ AI-001 格式仍可读取。新聚合以同一 UTC 窗口内可读事件计数�
 
 同一个告警、操作者、UUID 请求键返回同一任务。后台工作器通过数据库租约领取并恢复过期任务，按规则和有限状态类别构建查询，以内部自动主体调用 `KnowledgeRetrieval`。QA-001 复核共享可见性及当前发布，随后把有界正文、类别和别名交给 Mock。结构化响应接受严格字段、类型、长度与别名归属检查，通过后保存证据和引用。历史详情再次检查知识有效性，撤回或受限的来源仅标记对应别名失效。规则严重度、Mock 风险评估与人工调查结论独立。[学习笔记](learning/mock-rag-analysis.md)
 
+### AI-002D 评估入口
+
+业务入口和评估入口共享 Java 25、Spring AI 与 PostgreSQL。Web 继续由 AnalysisModelConfiguration 和 LocalEmbeddingPort 选择 Mock 或回环替身。非 Web 评估进程的 evaluation.cloudflare 包调用 analysis、knowledge 和 model 中的固定场景适配器。单次操作只接受枚举和审批标识，无法指定任意提示词、正文、文件、日志、目的地或真实告警 ID。
+
+执行顺序为终端确认、独立额度预留、组装及检查最终字节、标记发送、HTTPS 调用、用量核验和业务校验。外层校验 model、usage、choices 或向量，内层保留事实、引用、别名与结构检查。超额和未知用量会暂停。网络 20 秒截止，与已有 60 秒分析租约解耦。评估进程不领取任务，任务重领无法触发真实调用。AnalysisRepository.complete 更新零行时记录 LEASE_LOST 与任务 ID，不覆盖新持有者。
+
+真实空间未激活，未向原索引写入试运行结果。后续发布前仍须按现有资格、活动空间、发布指针和可见性检查，另行取得语料授权。计量与边界详见[AI-002D](AI-002D-CLOUDFLARE.md)。
+
 **AI-002 和 AI-003 规划。** 以下设计覆盖真实出站和策略自动触发。
 
 1. 固定规则或统计结果落库后进入统一的告警关联用例。按来源隔离，候选策略为有限窗口中的相容类别与重叠证据，以持久化成员关系和稳定组 ID 防止重复。不能确认同一事件时保留独立告警。规则与统计证据分别标注原始类型和版本。
@@ -364,7 +372,7 @@ PERF-001 负责核心路径的基准和瓶颈测量，PERF-002 以慢查询、�
 
 | 候选 | 阶段与职责 | 核验点 |
 |---|---|---|
-| Workers AI | AI-002 的真实 Embedding 和 LLM 候选 | 维度、结构化输出、价格、地区、留存和租户权限。保留内部检索与模型空间。[Workers AI](https://developers.cloudflare.com/workers-ai/) |
+| Workers AI | AI-002D 选定的 Free 评估供应商 | 维度、结构化输出、价格、地区、留存和租户权限。保留内部检索与模型空间。[Workers AI](https://developers.cloudflare.com/workers-ai/) |
 | AI Gateway | 受控外部调用监测与供应商侧限流 | 模型请求、日志和缓存按授权及保留策略控制。项目自己的出站白名单、脱敏、额度与用量账本继续有效。[AI Gateway](https://developers.cloudflare.com/ai-gateway/) |
 | GraphQL Analytics API | CF-001 只读接入经授权的安全事件数据 | 先核验套餐、数据集是否为聚合/抽样、字段、可用性、请求限制和时间语义。对接 LOG-003 的标准化、检查点、幂等和来源隔离。无法获得逐条事件的聚合数据，不伪装成完整事件流。[GraphQL Analytics API](https://developers.cloudflare.com/analytics/graphql-api/) |
 | Logpush / R2 | 后续可选接收和归档 | 先核验数据集资格、访问范围、保留、删除、传输和费用，再决定是否采用。[Logpush](https://developers.cloudflare.com/logs/logpush/) · [R2](https://developers.cloudflare.com/r2/) |

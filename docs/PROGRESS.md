@@ -267,6 +267,31 @@ JDK 25.0.2 运行 Maven Wrapper `clean package`，22 项测试通过。隔离 Po
 - 关联 NFR-ENG-02、AT-10。调整 .github/workflows/ci.yml、backend/scripts/check-core.py、[ENG-002 学习笔记](learning/eng-002-ci-baseline.md) 与本进度。启用 Maven、Wrapper 和 Trivy 缓存，四套隔离测试双并发，CI 使用 PostgreSQL 19 + pgvector 1.0.0 服务容器，开发环境保留原生启动。业务 API、模型出站和扫描范围不变。
 - `actionlint .github/workflows/ci.yml`、`(cd backend && ./mvnw -o -B -ntp -Pcoverage verify)` 28 项、`python3 backend/scripts/check-core.py` 四套通过，套件总耗时 21.0 秒。模拟失败汇总与端口映射通过。仅自审，容器启动、冷暖缓存及远端耗时以本次 PR 运行记录为准。下一业务任务 AI-002C。
 
+## UI-002 全站视觉调整与 Mock 分析页 · DRAFT DELIVERED
+
+- 2026-12-13，基于 `dev@27fed0d`。更新 `frontend/index.html`、路由、共享样式、登录、告警、导入、日志、知识库及分析组件。新增 `frontend/tests/analysis-display.test.ts`，同步 README 与[学习笔记](learning/ui-002-mock-workspace.md)。维持现有 API、数据库、依赖和默认本地 Mock。
+- 告警中心可导入样本、按严重度筛选并查看规则阈值。受保护的 `/analysis` 使用当前会话的告警列表，复用调查抽屉的提交、轮询及历史流程。展示模型与提示词版本、含排队的总耗时、窗口统计、证据和知识引用。仅用户操作触发导入与分析。
+- `(cd frontend && bun test && bun run build)` 通过 4 项测试、9 个断言和生产构建。Vite 仍提示主 JS 约 773 kB。临时 Chrome 自动化在 1280×840 和 390×844 视口联调 Spring Boot、隔离 PostgreSQL 19.0 和 pgvector 1.0.0，9 个迁移成功。登录退出、SSH/Nginx 导入、告警证据、重分析与历史、日志过滤及时间校验、共享知识索引和引用、无效链接、详情 503 后重试通过。未发现页面级横向溢出。
+- 仅自审，待负责人确认。未写入开发库，未调用真实模型，未运行远端 CI 或生产监控。后续业务任务为 AI-002C。
+
+UI-002 已推送 `dev@0264db4`，[Core CI #7](https://github.com/disi11usion/ai-security-log-analyzer/actions/runs/49064080800) 通过。
+
+## AI-002C 出站控制与可靠性 · IN PROGRESS
+
+- 2026-12-13，基于 `dev@0264db4`。首批覆盖本机 HTTP 替身，未切换云端或更改公共 API。新增 V010、`model/FixtureLedger`、`FixturePrivacy`，更新 LoopbackFixture、Chat 与知识索引和查询调用链、单测及回归脚本。见[学习笔记](learning/ai-002c-fixture-ledger.md)。
+- `(cd backend && ./mvnw -o -B -ntp -Pcoverage verify)` 通过 29 项。`python3 backend/scripts/check-core.py` 四套通过，22.8 秒，PostgreSQL 19.0、pgvector 1.0.0、10 个迁移。覆盖并发日额度、月额度拒绝、未知结算、429、受限重试和最小日志诊断。本批仅自审，待独立评审。
+- 本地计量按合成载荷字节。下一步补全 Token 上限、定价与用量合同、异常对账和来源资格验证，真实网关、实际成本和真实调用仍待授权。
+
+## AI-002D Workers AI 受控评估 · Stage A · DRAFT DELIVERED
+
+2026-12-13，基于干净的 `dev@a75d893`。负责人已选 Workers AI Free、BGE-M3 和 GLM-4.7-Flash，付费上限 0 USD。仅自审，待独立评审及验收。实际调用、索引和质量评估未授权。本次仅授权提交并推送到 dev，未合并、部署或更改 Cloudflare 资源。
+
+- **实现与接口**。新增 evaluation/cloudflare 的非 Web 入口、固定 HTTPS 传输、回执解析、事务账本和场景执行器，model/cloudflare/Scenario 固化合成场景与计价版本。新增 CloudflareEmbeddingPort、CloudflareChatProbe；FixtureChatModel 迁为 CompatibleChatModel。复用别名与事实校验。更新 AnalysisRepository 零行诊断和 FixtureLedger 跨月分钟窗口，保持普通业务 Mock 和现有 API。
+- **数据库与出站**。新增 V011 非活动空间、cloudflare_usage 和 cloudflare_reconciliation，未修改 V001–V010。用独立短事务预留和结算，异常暂停，支持凭证复核。固定输入、终端确认、一次性审批场景、禁止重定向和代理。真实分词与推理费用上界仍未确认，禁止普通业务出站。
+- **验证**。`python3 backend/scripts/check-toolchain.py` 通过，Python 3.15.3、Maven 3.9.11、Java 25.0.2。`(cd backend && ./mvnw -o -B -ntp -Pcoverage verify)` 37 项通过，含原 29 项。`python3 backend/scripts/quality-report.py` 行 31.83%、分支 35.63%，不含集成 JVM。保留已有 common → model 审查提示，本次评估入口无反向依赖。
+- **回归**。`python3 backend/scripts/check-core.py` 原四套通过，22.0 秒，PostgreSQL 19.0、pgvector 1.0.0、11 个迁移。另行通过本机 HTTP 兼容、V010 升级、跨 JVM 余额抢占、超额冻结、确认用量为零仍阻止当日免费额度耗尽后的新请求、无终端拒绝启动。测试使用临时库。前端 `bun test` 4 项和 `bun run build` 通过，仍有主包体积提示。远端 CI 未运行。
+- **文档和后续**。更新 README、架构、数据库、ADR-001/004、AI-002 计划、配置样例与 AI-002B 链接。参阅[配置与 Stage B 授权清单](AI-002D-CLOUDFLARE.md)、[学习笔记](learning/ai-002d-cloudflare.md)、[评估模板](evaluation/ai-002d-template.md)。仅实现本机诊断，未验证真实 HTTPS、质量、Cloudflare 账户余量或生产监控。Stage B 需另行批准，Stage C/D 继续待验。
+
 ## 修订后的开发路线
 
 以下基线已经交付本地路径，历史任务保留：
@@ -277,11 +302,11 @@ JDK 25.0.2 运行 Maven Wrapper `clean package`，22 项测试通过。隔离 Po
 | AI-001 · Evidence Builder and Mock RAG Analysis | 证据版本、自动构建检索输入、Mock 分析和引用契约 | KB-002 内部接口和当前规则/告警证据 |
 | QA-001 | 混合检索和证据、引用校验 | KB-002、AI-001。[实验结果](evaluation/qa-001-results.md) |
 
-按 [两阶段开发计划](plans/REV-002-December-Two-Stage-Sprint.md)推进。REV-002、ENG-001/002、AI-002A/B 的交付和待验项见上方记录，其余新切片为 **TODO**。AI-002 与 ANO-001 保留总任务编号，分别拆为 A/B/C 与 A/B。ENG-003 的协作规范融入每个任务。
+按 [两阶段开发计划](plans/REV-002-December-Two-Stage-Sprint.md)推进。REV-002、ENG-001/002、AI-002A/B/C/D 的交付和待验项见上方记录，其余新切片为 **TODO**。AI-002 与 ANO-001 保留总任务编号，分别拆为 A/B/C/D 与 A/B。ENG-003 的协作规范融入每个任务。
 
 | 计划里程碑 | 任务链 | 验收依据 |
 |---|---|---|
 | 2026-12-22 · Feature Complete | ENG-001 → ENG-002 → AI-002A/B/C → LOG-003A → AI-003 → ANO-001A/B → LOG-003B → ALT-001 → REP-001 → CORE-001 | 在隔离库用合成数据验证持续采集、两种检测、自动分析、调查、看板及 Markdown 报告。真实模型待授权时采用 Mock，并单列待验内容 |
 | 2026-12-29 · Release Ready | OBS-001/002 → PERF-001/002 → CF-001（P2） → DEP-001 → FINAL-001 | 完整回归、迁移和权限、监控与异步追踪、性能结果、三个故障案例、Compose 部署及恢复。真实模型与公网验收分别以授权和实测为准 |
 
-真实试运行以 AI-002C 安全、账本和最低运行诊断通过为前置。ANO-001B 先用合成覆盖验证窗口契约，LOG-003 再接入采集覆盖，CF-001 不阻塞里程碑。下一业务切片见 [AI-002C](plans/AI-002-Real-LLM-Integration.md)。
+真实试运行以 AI-002C 安全、账本和最低运行诊断通过为前置。ANO-001B 先用合成覆盖验证窗口契约，LOG-003 再接入采集覆盖，CF-001 不阻塞里程碑。[AI-002D](plans/AI-002-Real-LLM-Integration.md) 的真实试运行待授权，期间可按计划推进 LOG-003A。

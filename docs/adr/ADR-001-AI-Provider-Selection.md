@@ -1,14 +1,20 @@
 # ADR-001 — 云端 AI 供应商与成本控制
 
 - 日期：2026-12-06
-- 状态：Proposed（建议，待负责人确认）
+- 状态：2026-12-13 已确认首选供应商和仅限免费套餐，实际调用待逐次授权
 - 关联：FR-AI-02/05/06、FR-KB-02/04、NFR-COST-01、NFR-SEC-03
 
 ## 背景
 
 个人学习项目应尽量降低 API 支出，不需要本地运行大模型。规则引擎先检测，模型只分析选择的告警。Chat 和 Embedding 均需支持云端 API。
 
-## 建议决策
+## AI-002D 当前决策
+
+负责人确认首选 Cloudflare Workers AI Free。向量使用 [BGE-M3](https://developers.cloudflare.com/workers-ai/models/bge-m3/)，对话使用 [GLM-4.7-Flash](https://developers.cloudflare.com/workers-ai/models/glm-4.7-flash/)，经 OpenAI 兼容端点直连。[原 Qwen 候选](https://developers.cloudflare.com/workers-ai/models/qwen3-30b-a3b-fp8/) 标注 2026-11-20 弃用，不作为默认或自动回退。付费上限为 0 USD，无充值、升级或 Gateway。仅确认选择，尚未批准真实发送、语料重建和生产接入。
+
+[计价及验证依据](../AI-002D-CLOUDFLARE.md) 按 2026-12-13 官方 Neurons 表记录。能否达到质量目标、账户可用性、地区与留存适用性仍待验证。下文保留早期方案演变，旧预算和供应商建议不再作为执行依据。
+
+## 历史建议决策
 
 初期优先考虑 OpenAI 单一供应商，使用低价 Chat 模型和 `text-embedding-3-small`（候选默认 1536 维）；DeepSeek 作为后续备用 Chat 供应商，不在 MVP 阶段提前实现多供应商切换。Gemini 也是可评估方案。通过 Spring AI 的 ChatModel/EmbeddingModel 等抽象隔离供应商。
 

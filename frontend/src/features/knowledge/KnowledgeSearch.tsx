@@ -1,6 +1,6 @@
 import { Button, Spinner } from '@heroui/react'
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { Search } from 'lucide-react'
+import { Search, ScanSearch } from 'lucide-react'
 import { useState } from 'react'
 import { Notice } from '../../shared/ui/page'
 import { knowledgeKey } from './knowledge-api'
@@ -28,17 +28,14 @@ export function KnowledgeSearch() {
   return (
     <section className="panel" aria-labelledby="knowledge-search-title">
       <div className="panel-head">
-        <div>
-          <h2 id="knowledge-search-title">检索知识片段</h2>
-          <p>混合检索结合本地词项向量、全文检索和中英文术语映射。</p>
-        </div>
+        <h2 id="knowledge-search-title"><ScanSearch size={17} aria-hidden />检索知识片段</h2>
       </div>
       <form className="panel-body form" onSubmit={event => {
         event.preventDefault()
         if (query.trim() && !search.isPending) search.mutate()
       }}>
         <div className="search-bar">
-          <label className="field">查询
+          <label className="field"><span className="sr-only">查询</span>
             <input value={query} onChange={event => setQuery(event.target.value)} required maxLength={2000}
               placeholder="例如：SSH 暴力破解的排查步骤" />
           </label>

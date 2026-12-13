@@ -22,10 +22,14 @@ class VectorSearchSnapshot {
         this.accounts = accounts;
     }
 
+    boolean authorized(Subject subject) {
+        return subject.audience() == Audience.AUTOMATION
+                || accounts.isSessionCurrent(subject.accountId(), subject.authorizationVersion());
+    }
+
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     Result search(Subject subject, Space space, Category category, int topK, float[] vector, SecurityTerminology.Query query, SearchOptions options) {
-        if (subject.audience() != Audience.AUTOMATION
-                && !accounts.isSessionCurrent(subject.accountId(), subject.authorizationVersion())) {
+        if (!authorized(subject)) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
         }
         if (indexes.activeSpace().filter(active -> active.id().equals(space.id())).isEmpty()) {

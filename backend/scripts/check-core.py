@@ -15,6 +15,7 @@ import time
 
 from bge_fixture import bge_fixture
 from chat_fixture import chat_fixture
+from cloudflare_fixture import cloudflare_fixture
 
 BACKEND = Path(__file__).resolve().parents[1]
 TARGET = BACKEND / 'target'
@@ -77,6 +78,8 @@ def check_suite(env, jar, suite, work, server_port):
             app_env['KNOWLEDGE_EMBEDDING_BGE_FIXTURE_PORT'] = str(fixture_port)
         if chat:
             app_env['ANALYSIS_CHAT_FIXTURE_PORT'] = str(fixture_port)
+            # Isolate the monthly quota check even on day one of a UTC month.
+            app_env['ANALYSIS_FIXTURE_DAILY_BYTES'] = '536870912'
         # Let the OS bind atomically so two starting JVMs cannot select the same port.
         app_env['SERVER_PORT'] = '0'
         app = subprocess.Popen(['java', '-jar', jar], env=app_env, cwd=work,
@@ -101,6 +104,12 @@ def check_suite(env, jar, suite, work, server_port):
                 args.append('--chat-fixture')
             script = 'mock-analysis' if chat else suite
             run(env, sys.executable, BACKEND / 'scripts' / f'check-{script}.py', '--port', port, *args)
+            if vector or chat:
+                diagnostics = log.read_text()
+                assert 'outcome=RATE_LIMITED' in diagnostics and 'outcome=BUDGET_DENIED' in diagnostics
+                assert 'state=SETTLED outcome=HTTP_OK' in diagnostics
+                for marker in ('qa@example.invalid', 'fixture-credential', 'synthetic-private-', 'fixture-safe-retry'):
+                    assert marker not in diagnostics
             return f'{suite} PASS {evidence}, {time.monotonic() - started:.1f}s'
         finally:
             app.terminate()
@@ -128,6 +137,30 @@ def postgres(env, work, service):
         yield env['PGPORT']
     finally:
         run(env, 'pg_ctl', '-m', 'fast', '-w', 'stop')
+
+
+def check_cloudflare(env, jar):
+    run(env, 'createdb', 'auth_test_ai002d')
+    command = ['java', f'-Dloader.path={TARGET / "test-classes"}',
+               '-Dloader.main=com.aisecurityloganalyzer.evaluation.cloudflare.CloudflareChecks',
+               '-cp', jar, 'org.springframework.boot.loader.launch.PropertiesLauncher']
+    with cloudflare_fixture() as port:
+        result = run(env, *command, str(port))
+        assert result.endswith('CLOUDFLARE_CHECKS_PASS')
+        assert 'never-accept-this-as-content' not in result
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(pool.map(lambda _: run(env, *command, 'race').splitlines()[-1], range(2)))
+    assert sorted(results) == ['DENIED', 'GRANTED']
+    # Verify the packaged runner fails closed without a console. Never pass a credential.
+    isolated = dict(env, SERVER_ADDRESS='127.0.0.1', AI_PROVIDER='cloudflare', AI_CLOUD_ENABLED='true',
+                    DATABASE_URL=f"jdbc:postgresql://127.0.0.1:{env['PGPORT']}/auth_test_ai002d",
+                    DATABASE_USERNAME=env['PGUSER'], DATABASE_PASSWORD=env['PGPASSWORD'])
+    denied = subprocess.run(['java', '-Djdk.httpclient.disableRetryConnect=true', '-jar', jar,
+                             '--spring.main.web-application-type=none', '--ai.smoke=PING',
+                             '--ai.approval=00000000-0000-0000-0000-000000000001'],
+                            env=isolated, cwd=env['TMPDIR'], stdin=subprocess.DEVNULL,
+                            capture_output=True, text=True, timeout=40)
+    assert denied.returncode != 0 and 'Unsafe process settings or missing terminal' in denied.stdout + denied.stderr
 
 
 def run_suites(env, jar, work, server_port, report):
@@ -166,6 +199,9 @@ def main():
                    NO_PROXY='127.0.0.1', LANG='C')
         with postgres(env, work, args.ci_service) as server_port:
             run_suites(env, jar, work, server_port, report)
+            check_cloudflare(env, jar)
+            print('Cloudflare local contract and ledger PASS')
+            print('Cloudflare local contract and ledger PASS', file=report)
 
 
 if __name__ == '__main__':

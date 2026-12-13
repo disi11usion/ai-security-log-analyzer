@@ -8,6 +8,14 @@
 
 **当前进度。** QA-001 已交付混合检索、窗口证据统计与结构化引用校验，继续支持本地 Mock 分析。REV-002 把架构审查、可重复测试与运行质量纳入交付目标。[ENG-001](docs/learning/eng-001-core-checks.md) 已完成本地构建、隔离库烟测和分析租约验证，待评审。[ENG-002](docs/learning/eng-002-ci-baseline.md) 已通过[首次 GitHub Actions 验证](https://github.com/disi11usion/ai-security-log-analyzer/actions/runs/48937500288)。2026 年 12 月 22 日计划冻结核心闭环，12 月 29 日计划完成监控、性能、部署与发布验收。真实模型的外部调用仍需通过出站门禁并获得单独授权。知识库是分析基础设施，手工检索用于辅助调查。[架构](docs/ARCHITECTURE.md) · [两阶段开发计划](docs/plans/REV-002-December-Two-Stage-Sprint.md) · [开发进度](docs/PROGRESS.md#修订后的开发路线) · [KB-002 实施指令](docs/plans/KB-002-Embedding-and-Semantic-Retrieval.md)
 
+## AI-002D · Workers AI Free 受控评估
+
+首选 Cloudflare Workers AI 的 BGE-M3 和 GLM-4.7-Flash。默认 Web 应用和异步任务仍使用本机 Mock。V011 增加未激活的 1024 维空间和独立额度账本。真实适配器只用于另行授权的非 Web 合成试运行。普通开发和 CI 无需 Cloudflare 凭据。
+
+在 backend 执行 `./mvnw -B -ntp -Pcoverage verify`，随后在仓库根目录执行 `python3 backend/scripts/check-core.py`。后者使用打包的 JAR 和同次编译的测试类，自动验证本机 HTTP 合同、升级与跨进程预留。禁止把 API Token 写入项目配置、前端或报告。
+
+[配置、计价和授权清单](docs/AI-002D-CLOUDFLARE.md) · [模型评估模板](docs/evaluation/ai-002d-template.md) · [学习笔记](docs/learning/ai-002d-cloudflare.md)
+
 ## 本地运行
 
 准备 Java 25、本机 PostgreSQL 19.x 和 pgvector 1.x。使用项目 Maven Wrapper（Maven 3.9.11），前端使用 Bun ^1.4.5，运行集成测试还需要 Python ^3.15.2。版本范围及验证方法见 [ENG-002](docs/learning/eng-002-ci-baseline.md)。首次使用时创建一个空的 `security_log_analyzer` 数据库，并将 [backend/.env.example](backend/.env.example) 复制到 Git 忽略的 `backend/.env`。填写本机 PostgreSQL 的连接配置。首次启动时，在同一个 `backend/.env` 中填写 `AUTH_BOOTSTRAP_USERNAME` 和 `AUTH_BOOTSTRAP_PASSWORD` 创建本地管理员。密码要求 6–36 个 UTF-8 字节，建议将文件权限设为 `0600`。
@@ -36,7 +44,7 @@ bun run dev
 
 打开本机页面并用刚创建的账号登录。在告警页点击“导入日志”，在“示例样本”标签页选择“导入样本”，然后在告警行选择“调查”。在空库首次导入时预计新增 5 条事件并生成 1 条告警。再次导入同一批样本时预计新增 0 条、重复 5 条。Vite 默认将 `/api` 代理到本机后端，可用 `DEMO_BACKEND_URL` 覆盖后端地址。[告警工作台](http://127.0.0.1:5173)
 
-在 `frontend/` 执行 `bun run build` 可检查 TypeScript 并构建静态文件。
+在 `frontend/` 执行 `bun test` 可检查告警选择和耗时计算，执行 `bun run build` 可检查 TypeScript 并构建静态文件。
 
 页面也支持导入原始 SSH 文本。在“导入日志”的“SSH 文本”标签页用“填入合成样本”观察有效记录、拒绝原因和告警证据。传统 syslog 时间需要日志来源的年份和时区。[SSH 文本导入学习笔记](docs/learning/ssh-text-ingestion.md)
 
@@ -82,7 +90,11 @@ bun run dev
 
 默认模型仍为本地 Mock。构建后从仓库根目录运行 `python3 backend/scripts/check-core.py`，会在独立测试库使用无密钥的 [AI-002B Chat HTTP 替身](docs/learning/ai-002b-chat.md) 验证请求与分析结果。若 Chat 使用的知识已撤回，重新查询时会隐藏生成内容并保留原始告警证据。
 
-登录后在告警页导入 SSH 示例，选择「调查」→「开始分析」。任务完成后可核对规则严重度、Mock 风险评估、证据引用、候选知识和调查建议。「重新分析」会保留原记录并采集新的证据快照。管理员可先给共享知识文档建立索引，观察本次分析是否引用了对应的文档版本；没有可用知识时提供仅基于告警证据的结果。
+登录后打开 [AI 分析](http://127.0.0.1:5173/analysis)。空库可直接点击「导入样本」，已有告警时可从下拉框选择。核对来源和窗口时间后点击「开始分析」。这会写入本地数据库，页面使用后端配置的模型，默认是 Mock。也可在告警中心选择「调查」→「开始分析」。
+
+用 SSH 示例测试时，预期 5 条命中、3 条证据引用。展开「窗口统计与抽样」查看分布。总耗时从创建任务算到完成，包含排队。模型和提示词版本来自所选历史记录。[前端学习笔记](docs/learning/ui-002-mock-workspace.md)
+
+任务完成后可核对规则严重度、Mock 风险评估、证据引用、候选知识和调查建议。「重新分析」会保留原记录并采集新的证据快照。管理员可先给共享知识文档建立索引，观察本次分析是否引用了对应的文档版本；没有可用知识时提供仅基于告警证据的结果。
 
 新版后端启动时应用 V008。设置 Spring 属性 `analysis.mock.enabled=false` 可停用 Mock，任务状态会标记已跳过。该流程在本机运行，无需云端凭据。[Mock RAG 学习笔记](docs/learning/mock-rag-analysis.md)
 

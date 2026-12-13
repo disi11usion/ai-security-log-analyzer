@@ -1,0 +1,42 @@
+package com.aisecurityloganalyzer.evaluation.cloudflare;
+
+import com.aisecurityloganalyzer.model.cloudflare.Scenario;
+
+import tools.jackson.core.StreamReadFeature;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
+record Receipt(long input, long output, Long reasoning) {
+    private static final JsonMapper JSON = JsonMapper.builder()
+            .enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION)
+            .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS).build();
+
+    static Receipt parse(Scenario scenario, byte[] body) {
+        try {
+            var root = JSON.readTree(body);
+            if (!scenario.model().equals(root.path("model").asString()) || root.has("error")) return null;
+            var usage = root.path("usage");
+            long input = count(usage.path("prompt_tokens"));
+            long output = scenario.output == 0 && !usage.has("completion_tokens")
+                    ? 0 : count(usage.path("completion_tokens"));
+            var details = usage.path("completion_tokens_details");
+            Long reasoning = details.has("reasoning_tokens") ? count(details.path("reasoning_tokens")) : null;
+            if (input == 0 || usage.has("total_tokens") && count(usage.path("total_tokens")) != Math.addExact(input, output)) {
+                return null;
+            }
+            return new Receipt(input, output, reasoning);
+        } catch (RuntimeException invalid) {
+            return null;
+        }
+    }
+
+    private static long count(JsonNode value) {
+        if (!value.isIntegralNumber() || !value.canConvertToLong() || value.asLong() < 0) throw new IllegalArgumentException();
+        return value.asLong();
+    }
+
+    boolean exceeds(Scenario scenario) {
+        return input > scenario.input || output > scenario.output || reasoning != null && reasoning > output;
+    }
+}

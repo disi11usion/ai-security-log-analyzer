@@ -1,7 +1,7 @@
 import { Button, Drawer, Table } from '@heroui/react'
 import { useQuery } from '@tanstack/react-query'
 import { type ColumnDef, flexRender, getCoreRowModel, useReactTable } from '@tanstack/react-table'
-import { ChevronLeft, ChevronRight, FileSearch, Search } from 'lucide-react'
+import { ChevronLeft, ChevronRight, FileSearch, Search, SlidersHorizontal } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
 import { formatTime } from '../../shared/time/format-time'
 import { Empty, Loading, Notice, PageHeader, QueryFailure } from '../../shared/ui/page'
@@ -28,6 +28,7 @@ const columns: ColumnDef<LogEntry>[] = [
 ]
 
 export function LogExplorer() {
+  const [advanced, setAdvanced] = useState(false)
   const [draft, setDraft] = useState(noFilters)
   const [filters, setFilters] = useState(noFilters)
   const [page, setPage] = useState(0)
@@ -53,6 +54,7 @@ export function LogExplorer() {
   function applyFilters(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (draft.from && draft.to && new Date(`${draft.from}Z`) >= new Date(`${draft.to}Z`)) {
+      setAdvanced(true)
       setValidationError('开始时间必须早于结束时间。')
       return
     }
@@ -68,12 +70,18 @@ export function LogExplorer() {
     setPage(0)
   }
 
+  const extraCount = [draft.httpMethod, draft.httpStatus, draft.requestPath, draft.from, draft.to].filter(Boolean).length
+
   return (
     <>
       <main className="page">
-        <PageHeader title="日志" description="按来源、IP、事件类型、HTTP 字段和时间范围查询已入库的事件。路径已在入库时脱敏。" />
+        <PageHeader title="日志查询" description="按时间倒序查看已入库的事件。HTTP 路径已脱敏，时间均为 UTC。" />
 
         <form className="panel" onSubmit={applyFilters} aria-label="筛选条件">
+          <div className="panel-head">
+            <h2><SlidersHorizontal size={16} aria-hidden />筛选条件</h2>
+            <button className="text-action" type="button" onClick={resetFilters}>清除筛选</button>
+          </div>
           <div className="panel-body form">
             <div className="fields fields-4">
               <label className="field">来源
@@ -93,24 +101,30 @@ export function LogExplorer() {
                   {Object.entries(eventTypes).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                 </select>
               </label>
-              <label className="field">HTTP 方法
-                <input value={draft.httpMethod} maxLength={32} pattern="[A-Z][A-Z0-9_\-]{0,31}" placeholder="GET"
-                  onChange={event => setDraft({ ...draft, httpMethod: event.target.value.toUpperCase() })} />
-              </label>
-              <label className="field">HTTP 状态码
-                <input value={draft.httpStatus} type="number" min={100} max={599} placeholder="404"
-                  onChange={event => setDraft({ ...draft, httpStatus: event.target.value })} />
-              </label>
-              <label className="field">脱敏路径
-                <input value={draft.requestPath} maxLength={256} placeholder="/api/v1/users/:redacted"
-                  onChange={event => setDraft({ ...draft, requestPath: event.target.value })} />
-              </label>
-              <label className="field">开始时间（UTC）
-                <input type="datetime-local" value={draft.from} onChange={(event) => setDraft({ ...draft, from: event.target.value })} />
-              </label>
-              <label className="field">结束时间（UTC）
-                <input type="datetime-local" value={draft.to} onChange={(event) => setDraft({ ...draft, to: event.target.value })} />
-              </label>
+              <button className="text-action filter-toggle" type="button" aria-controls="extra-filters"
+                aria-expanded={advanced} onClick={() => setAdvanced(!advanced)}>
+                {advanced ? '收起' : '展开'} HTTP 和时间条件{extraCount > 0 && `（${extraCount}）`}
+              </button>
+              <div id="extra-filters" data-expanded={advanced} onInvalid={() => setAdvanced(true)}>
+                <label className="field">HTTP 方法
+                  <input value={draft.httpMethod} maxLength={32} pattern="[A-Z][A-Z0-9_\-]{0,31}" placeholder="GET"
+                    onChange={event => setDraft({ ...draft, httpMethod: event.target.value.toUpperCase() })} />
+                </label>
+                <label className="field">HTTP 状态码
+                  <input value={draft.httpStatus} type="number" min={100} max={599} placeholder="404"
+                    onChange={event => setDraft({ ...draft, httpStatus: event.target.value })} />
+                </label>
+                <label className="field">脱敏路径
+                  <input value={draft.requestPath} maxLength={256} placeholder="/api/v1/users/:redacted"
+                    onChange={event => setDraft({ ...draft, requestPath: event.target.value })} />
+                </label>
+                <label className="field">开始时间（UTC）
+                  <input type="datetime-local" value={draft.from} onChange={(event) => setDraft({ ...draft, from: event.target.value })} />
+                </label>
+                <label className="field">结束时间（UTC）
+                  <input type="datetime-local" value={draft.to} onChange={(event) => setDraft({ ...draft, to: event.target.value })} />
+                </label>
+              </div>
             </div>
             {sources.isError && (
               <div className="row">
@@ -121,14 +135,13 @@ export function LogExplorer() {
             {validationError && <Notice tone="error">{validationError}</Notice>}
             <div className="row">
               <Button type="submit"><Search size={16} aria-hidden />查询</Button>
-              <Button type="button" variant="ghost" onPress={resetFilters}>清除筛选</Button>
             </div>
           </div>
         </form>
 
         <section className="panel" aria-labelledby="log-list-title">
           <div className="panel-head">
-            <div><h2 id="log-list-title">事件记录</h2><p>按事件时间倒序</p></div>
+            <h2 id="log-list-title">事件记录</h2>
             <label className="field" style={{ gridAutoFlow: 'column', alignItems: 'center' }}>每页
               <select value={size} onChange={(event) => { setSize(Number(event.target.value)); setPage(0) }}>
                 {[50, 100, 200].map((value) => <option key={value}>{value}</option>)}

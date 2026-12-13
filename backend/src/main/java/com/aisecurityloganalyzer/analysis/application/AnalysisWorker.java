@@ -5,6 +5,7 @@ import com.aisecurityloganalyzer.analysis.repository.AnalysisRepository;
 import com.aisecurityloganalyzer.auth.repository.UserAccountRepository;
 import com.aisecurityloganalyzer.knowledge.application.KnowledgeRetrieval;
 import com.aisecurityloganalyzer.knowledge.model.Retrieval;
+import com.aisecurityloganalyzer.model.FixtureLedger;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -82,6 +83,10 @@ class AnalysisWorker {
                 default -> { }
             }
             var context = contexts.build(snapshot, matches.items());
+            if (!accounts.isSessionCurrent(work.requestedBy(), work.authorizationVersion())) {
+                skip(work, "REQUESTER_REVOKED");
+                return;
+            }
             String raw = model.analyze(context.input());
             Output output = validator.validate(raw, snapshot, context.input());
             Set<String> usedAliases = output.knowledgeReferences().stream().map(Reference::alias).collect(Collectors.toSet());
@@ -93,6 +98,8 @@ class AnalysisWorker {
             }
             jobs.complete(work, Status.SUCCEEDED, null, new Result(matches.outcome().name(),
                     matches.space() == null ? null : matches.space().id(), used, output, context.citations(), context.input().limitations()));
+        } catch (FixtureLedger.BudgetDenied denied) {
+            skip(work, "BUDGET_DENIED");
         } catch (AnalysisOutputValidator.InvalidOutput invalid) {
             fail(work, "INVALID_MODEL_OUTPUT");
         } catch (RuntimeException unavailable) {
