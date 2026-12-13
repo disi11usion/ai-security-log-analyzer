@@ -1,6 +1,6 @@
 package com.aisecurityloganalyzer.knowledge.embedding;
 
-import com.aisecurityloganalyzer.common.LoopbackFixture;
+import com.aisecurityloganalyzer.model.FixturePrivacy;
 import org.springframework.ai.document.Document;
 import org.springframework.ai.embedding.Embedding;
 import org.springframework.ai.embedding.EmbeddingModel;
@@ -29,14 +29,10 @@ final class BgeM3EmbeddingModel implements EmbeddingModel {
         this.exchange = exchange;
     }
 
-    static BgeM3EmbeddingModel loopback(int port) {
-        return new BgeM3EmbeddingModel(LoopbackFixture.EMBEDDINGS.client(port));
-    }
-
     @Override
     public EmbeddingResponse call(EmbeddingRequest request) {
         var input = request.getInstructions();
-        if (input.isEmpty() || input.size() > 24 || input.stream().anyMatch(String::isBlank)) {
+        if (input.isEmpty() || input.size() > 24 || input.stream().anyMatch(text -> text.isBlank() || FixturePrivacy.sensitive(text))) {
             throw new IllegalArgumentException("Invalid embedding batch");
         }
         byte[] body = JSON.writeValueAsBytes(Map.of("model", MODEL, "input", input, "encoding_format", "float"));

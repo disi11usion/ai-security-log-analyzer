@@ -1,5 +1,7 @@
 package com.aisecurityloganalyzer.knowledge.application;
 
+import com.aisecurityloganalyzer.common.LoopbackFixture;
+import com.aisecurityloganalyzer.model.FixturePrivacy;
 import com.aisecurityloganalyzer.knowledge.embedding.EmbeddingPort;
 import com.aisecurityloganalyzer.knowledge.embedding.EmbeddingInvoker;
 import com.aisecurityloganalyzer.knowledge.model.Retrieval.*;
@@ -39,6 +41,9 @@ class VectorRetrievalService implements KnowledgeRetrieval {
         if (subject.audience() == Audience.AUTOMATION && purpose != Purpose.ALERT_ANALYSIS) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         }
+        if (!snapshot.authorized(subject)) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
+        }
         var active = indexes.activeSpace();
         if (active.isEmpty()) {
             return new Result(Outcome.NO_ACTIVE_INDEX, null, List.of(), options.mode());
@@ -54,9 +59,26 @@ class VectorRetrievalService implements KnowledgeRetrieval {
         if (options.mode() == Mode.LEXICAL) {
             return snapshot.search(subject, space, category, topK, null, normalized, options);
         }
+        // Term extraction can remove delimiters from sensitive values. Check before and after.
+        if (space.modelRevision().equals("fixture-v1") && FixturePrivacy.sensitive(query)) {
+            return new Result(Outcome.DEPENDENCY_UNAVAILABLE, space, List.of(), options.mode());
+        }
         float[] vector;
         try {
-            vector = embedding.embed(space, List.of(normalized.vector())).getFirst();
+            var input = List.of(normalized.vector());
+            try {
+                vector = embedding.embed(space, input, EmbeddingPort.Purpose.QUERY).getFirst();
+            } catch (LoopbackFixture.RetryableQuery limited) {
+                Thread.sleep(100);
+                if (!snapshot.authorized(subject) || indexes.activeSpace().filter(s -> s.id().equals(space.id())).isEmpty()
+                        || !indexes.hasVisibleIndex(space.id(), subject.audience() == Audience.ADMIN)) {
+                    return new Result(Outcome.DEPENDENCY_UNAVAILABLE, space, List.of(), options.mode());
+                }
+                vector = embedding.embed(space, input, EmbeddingPort.Purpose.QUERY).getFirst();
+            }
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            return new Result(Outcome.DEPENDENCY_UNAVAILABLE, space, List.of(), options.mode());
         } catch (EmbeddingPort.BudgetDenied denied) {
             return new Result(Outcome.BUDGET_DENIED, space, List.of(), options.mode());
         } catch (RuntimeException unavailable) {

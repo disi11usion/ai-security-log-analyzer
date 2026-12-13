@@ -69,10 +69,10 @@ class ChatAnalysisModelTest {
     @Test
     void defaultsToOriginalMockAndPinsChatPromptSeparately() {
         var config = new AnalysisModelConfiguration();
-        var defaultModel = config.analysisModel(json, 0);
+        var defaultModel = config.analysisModel(json, 0, null);
         assertInstanceOf(MockAnalysisModel.class, defaultModel);
         assertEquals("evidence-rag-v2", defaultModel.promptVersion());
-        assertEquals("chat-evidence-v1", config.analysisModel(json, 15000).promptVersion());
-        assertThrows(IllegalArgumentException.class, () -> config.analysisModel(json, -1));
+        assertEquals("chat-evidence-v1", config.analysisModel(json, 15000, null).promptVersion());
+        assertThrows(IllegalArgumentException.class, () -> config.analysisModel(json, -1, null));
     }
 }

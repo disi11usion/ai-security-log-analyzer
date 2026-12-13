@@ -47,7 +47,8 @@ class VectorIndexWorker {
                     transactions.publish(job);
                     return;
                 }
-                var vectors = embedding.embed(job.space(), batch.stream().map(ChunkInput::text).toList());
+                var vectors = embedding.embed(job.space(), batch.stream().map(ChunkInput::text).toList(),
+                        EmbeddingPort.Purpose.INDEX);
                 if (!transactions.save(job, batch, vectors)) {
                     return; // A later worker owns this attempt.
                 }

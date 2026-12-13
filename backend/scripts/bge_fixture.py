@@ -4,6 +4,7 @@ from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import json
 from threading import Thread
+from time import sleep
 
 
 class FixtureHandler(BaseHTTPRequestHandler):
@@ -24,6 +25,15 @@ class FixtureHandler(BaseHTTPRequestHandler):
             return
         rows = []
         for index, text in enumerate(body['input']):
+            if 'fixture-timeout' in text:
+                sleep(3.3)
+                return
+            if 'fixture-safe-retry' in text:
+                self.send_response(429)
+                self.send_header('Retry-After', '0')
+                self.send_header('X-Fixture-Not-Processed', 'true')
+                self.end_headers()
+                return
             if 'fixture-unavailable' in text:
                 self.send_error(429)
                 return

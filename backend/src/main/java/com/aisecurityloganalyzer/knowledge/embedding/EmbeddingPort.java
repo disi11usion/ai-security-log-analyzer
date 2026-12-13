@@ -6,7 +6,8 @@ import java.util.List;
 
 public interface EmbeddingPort {
     boolean supports(Space space);
-    List<float[]> embed(Space space, List<String> texts);
+    enum Purpose { INDEX, QUERY }
+    List<float[]> embed(Space space, List<String> texts, Purpose purpose);
 
     /** The provider gate signals that an invocation did not reserve budget or send any input. */
     class BudgetDenied extends RuntimeException { }

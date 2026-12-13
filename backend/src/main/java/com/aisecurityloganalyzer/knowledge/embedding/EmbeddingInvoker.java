@@ -25,8 +25,8 @@ public class EmbeddingInvoker {
         return port.supports(space);
     }
 
-    public List<float[]> embed(Space space, List<String> texts) {
-        var call = calls.submit(() -> port.embed(space, texts));
+    public List<float[]> embed(Space space, List<String> texts, EmbeddingPort.Purpose purpose) {
+        var call = calls.submit(() -> port.embed(space, texts, purpose));
         try {
             return call.get(5, TimeUnit.SECONDS);
         } catch (TimeoutException timeout) {

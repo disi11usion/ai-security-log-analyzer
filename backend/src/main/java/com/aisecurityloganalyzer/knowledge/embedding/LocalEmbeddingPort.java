@@ -1,6 +1,8 @@
 package com.aisecurityloganalyzer.knowledge.embedding;
 
 import com.aisecurityloganalyzer.knowledge.model.Retrieval.Space;
+import com.aisecurityloganalyzer.common.LoopbackFixture;
+import com.aisecurityloganalyzer.model.FixtureLedger;
 import org.springframework.ai.document.Document;
 import org.springframework.ai.embedding.Embedding;
 import org.springframework.ai.embedding.EmbeddingModel;
@@ -18,12 +20,14 @@ import java.util.stream.IntStream;
 @Component
 final class LocalEmbeddingPort implements EmbeddingPort {
     private final boolean enabled;
-    private final BgeM3EmbeddingModel fixture;
+    private final BgeM3EmbeddingModel index;
+    private final BgeM3EmbeddingModel query;
 
     LocalEmbeddingPort(@Value("${knowledge.embedding.enabled:true}") boolean enabled,
-                       @Value("${knowledge.embedding.bge-fixture-port:0}") int fixturePort) {
+                       @Value("${knowledge.embedding.bge-fixture-port:0}") int fixturePort, FixtureLedger ledger) {
         this.enabled = enabled;
-        this.fixture = fixturePort == 0 ? null : BgeM3EmbeddingModel.loopback(fixturePort);
+        index = fixturePort == 0 ? null : new BgeM3EmbeddingModel(LoopbackFixture.INDEX.client(fixturePort, ledger));
+        query = fixturePort == 0 ? null : new BgeM3EmbeddingModel(LoopbackFixture.QUERY.client(fixturePort, ledger));
     }
 
     @Override
@@ -32,7 +36,7 @@ final class LocalEmbeddingPort implements EmbeddingPort {
             return false;
         }
         if (BgeM3EmbeddingModel.MODEL.equals(space.model())) {
-            return fixture != null && space.dimensions() == BgeM3EmbeddingModel.DIMENSIONS
+            return index != null && space.dimensions() == BgeM3EmbeddingModel.DIMENSIONS
                     && space.modelRevision().equals("fixture-v1") && space.preprocessor().equals("raw-v1");
         }
         return space.model().equals("lexical-hash")
@@ -40,12 +44,18 @@ final class LocalEmbeddingPort implements EmbeddingPort {
     }
 
     @Override
-    public List<float[]> embed(Space space, List<String> texts) {
+    public List<float[]> embed(Space space, List<String> texts, Purpose purpose) {
         if (!supports(space)) {
             throw new IllegalStateException("Embedding space is disabled");
         }
-        EmbeddingModel model = BgeM3EmbeddingModel.MODEL.equals(space.model()) ? fixture : new MockModel(space.dimensions());
-        return SpringAiEmbeddingAdapter.embed(model, space.dimensions(), texts);
+        EmbeddingModel model = BgeM3EmbeddingModel.MODEL.equals(space.model())
+                ? switch (purpose) { case INDEX -> index; case QUERY -> query; }
+                : new MockModel(space.dimensions());
+        try {
+            return SpringAiEmbeddingAdapter.embed(model, space.dimensions(), texts);
+        } catch (FixtureLedger.BudgetDenied denied) {
+            throw new BudgetDenied();
+        }
     }
 
     private record MockModel(int dimensions) implements EmbeddingModel {

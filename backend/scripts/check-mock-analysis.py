@@ -301,3 +301,14 @@ if args.chat_fixture:
         assert failure.get('result') is None
     assert call(f'/demo/alerts/{alert_id}')[1]['alert']['hitCount'] == 29
     print('PASS: AI-002B Chat contract, withdrawal masking, legacy history and invalid response rejection.')
+
+    assert sql("SELECT count(*) FROM fixture_usage WHERE purpose='CHAT' AND state='UNKNOWN' AND outcome='RATE_LIMITED'") == '1'
+    assert int(sql("SELECT count(*) FROM fixture_usage WHERE purpose='CHAT' AND actual>0 AND actual<reserved")) > 0
+    sql("""INSERT INTO fixture_usage(purpose, model, reserved)
+           VALUES ('CHAT','test-hold',268435456)""")
+    attempts = sql("SELECT count(*) FROM fixture_usage")
+    denied = wait_analysis(enqueue(alert_id, uuid4()))['summary']
+    assert denied['status'] == 'SKIPPED' and denied['reasonCode'] == 'BUDGET_DENIED'
+    assert sql("SELECT count(*) FROM fixture_usage") == attempts
+else:
+    assert sql("SELECT count(*) FROM fixture_usage") == '0'

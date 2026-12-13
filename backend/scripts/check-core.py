@@ -77,6 +77,8 @@ def check_suite(env, jar, suite, work, server_port):
             app_env['KNOWLEDGE_EMBEDDING_BGE_FIXTURE_PORT'] = str(fixture_port)
         if chat:
             app_env['ANALYSIS_CHAT_FIXTURE_PORT'] = str(fixture_port)
+            # Isolate the monthly quota check even on day one of a UTC month.
+            app_env['ANALYSIS_FIXTURE_DAILY_BYTES'] = '536870912'
         # Let the OS bind atomically so two starting JVMs cannot select the same port.
         app_env['SERVER_PORT'] = '0'
         app = subprocess.Popen(['java', '-jar', jar], env=app_env, cwd=work,
@@ -101,6 +103,12 @@ def check_suite(env, jar, suite, work, server_port):
                 args.append('--chat-fixture')
             script = 'mock-analysis' if chat else suite
             run(env, sys.executable, BACKEND / 'scripts' / f'check-{script}.py', '--port', port, *args)
+            if vector or chat:
+                diagnostics = log.read_text()
+                assert 'outcome=RATE_LIMITED' in diagnostics and 'outcome=BUDGET_DENIED' in diagnostics
+                assert 'state=SETTLED outcome=HTTP_OK' in diagnostics
+                for marker in ('qa@example.invalid', 'fixture-credential', 'synthetic-private-', 'fixture-safe-retry'):
+                    assert marker not in diagnostics
             return f'{suite} PASS {evidence}, {time.monotonic() - started:.1f}s'
         finally:
             app.terminate()

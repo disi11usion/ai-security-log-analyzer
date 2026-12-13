@@ -274,6 +274,14 @@ JDK 25.0.2 运行 Maven Wrapper `clean package`，22 项测试通过。隔离 Po
 - `(cd frontend && bun test && bun run build)` 通过 4 项测试、9 个断言和生产构建。Vite 仍提示主 JS 约 773 kB。临时 Chrome 自动化在 1280×840 和 390×844 视口联调 Spring Boot、隔离 PostgreSQL 19.0 和 pgvector 1.0.0，9 个迁移成功。登录退出、SSH/Nginx 导入、告警证据、重分析与历史、日志过滤及时间校验、共享知识索引和引用、无效链接、详情 503 后重试通过。未发现页面级横向溢出。
 - 仅自审，待负责人确认。未写入开发库，未调用真实模型，未运行远端 CI 或生产监控。后续业务任务为 AI-002C。
 
+UI-002 已推送 `dev@0264db4`，[Core CI #7](https://github.com/disi11usion/ai-security-log-analyzer/actions/runs/49064080800) 通过。
+
+## AI-002C 出站控制与可靠性 · IN PROGRESS
+
+- 2026-12-13，基于 `dev@0264db4`。首批覆盖本机 HTTP 替身，未切换云端或更改公共 API。新增 V010、`model/FixtureLedger`、`FixturePrivacy`，更新 LoopbackFixture、Chat 与知识索引和查询调用链、单测及回归脚本。见[学习笔记](learning/ai-002c-fixture-ledger.md)。
+- `(cd backend && ./mvnw -o -B -ntp -Pcoverage verify)` 通过 29 项。`python3 backend/scripts/check-core.py` 四套通过，22.8 秒，PostgreSQL 19.0、pgvector 1.0.0、10 个迁移。覆盖并发日额度、月额度拒绝、未知结算、429、受限重试和最小日志诊断。本批仅自审，待独立评审。
+- 本地计量按合成载荷字节。下一步补全 Token 上限、定价与用量合同、异常对账和来源资格验证，真实网关、实际成本和真实调用仍待授权。
+
 ## 修订后的开发路线
 
 以下基线已经交付本地路径，历史任务保留：
