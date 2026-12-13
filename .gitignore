@@ -25,3 +25,5 @@ Thumbs.db
 *.log
 **/data-local/
 datasets/private/
+# Private, local synthetic Chat responses (all working directories)
+**/.local/ai-debug/

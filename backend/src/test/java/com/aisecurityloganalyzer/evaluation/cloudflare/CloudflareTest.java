@@ -63,8 +63,8 @@ class CloudflareTest {
 
     @Test
     void exactCostsAndIncompleteReceipts() {
-        assertEquals(new BigDecimal("44.851200"), Scenario.ANALYSIS.reserve());
-        assertTrue(new Receipt(500,769,null).exceeds(Scenario.ANALYSIS));
+        assertEquals(new BigDecimal("34.560000"), Scenario.ANALYSIS.reserve());
+        assertTrue(new Receipt(500,641,null).exceeds(Scenario.ANALYSIS));
         assertEquals(new BigDecimal("0.275200"), Scenario.BATCH.reserve());
         assertEquals(0, Scenario.equivalentUsd(new BigDecimal("1000")).compareTo(new BigDecimal("0.011")));
         String json = """

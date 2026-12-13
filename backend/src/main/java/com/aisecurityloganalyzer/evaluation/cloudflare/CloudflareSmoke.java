@@ -57,15 +57,17 @@ final class CloudflareSmoke implements ApplicationRunner {
         if (trial == Scenario.LOOKUP || LocalDate.now(ZoneOffset.UTC).isAfter(LocalDate.of(2026,12,29))) {
             throw new IllegalStateException("Scenario or tariff requires fresh review");
         }
-        var confirmation = "FREE " + trial + " " + approval;
+        boolean captureEnabled = ChatCapture.requested(env, trial);
+        var confirmation = "FREE " + trial + " " + approval + (captureEnabled ? " CAPTURE" : "");
         String typed = System.console().readLine("Confirm owner approval, Workers Free, available quota and tariff. Type %s%n", confirmation);
         if (!confirmation.equals(typed)) throw new IllegalStateException("No operator confirmation");
         if (!LocalTime.now(ZoneOffset.UTC).isBefore(LocalTime.of(23,59))) {
             throw new IllegalStateException("Too close to UTC quota rollover");
         }
+        var capture = captureEnabled ? ChatCapture.local(env, trial) : ChatCapture.OFF;
         var transport = new CloudflareTransport(System.getenv("CLOUDFLARE_ACCOUNT_ID"), System.getenv("CLOUDFLARE_API_TOKEN"));
         var space = indexes.spaces().stream().filter(s -> "cloudflare".equals(s.provider())
                 && Scenario.BGE.equals(s.model()) && !s.active()).findFirst().orElseThrow();
-        new ProbeExecutor(ledger, transport::send).run(approval, trial, space);
+        new ProbeExecutor(ledger, transport::send, capture).run(approval, trial, space);
     }
 }

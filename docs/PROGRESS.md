@@ -1,6 +1,6 @@
 # 开发进度
 
-更新日期 2026-12-13
+更新日期 2026-12-14
 
 ## 当前交付
 
@@ -311,6 +311,24 @@ UI-002 已推送 `dev@0264db4`，[Core CI #7](https://github.com/disi11usion/ai-
 - **诊断与限制**。实测后更新 AnalysisOutputValidator 及测试，增加无正文的字段差异诊断。最终离线复跑 43 项、四套集成及专项通过。旧响应未留存，不能还原具体键。仅自审，未运行远端 CI。继续保持普通业务 Mock，Stage C/D 未授权。
 - **下一步**。离线评估如何减少模型需要生成的固定字段，保留服务端事实核验和引用约束。任何新推理需单独授权。
 
+## AI-002D-E · 确定性组装与离线回放 · Stage A DONE
+
+2026-12-14，开发前核对本地和 GitHub `dev@406634c` 一致，工作区干净。对应 FR-AI-03/04/05、NFR-COST-01、NFR-SEC-03、AT-06/07。Stage A 仅授权本地实现。后续单次授权见下节，Stage C TODO。保留 v1/v2 原始失败结论。
+
+- **架构与接口**。GlmAnalysisPrompt 切到 glm-ssh-assessment-v3。ModelAssessment、ModelAssessmentValidator、AnalysisAssembler 和 CloudflareChatProbe 组成十字段模型契约、可信事实组装和 11 字段业务复验。CompatibleChatModel 复用响应解析，AnalysisOutputValidator 只共享差异诊断。无迁移、前端契约变更或普通业务真实出站。
+- **安全与可观测性**。CloudflareSmoke、CloudflareTransport、ProbeExecutor、Receipt 增加受限保存和受控诊断。ChatCapture、CaptureFiles 和 ChatReplay 提供默认关闭的本地响应保存与独立回放。保留原 CloudflareLedger 和无回执保护。更新 .gitignore、backend/.env.example，验证根目录和 backend 的调试文件均被忽略。测试只写临时合成文件，CI Artifact 清单不包含该目录。
+- **额度**。Scenario 预留输入 2048、最大输出 640 Token，按原快照预留 34.56 Neurons。最终请求 1458 字节，示例 469 字节。无真实请求、计费、响应或延迟数据。单次真实验证另行审批，不重放旧授权。
+- **验证**。`(cd backend && ./mvnw -o -B -ntp -Pcoverage verify)` 53 项通过。`python3 backend/scripts/check-core.py` 四套通过，21.5 秒，PostgreSQL 19.0、pgvector 1.0.0、11 个迁移。另通过本地 HTTP、独立 JAR 回放、429、失败结算、文件写入故障、跨 JVM 预算竞争。更新 cloudflare_fixture.py、check-core.py 和对应 JUnit/CloudflareChecks，v2 模板仅保留为测试样本。前端 `bun test` 4 项和 `bun run build` 通过，仍有主包超过 500 kB 的提示。
+- **评审与后续**。已自审，未独立评审或运行远端 CI。语义可信度仍待人工评估，保存需要 POSIX 权限和安全目录句柄。更新 README、架构、ADR-004、AI-002 计划、[运行说明](AI-002D-CLOUDFLARE.md)、[评估记录](evaluation/ai-002d-stage-b.md)和[学习笔记](learning/ai-002d-deterministic-assembly.md)。继续推进 LOG-003A 和 AI-003。
+
+## AI-002D-E · Stage B DONE · 单次 GLM v3 验证
+
+2026-12-14 悉尼时间，基于 dev@406634c 和 Stage A 本地验证 JAR。负责人明确授权 1 次 GLM 合成 SSH 分析及本地保存。未重试，未调用 PING 或 Embedding。详见[评估记录](evaluation/ai-002d-stage-b.md)。
+
+- **验证**。HTTP 200，273 输入、113 输出 Token，2.153 秒，按回执估算 5.6147 Neurons。模型十字段契约、Java 组装、最终 11 字段业务校验均通过。原账本 SETTLED / VALID。
+- **回放与隐私**。用无云凭据、无数据库连接的 ChatReplay 按原版本回放，返回 VALID。核对三个文件及权限，git check-ignore 全部匹配。只更新 README、配置说明、ADR-004、进度、评估、学习及计划文档。未提交原文，未启用普通业务出站。
+- **限制**。一次合成样本不能证明语义可靠性或平均费用。现有授权已用完。[Stage C 六例计划](plans/AI-002-Real-LLM-Integration.md)待另行批准。当前优先 LOG-003A 和 AI-003。
+
 ## 修订后的开发路线
 
 以下基线已经交付本地路径，历史任务保留：
@@ -328,4 +346,4 @@ UI-002 已推送 `dev@0264db4`，[Core CI #7](https://github.com/disi11usion/ai-
 | 2026-12-22 · Feature Complete | ENG-001 → ENG-002 → AI-002A/B/C → LOG-003A → AI-003 → ANO-001A/B → LOG-003B → ALT-001 → REP-001 → CORE-001 | 在隔离库用合成数据验证持续采集、两种检测、自动分析、调查、看板及 Markdown 报告。真实模型待授权时采用 Mock，并单列待验内容 |
 | 2026-12-29 · Release Ready | OBS-001/002 → PERF-001/002 → CF-001（P2） → DEP-001 → FINAL-001 | 完整回归、迁移和权限、监控与异步追踪、性能结果、三个故障案例、Compose 部署及恢复。真实模型与公网验收分别以授权和实测为准 |
 
-真实试运行以 AI-002C 安全、账本和最低运行诊断通过为前置。ANO-001B 先用合成覆盖验证窗口契约，LOG-003 再接入采集覆盖，CF-001 不阻塞里程碑。[AI-002D](plans/AI-002-Real-LLM-Integration.md) 的结构化分析待修复，期间可按计划推进 LOG-003A。
+真实试运行以 AI-002C 安全、账本和最低运行诊断通过为前置。ANO-001B 先用合成覆盖验证窗口契约，LOG-003 再接入采集覆盖，CF-001 不阻塞里程碑。[AI-002D](plans/AI-002-Real-LLM-Integration.md) 的 v3 已通过一次合成实测，质量评估待单独授权。

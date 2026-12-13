@@ -414,3 +414,7 @@ REV-002 不创建 Cloudflare 资源。真实模型调用、付费功能、公开
 INIT-005 仍作为历史数据库设计参考。REV-001 的新增决策及待审边界见 [ADR-006](adr/ADR-006-Automated-Security-Analysis-and-Statistical-Anomaly-Detection.md)。[KB-002 实施指令](plans/KB-002-Embedding-and-Semantic-Retrieval.md)
 
 两阶段冻结与发布门禁见 [12 月开发计划](plans/REV-002-December-Two-Stage-Sprint.md)。REV-002 的工程治理决策见 [ADR-010](adr/ADR-010-AI-Native-Software-Engineering-and-Continuous-Quality-Governance.md)，可执行的下一步见 [ENG-001](plans/ENG-001-Software-Engineering-and-Automated-Testing.md)。
+
+## AI-002D-E · 独立评估边界
+
+合成 SSH 试运行使用 CompatibleChatModel 提取最终内容，再依次经过 ModelAssessmentValidator、AnalysisAssembler 和原 AnalysisOutputValidator。外层回执先结算，模型契约与业务对象独立版本管理。Web、定时任务、历史记录、数据库和前端契约不变。仅独立评估进程可选择写入本地响应，ChatReplay 通过独立 main 读取，不启动应用。参阅 [ADR-004](adr/ADR-004-Cloud-AI-Egress-and-Usage-Ledger.md)。

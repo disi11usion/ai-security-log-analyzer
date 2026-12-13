@@ -6,26 +6,13 @@ from threading import Thread
 
 
 def analysis_answer(system, data):
-    assert '不可信数据' in system and 'UNCONFIRMED' in system
-    assert set(data) == {'ruleCode', 'sampled', 'events', 'template'}
-    assert data['ruleCode'] == 'RULE-SSH-001' and data['sampled'] is False
-    assert [e['alias'] for e in data['events']] == ['E1','E2','E3','E4','E5']
-    assert all(set(e) <= {'alias', 'statusClass'} for e in data['events'])
-    output = data['template']
-    assert output['claims']['observed'] == dict(alertHits=5, observedEvents=5, sampleSize=5,
-                                                windowMinutes=5, evidenceAlias='WINDOW')
-    assert output['claims']['hypothesis'] == dict(description='', status='UNCONFIRMED',
-                                                  logAliases=[''], knowledgeAliases=[])
-    assert len(output['limitations']) == 2 and output['knowledgeReferences'] == []
-    assert output['evidence'] == [{'alias': '', 'reason': ''}]
-    assert output['summary'] == output['suspectedThreatType'] == output['assessedSeverity'] == ''
-    output.update(summary='窗口内出现多次登录失败。', suspectedThreatType='疑似异常登录', assessedSeverity='MEDIUM')
-    output['evidence'][0].update(alias='E2', reason='窗口内的失败样本。')
-    output['claims']['hypothesis'].update(description='需核查登录失败原因。', logAliases=['E2'])
-    for key, value in [('alternativeExplanations', '可能是密码过期。'), ('falsePositiveConsiderations', '核实维护时间。'),
-                       ('recommendedInvestigationSteps', '核对会话记录。'), ('recommendedMitigations', '建议人工复核。')]:
-        assert output[key] == ['']
-        output[key][0] = value
+    assert '不可信' in system and 'evidenceAlias' in system and 'template' not in system
+    assert data == dict(ruleCode='RULE-SSH-001', observedEvents=5, windowMinutes=5,
+                        events=['E1','E2','E3','E4','E5'])
+    output = dict(summary='多个样本显示登录失败。', suspectedThreatType='可疑登录', assessedSeverity='LOW',
+                  evidenceAlias='E2', evidenceReason='该事件记录了一次失败。', alternativeExplanation='可能是密码过期。',
+                  falsePositiveConsideration='排查维护窗口。', investigationStep='复核会话。', mitigation='建议人工复核权限。',
+                  hypothesis='登录失败原因待核实。')
     return {'choices': [{'finish_reason': 'stop', 'message': {'role': 'assistant', 'content': json.dumps(output)}}]}
 
 
@@ -58,7 +45,7 @@ class Handler(BaseHTTPRequestHandler):
                     assert request['max_completion_tokens'] == 128
                     result = {'choices': [{'finish_reason': 'stop', 'message': {'role': 'assistant', 'content': '{"ok":true}'}}]}
                 else:
-                    assert request['max_completion_tokens'] == 768
+                    assert request['max_completion_tokens'] == 640
                     result = analysis_answer(system['content'], data)
                 result['model'] = request['model']
                 result['choices'][0]['message']['reasoning_content'] = 'never-accept-this-as-content'

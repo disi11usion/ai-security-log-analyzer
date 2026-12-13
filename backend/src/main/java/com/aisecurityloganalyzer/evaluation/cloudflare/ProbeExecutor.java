@@ -8,6 +8,7 @@ import com.aisecurityloganalyzer.knowledge.model.Retrieval.Space;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Function;
@@ -17,12 +18,18 @@ final class ProbeExecutor {
     private static final Logger LOG = LoggerFactory.getLogger(ProbeExecutor.class);
     private final CloudflareLedger ledger;
     private final Transport transport;
+    private final ChatCapture capture;
 
     interface Transport {
         byte[] send(Scenario scenario, UUID attempt, byte[] body);
     }
 
     ProbeExecutor(CloudflareLedger ledger, Transport transport) {
+        this(ledger, transport, ChatCapture.OFF);
+    }
+
+    ProbeExecutor(CloudflareLedger ledger, Transport transport, ChatCapture capture) {
+        this.capture = capture;
         this.ledger = ledger;
         this.transport = transport;
     }
@@ -40,6 +47,13 @@ final class ProbeExecutor {
             boolean sending;
             String phase = "PREPARE";
             boolean pendingUsage;
+            int status;
+            byte[] response;
+            Receipt usage;
+            String result = "FAILED";
+            List<String> missing = List.of();
+            int extraCount;
+            boolean wrapper;
 
             public byte[] apply(byte[] body) {
                 scenario.checkSize(body.length);
@@ -48,11 +62,16 @@ final class ProbeExecutor {
                 ledger.sending(id);
                 sending = true;
                 phase = "TRANSPORT";
-                byte[] response;
                 try {
                     response = transport.send(scenario, id, body);
+                    status = 200;
                 } catch (RuntimeException failure) {
                     String code = failure instanceof CloudflareTransport.Failure http ? http.error.name() : "IO";
+                    if (failure instanceof CloudflareTransport.Failure http) {
+                        status = http.status;
+                        response = http.body;
+                    }
+                    result = "HTTP_FAILURE_" + code;
                     ledger.unknown(id, code);
                     LOG.warn("Cloudflare attempt={} outcome={}", id, code);
                     throw new IllegalStateException("Cloudflare transport failed");
@@ -62,6 +81,7 @@ final class ProbeExecutor {
                 try {
                     parsed = Receipt.parse(scenario, response);
                 } catch (Receipt.InvalidReceipt invalid) {
+                    result = "INVALID_RECEIPT";
                     ledger.unknown(id, "INVALID_RECEIPT");
                     throw invalid;
                 }
@@ -73,9 +93,10 @@ final class ProbeExecutor {
                 }
                 phase = "SETTLEMENT";
                 var receipt = parsed.orElseThrow();
+                usage = receipt;
                 ledger.settle(id, scenario, receipt);
                 if (receipt.exceeds(scenario)) {
-                    LOG.warn("Cloudflare attempt={} outcome=OVERRUN", id);
+                    result = "OVERRUN";
                     throw new IllegalStateException("Usage review required");
                 }
                 phase = "VALIDATION";
@@ -86,15 +107,33 @@ final class ProbeExecutor {
         try {
             if (scenario.output == 0) new CloudflareEmbeddingPort(scenario, exchange).probe(space);
             else CloudflareChatProbe.run(scenario, exchange);
+            exchange.phase = "BUSINESS_RECORD";
+            ledger.business(id, true);
+            exchange.result = "VALID";
+            exchange.phase = "COMPLETE";
         } catch (RuntimeException error) {
+            if (error instanceof CloudflareChatProbe.Rejected rejected) {
+                exchange.result = rejected.code;
+                exchange.missing = rejected.missing;
+                exchange.extraCount = rejected.extraCount;
+                exchange.wrapper = rejected.templateWrapper;
+            }
             if (!exchange.sending) ledger.release(id);
             if ("VALIDATION".equals(exchange.phase)) ledger.business(id, false);
-            LOG.warn("Cloudflare attempt={} failed phase={}", id, exchange.phase);
+            if (error instanceof CloudflareChatProbe.Rejected rejected) exchange.phase = rejected.stage;
+            LOG.warn("attempt={} stage={} code={} missing={} extraCount={} wrapper={}",
+                    id, exchange.phase, exchange.result, exchange.missing, exchange.extraCount, exchange.wrapper);
             throw new IllegalStateException("Synthetic evaluation failed. Inspect usage by attempt ID");
         } finally {
-            LOG.info("Cloudflare attempt={} scenario={} elapsedMs={}", id, scenario, (System.nanoTime()-started)/1_000_000);
+            long elapsed = (System.nanoTime() - started) / 1_000_000;
+            LOG.info("attempt={} model={} prompt={} elapsedMs={}", id, scenario.model(), scenario.prompt, elapsed);
+            if (capture != ChatCapture.OFF && scenario.output > 0 && exchange.response != null) {
+                var usage = exchange.usage;
+                capture.save(new ChatCapture.Metadata(id, approval, scenario.model(), scenario.prompt, exchange.status,
+                        usage, usage == null ? null : scenario.neurons(usage.input(), usage.output()), elapsed,
+                        exchange.phase, exchange.result, exchange.missing, exchange.extraCount, exchange.wrapper), exchange.response);
+            }
         }
-        ledger.business(id, true);
         if (exchange.pendingUsage) {
             LOG.warn("Cloudflare attempt={} vectors validated, usage pending reconciliation", id);
             throw new IllegalStateException("Embedding usage review required before continuing");

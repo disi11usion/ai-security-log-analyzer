@@ -33,6 +33,10 @@ record CompatibleChatModel(Function<byte[], byte[]> exchange, String model, int 
         if (maxCompletion > 0) fields.put("max_completion_tokens", maxCompletion);
         if (Scenario.GLM.equals(model)) fields.put("chat_template_kwargs", Map.of("enable_thinking", false));
         byte[] response = exchange.apply(JSON.writeValueAsBytes(fields));
+        return new ChatResponse(List.of(new Generation(new AssistantMessage(parseContent(model, response)))));
+    }
+
+    static String parseContent(String model, byte[] response) {
         try {
             var root = JSON.readTree(response);
             var choices = root.path("choices");
@@ -52,7 +56,7 @@ record CompatibleChatModel(Function<byte[], byte[]> exchange, String model, int 
                     || message.hasNonNull("function_call") || message.hasNonNull("refusal")) {
                 throw new AnalysisOutputValidator.InvalidOutput();
             }
-            return new ChatResponse(List.of(new Generation(new AssistantMessage(content.asString()))));
+            return content.asString();
         } catch (JacksonException malformed) {
             throw new AnalysisOutputValidator.InvalidOutput();
         }

@@ -35,7 +35,7 @@ class AnalysisOutputValidator {
         try {
             JsonNode root = json.readTree(raw);
             if (!root.isObject() || !Set.copyOf(root.propertyNames()).equals(FIELDS)) {
-                throw new InvalidOutput(Check.FIELDS, FieldMismatch.describe(root));
+                throw new InvalidOutput(Check.FIELDS, FieldMismatch.describe(root, FIELDS));
             }
             text(root.path("summary"), 2000);
             text(root.path("suspectedThreatType"), 500);
@@ -134,9 +134,9 @@ class AnalysisOutputValidator {
 
     // Only local contract names can reach diagnostics. Never retain unknown keys or values.
     record FieldMismatch(boolean object, boolean templateWrapper, List<String> missing, int extraCount) {
-        static FieldMismatch describe(JsonNode root) {
-            var missing = FIELDS.stream().filter(key -> !root.has(key)).sorted().toList();
-            int extra = root.isObject() ? root.size() - (FIELDS.size() - missing.size()) : 0;
+        static FieldMismatch describe(JsonNode root, Set<String> expected) {
+            var missing = expected.stream().filter(key -> !root.has(key)).sorted().toList();
+            int extra = root.isObject() ? root.size() - (expected.size() - missing.size()) : 0;
             return new FieldMismatch(root.isObject(), root.size() == 1 && root.path("template").isObject(), missing, extra);
         }
     }

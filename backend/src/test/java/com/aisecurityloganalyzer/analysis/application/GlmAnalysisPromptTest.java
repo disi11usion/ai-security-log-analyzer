@@ -48,9 +48,9 @@ class GlmAnalysisPromptTest {
 
     private void probe(Consumer<ObjectNode> mutate) {
         var calls = new AtomicInteger();
-        CloudflareChatProbe.run(Scenario.ANALYSIS, body -> {
+        var model = new CompatibleChatModel(body -> {
             assertEquals(1, calls.incrementAndGet());
-            Scenario.ANALYSIS.checkSize(body.length);
+            assertTrue(body.length + 64 <= 3072); // historical v2 envelope
             var request = json.readTree(body);
             assertEquals(768, request.path("max_completion_tokens").asInt());
             var data = json.readTree(request.at("/messages/1/content").asString());
@@ -66,7 +66,9 @@ class GlmAnalysisPromptTest {
             return json.writeValueAsBytes(Map.of("model", Scenario.GLM, "choices", List.of(
                     Map.of("finish_reason", "stop", "message", Map.of("role", "assistant",
                             "content", json.writeValueAsString(output))))));
-        });
+        }, Scenario.GLM, 768);
+        var prompt = GlmV2Prompt.build(CloudflareChatProbe.context(CloudflareChatProbe.snapshot()));
+        CloudflareChatProbe.validateLegacy(GlmV2Prompt.VERSION, model.call(prompt).getResult().getOutput().getText());
         assertEquals(1, calls.get());
     }
 }
