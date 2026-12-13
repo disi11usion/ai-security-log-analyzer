@@ -1,22 +1,23 @@
 import { Button, Drawer, Table } from '@heroui/react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
 import {
   type ColumnDef, type SortingState, flexRender, getCoreRowModel, getSortedRowModel, useReactTable,
 } from '@tanstack/react-table'
-import { FileSearch, Plus, RefreshCw } from 'lucide-react'
+import { Activity, FileSearch, Globe, Plus, RefreshCw, Sparkles, Terminal } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { getAlert, listAlerts, listDetectionRules, type DetectionRule, type SecurityAlert } from './alert-api'
+import { currentUserQuery } from '../auth/auth-api'
+import { SampleImport } from '../ingestion/SampleImport'
+import { alertsKey, useAlertCatalog, type AlertRow } from './useAlertCatalog'
+import { getAlert, type DetectionRule } from './alert-api'
 import { AlertAnalysis } from '../analysis/AlertAnalysis'
 import { ImportPanel } from '../ingestion/ImportPanel'
 import { formatTime } from '../../shared/time/format-time'
 import { Empty, Loading, Notice, PageHeader, Pager, QueryFailure } from '../../shared/ui/page'
-import { logExplorerKey } from '../logs/log-api'
 
-const alertsKey = ['alerts']
-type AlertRow = SecurityAlert & { rule?: DetectionRule }
 type Level = DetectionRule['severity'] | 'UNKNOWN'
-const compactHiddenColumns = new Set(['sourceKey', 'windowStart', 'severity'])
-const severityLabels: Record<Level, string> = { HIGH: '高', MEDIUM: '中', UNKNOWN: '未知' }
+const compactHiddenColumns = new Set(['sourceKey', 'windowStart', 'hitCount'])
+const severityLabels: Record<Level, string> = { HIGH: '高危', MEDIUM: '中危', UNKNOWN: '未知' }
 const levelOf = (row: AlertRow): Level => row.rule?.severity ?? 'UNKNOWN'
 
 // The threshold tick sits at one third of the track, so up to 3× threshold stays readable.
@@ -56,21 +57,12 @@ export function AlertWorkspace() {
   const [selected, setSelected] = useState<string | null>(null)
   const [importing, setImporting] = useState(false)
   const [sorting, setSorting] = useState<SortingState>([{ id: 'windowStart', desc: true }])
-  const queryClient = useQueryClient()
-  const alerts = useQuery({ queryKey: alertsKey, queryFn: ({ signal }) => listAlerts(signal) })
-  const refreshImportedData = () => Promise.all([
-    queryClient.invalidateQueries({ queryKey: alertsKey }),
-    queryClient.invalidateQueries({ queryKey: logExplorerKey }),
-  ]).then(() => undefined)
-  const rules = useQuery({
-    queryKey: ['detection-rules'],
-    queryFn: ({ signal }) => listDetectionRules(signal),
-    staleTime: Infinity,
-  })
-  const data = useMemo(() => {
-    const byCode = new Map(rules.data?.map(rule => [rule.code, rule]))
-    return alerts.data?.map(alert => ({ ...alert, rule: byCode.get(alert.ruleCode) })) ?? []
-  }, [alerts.data, rules.data])
+  const { data: user } = useQuery(currentUserQuery)
+  const { alerts, rules, rows: data } = useAlertCatalog()
+  const [filter, setFilter] = useState<Level | 'ALL'>('ALL')
+  const visible = useMemo(() => filter === 'ALL' ? data : data.filter(row => levelOf(row) === filter), [data, filter])
+  const latest = data[0]
+  const windowUtc = latest && new Date(latest.windowStart).toISOString()
   const tally = useMemo(() => ({
     high: data.filter(row => row.rule?.severity === 'HIGH').length,
     medium: data.filter(row => row.rule?.severity === 'MEDIUM').length,
@@ -79,7 +71,7 @@ export function AlertWorkspace() {
   const selectedAlert = data.find(alert => alert.id === selected)
   const sort = sorting[0]
   const table = useReactTable({
-    data, columns, getRowId: (row) => row.id, state: { sorting },
+    data: visible, columns, getRowId: (row) => row.id, state: { sorting },
     getCoreRowModel: getCoreRowModel(), getSortedRowModel: getSortedRowModel(),
   })
 
@@ -87,8 +79,10 @@ export function AlertWorkspace() {
     <>
       <main className="page">
         <PageHeader
-          title="告警"
-          description="规则命中后生成的告警。打开一条告警，可以追溯触发它的日志证据，并发起 Mock 分析。"
+          title={user ? `你好，${user.username}` : '告警中心'}
+          description={alerts.isSuccess && data.length > 0
+            ? `共 ${data.length} 条告警，涉及 ${tally.sources} 个源 IP。${rules.isSuccess ? `其中 ${tally.high} 条高危，${tally.medium} 条中危。` : ''}`
+            : '导入合成日志，查看规则命中和告警证据。'}
           actions={<>
             <Button variant="outline" onPress={() => { void alerts.refetch(); if (rules.isError) void rules.refetch() }} isDisabled={alerts.isFetching}>
               <RefreshCw size={16} aria-hidden />刷新
@@ -98,19 +92,48 @@ export function AlertWorkspace() {
         />
 
         {alerts.isSuccess && (
-          <dl className="tally" aria-label="告警概况">
-            <div><dt>告警总数</dt><dd>{data.length}</dd></div>
-            <div className="is-high"><dt>高严重度</dt><dd>{tally.high}</dd></div>
-            <div className="is-medium"><dt>中严重度</dt><dd>{tally.medium}</dd></div>
-            <div><dt>涉及源 IP</dt><dd>{tally.sources}</dd></div>
-          </dl>
+          <section className="panel" aria-label={latest ? '最新告警' : '示例导入'}>
+            {latest ? (
+              <div className="spotlight">
+                <div className="latest-time">
+                  <strong>{windowUtc.slice(11, 16)}</strong>
+                  <small>{windowUtc.slice(5, 10)} UTC</small>
+                </div>
+                <div className="highlight">
+                  <div className="row">
+                    <h2>{latest.rule?.name ?? latest.ruleCode}</h2>
+                    <span className="severity" data-level={levelOf(latest)}>{severityLabels[levelOf(latest)]}</span>
+                  </div>
+                  <p>最新告警 · {latest.sourceIp} · 命中 {latest.hitCount} 次</p>
+                </div>
+                <div className="row">
+                  <Button variant="outline" onPress={() => setSelected(latest.id)}>查看证据</Button>
+                  <Link className="action-link" to="/analysis" search={{ alert: latest.id }}><Sparkles size={16} aria-hidden />AI 分析</Link>
+                </div>
+              </div>
+            ) : <SampleImport />}
+          </section>
         )}
 
         <section className="panel" aria-label="告警列表">
+          <div className="panel-head">
+            <h2>告警列表 {alerts.isSuccess && <span className="count">{visible.length}</span>}</h2>
+            {rules.isSuccess && data.length > 0 && (
+              <div className="segments" role="group" aria-label="按严重度筛选">
+                {(['ALL', 'HIGH', 'MEDIUM'] as const).map(level => (
+                  <button key={level} aria-pressed={filter === level} onClick={() => setFilter(level)}>
+                    {level === 'ALL' ? '全部' : severityLabels[level]}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
           {rules.isError && <div className="panel-body"><Notice tone="error">规则名称和严重度加载失败，请刷新后重试。</Notice></div>}
           {alerts.isPending && <Loading label="正在加载告警" />}
           {alerts.isError && <QueryFailure error={alerts.error} retry={alerts.refetch} />}
-          {alerts.isSuccess && (
+          {alerts.isSuccess && !data.length && <Empty icon={<FileSearch size={24} aria-hidden />} title="还没有告警"
+            hint="导入示例或自己的合成日志后，命中规则的事件会显示在这里。" />}
+          {alerts.isSuccess && data.length > 0 && (
             <Table variant="secondary" className="data-table">
               <Table.ScrollContainer>
                 <Table.Content aria-label="告警列表"
@@ -127,8 +150,7 @@ export function AlertWorkspace() {
                     ))}
                   </Table.Header>
                   <Table.Body renderEmptyState={() => (
-                    <Empty icon={<FileSearch size={26} aria-hidden />} title="还没有告警"
-                      hint="点击右上角的“导入日志”，导入 SSH 登录失败样本即可生成第一条告警。" />
+                    <Empty icon={<FileSearch size={26} aria-hidden />} title="没有符合条件的告警" hint="切换到「全部」查看其他告警。" />
                   )}>
                     {table.getRowModel().rows.map((row) => (
                       <Table.Row key={row.id} id={row.id} data-severity={levelOf(row.original)}>
@@ -148,6 +170,28 @@ export function AlertWorkspace() {
             </Table>
           )}
         </section>
+        {rules.isSuccess && (
+          <section className="panel" aria-labelledby="rules-title">
+            <div className="panel-head">
+              <h2 id="rules-title">检测规则 <span className="count">{rules.data.length}</span></h2>
+              <span className="muted">按来源和源 IP 统计</span>
+            </div>
+            <ul className="rule-list">
+              {rules.data.map(rule => {
+                const Icon = rule.code.startsWith('RULE-SSH') ? Terminal : rule.code === 'RULE-HTTP-001' ? Activity : Globe
+                return (
+                  <li key={rule.code}>
+                    <span className="tile" data-rule={rule.code}><Icon size={16} aria-hidden /></span>
+                    <strong>{rule.name}</strong>
+                    <span className="rule-code">{rule.code}</span>
+                    <span className="muted">{rule.windowMinutes} 分钟内 ≥ {rule.threshold} 次</span>
+                    <span className="severity" data-level={rule.severity}>{severityLabels[rule.severity]}</span>
+                  </li>
+                )
+              })}
+            </ul>
+          </section>
+        )}
       </main>
 
       <Drawer>
@@ -168,7 +212,7 @@ export function AlertWorkspace() {
             <Drawer.Dialog className="side-dialog">
               <Drawer.CloseTrigger aria-label="关闭导入" />
               <Drawer.Header><Drawer.Heading>导入日志</Drawer.Heading></Drawer.Header>
-              <Drawer.Body><ImportPanel onImported={refreshImportedData} /></Drawer.Body>
+              <Drawer.Body><ImportPanel /></Drawer.Body>
             </Drawer.Dialog>
           </Drawer.Content>
         </Drawer.Backdrop>
@@ -186,7 +230,7 @@ function Evidence({ alert }: { alert: AlertRow }) {
   return (
     <>
       <div className="dossier-head" data-level={level}>
-        <span className="severity" data-level={level}>{severityLabels[level]}严重度</span>
+        <span className="severity" data-level={level}>{severityLabels[level]}</span>
         <h2>{alert.rule?.name ?? current.ruleCode}</h2>
         <span className="rule-code">{current.ruleCode}</span>
       </div>

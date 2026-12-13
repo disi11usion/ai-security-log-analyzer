@@ -267,6 +267,13 @@ JDK 25.0.2 运行 Maven Wrapper `clean package`，22 项测试通过。隔离 Po
 - 关联 NFR-ENG-02、AT-10。调整 .github/workflows/ci.yml、backend/scripts/check-core.py、[ENG-002 学习笔记](learning/eng-002-ci-baseline.md) 与本进度。启用 Maven、Wrapper 和 Trivy 缓存，四套隔离测试双并发，CI 使用 PostgreSQL 19 + pgvector 1.0.0 服务容器，开发环境保留原生启动。业务 API、模型出站和扫描范围不变。
 - `actionlint .github/workflows/ci.yml`、`(cd backend && ./mvnw -o -B -ntp -Pcoverage verify)` 28 项、`python3 backend/scripts/check-core.py` 四套通过，套件总耗时 21.0 秒。模拟失败汇总与端口映射通过。仅自审，容器启动、冷暖缓存及远端耗时以本次 PR 运行记录为准。下一业务任务 AI-002C。
 
+## UI-002 全站视觉调整与 Mock 分析页 · DRAFT DELIVERED
+
+- 2026-12-13，基于 `dev@27fed0d`。更新 `frontend/index.html`、路由、共享样式、登录、告警、导入、日志、知识库及分析组件。新增 `frontend/tests/analysis-display.test.ts`，同步 README 与[学习笔记](learning/ui-002-mock-workspace.md)。维持现有 API、数据库、依赖和默认本地 Mock。
+- 告警中心可导入样本、按严重度筛选并查看规则阈值。受保护的 `/analysis` 使用当前会话的告警列表，复用调查抽屉的提交、轮询及历史流程。展示模型与提示词版本、含排队的总耗时、窗口统计、证据和知识引用。仅用户操作触发导入与分析。
+- `(cd frontend && bun test && bun run build)` 通过 4 项测试、9 个断言和生产构建。Vite 仍提示主 JS 约 773 kB。临时 Chrome 自动化在 1280×840 和 390×844 视口联调 Spring Boot、隔离 PostgreSQL 19.0 和 pgvector 1.0.0，9 个迁移成功。登录退出、SSH/Nginx 导入、告警证据、重分析与历史、日志过滤及时间校验、共享知识索引和引用、无效链接、详情 503 后重试通过。未发现页面级横向溢出。
+- 仅自审，待负责人确认。未写入开发库，未调用真实模型，未运行远端 CI 或生产监控。后续业务任务为 AI-002C。
+
 ## 修订后的开发路线
 
 以下基线已经交付本地路径，历史任务保留：

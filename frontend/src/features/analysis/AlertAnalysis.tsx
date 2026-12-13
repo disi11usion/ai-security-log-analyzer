@@ -1,9 +1,10 @@
 import { Button } from '@heroui/react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Sparkles } from 'lucide-react'
+import { Clock3, Cpu, FileText, Sparkles } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { formatTime } from '../../shared/time/format-time'
 import { Loading, Notice, QueryFailure } from '../../shared/ui/page'
+import { elapsedMilliseconds } from './analysis-display'
 import { analysisKey, getAnalysis, listAnalyses, startAnalysis, type AnalysisDetail, type AnalysisStatus } from './analysis-api'
 
 const statusLabels: Record<AnalysisStatus, string> = {
@@ -44,6 +45,8 @@ export function AlertAnalysis({ alertId }: { alertId: string }) {
     queryKey: [...analysisKey, alertId, 'detail', id],
     queryFn: ({ signal }) => getAnalysis(id, signal),
     enabled: id !== '',
+    // Recheck knowledge visibility before showing a previously viewed analysis.
+    gcTime: 0,
     refetchInterval: query => query.state.status !== 'error' && query.state.data && active(query.state.data.summary.status) ? 1000 : false,
   })
   const changePage = (next: number) => {
@@ -51,22 +54,24 @@ export function AlertAnalysis({ alertId }: { alertId: string }) {
     setPage(next)
   }
   const hasHistory = !!history.data?.items.length
+  const running = history.data?.items.some(row => active(row.status)) ||
+    (detail.data && active(detail.data.summary.status))
   return (
-    <section className="analysis" aria-labelledby="analysis-title">
+    <section className="panel analysis" aria-labelledby="analysis-title">
       <div className="sub-head">
-        <h3 id="analysis-title">Mock RAG 分析</h3>
-        <Button size="sm" variant={hasHistory ? 'outline' : 'primary'} onPress={() => start.mutate()} isPending={start.isPending}>
-          <Sparkles size={15} aria-hidden />{hasHistory ? '重新分析' : '开始分析'}
+        <h3 id="analysis-title">分析记录</h3>
+        <Button isDisabled={running || history.isPending} onPress={() => start.mutate()} isPending={start.isPending}>
+          <Sparkles size={15} aria-hidden />{running ? '分析中' : hasHistory ? '重新分析' : '开始分析'}
         </Button>
       </div>
-      <p className="muted">使用 Mock 模型，不调用真实云端服务。结论只是建议，不会自动执行任何处置。</p>
+      <p className="muted">默认使用本地 Mock。分析建议需人工复核，不会自动执行处置。</p>
       {start.isError && <Notice tone="error">{start.error.message}</Notice>}
       {history.isPending && <Loading label="正在加载分析历史" />}
       {history.isError && <QueryFailure error={history.error} retry={history.refetch} />}
       {history.data?.items.length === 0 && <p className="muted">这条告警还没有分析记录。</p>}
       {hasHistory && history.data && (
         <div className="row">
-          <label className="field" style={{ flex: '1 1 14rem' }}>分析记录
+          <label className="field" style={{ flex: '1 1 14rem' }}>发起时间（UTC）
             <select value={history.data.items.some(row => row.id === id) ? id : ''} onChange={event => setSelected(event.target.value)}>
               {!history.data.items.some(row => row.id === id) && <option value="">正在更新历史</option>}
               {history.data.items.map(row => <option key={row.id} value={row.id}>{formatTime(row.createdAt)} · {statusLabels[row.status]}</option>)}
@@ -80,7 +85,7 @@ export function AlertAnalysis({ alertId }: { alertId: string }) {
       )}
       {id && detail.isPending && <Loading label="正在加载分析详情" />}
       {detail.isError && <QueryFailure error={detail.error} retry={detail.refetch} retryLabel="重试读取" />}
-      {detail.data && <AnalysisResult detail={detail.data} />}
+      {detail.isSuccess && <AnalysisResult detail={detail.data} />}
     </section>
   )
 }
@@ -94,6 +99,7 @@ function AnalysisResult({ detail }: { detail: AnalysisDetail }) {
   const { summary, evidence, result } = detail
   const output = result?.output
   const statistics = evidence.statistics
+  const duration = elapsedMilliseconds(summary)
   return (
     <div className="stack">
       <div className="row" style={{ justifyContent: 'space-between' }}>
@@ -102,24 +108,36 @@ function AnalysisResult({ detail }: { detail: AnalysisDetail }) {
         </span>
         <span className="provenance">规则命中 {evidence.hitCount} 条 · 样本 {evidence.events.length} 条</span>
       </div>
+      <div className="run-meta">
+        <span><Cpu size={15} aria-hidden />模型 {summary.modelVersion}</span>
+        <span><FileText size={15} aria-hidden />提示词 {summary.promptVersion}</span>
+        {duration !== null && (
+          <span><Clock3 size={15} aria-hidden />总耗时 {duration} ms（含排队）</span>
+        )}
+      </div>
       {!result && detail.unavailableKnowledgeAliases.length > 0 && (
         <Notice tone="info">分析使用的知识已不可用，已隐藏生成内容。可按当前证据重新分析。</Notice>
       )}
       {statistics && (
-        <div className="muted">
+        <details className="muted">
+          <summary>窗口统计与抽样</summary>
           <p>当前窗口可读 {statistics.observedCount} 条，样本省略 {statistics.omittedCount} 条（时间/状态分层 v{statistics.samplingVersion}）。</p>
           <p>每分钟计数：{Object.entries(statistics.minuteCounts).map(([minute, count]) => `+${minute} 分 ${count}`).join('，') || '—'}</p>
           {Object.keys(statistics.statusCounts).length > 0 &&
             <p>状态码：{Object.entries(statistics.statusCounts).map(([code, count]) => `${code} × ${count}`).join('，')}</p>}
-        </div>
+        </details>
       )}
       {output && result && (
         <>
+          <div className="stack-sm">
+            <h4>分析摘要</h4>
+            <p className="tape">{output.summary}</p>
+          </div>
           <dl className="facts">
             <div><dt>规则严重度</dt><dd>{evidence.ruleSeverity}</dd></div>
-            <div><dt>Mock 评估严重度</dt><dd>{output.assessedSeverity}</dd></div>
+            <div><dt>模型评估严重度</dt><dd>{output.assessedSeverity}</dd></div>
           </dl>
-          {output.claims ? <>
+          {output.claims && <>
             <div className="claim" data-kind="observed">
               <h4>已观察事实</h4>
               <p>{output.claims.observed.windowMinutes} 分钟窗口内读取到 {output.claims.observed.observedEvents} 条合格事件。</p>
@@ -128,15 +146,11 @@ function AnalysisResult({ detail }: { detail: AnalysisDetail }) {
               <h4>待验证假设</h4>
               <p className="tape">{output.claims.hypothesis.description}</p>
             </div>
-          </> : (
-            <div className="claim">
-              <h4>{output.suspectedThreatType}</h4>
-              <p className="tape">{output.summary}</p>
-            </div>
-          )}
+          </>}
+          {!output.claims && <p className="tape">{output.suspectedThreatType}</p>}
           {result.retrievalOutcome === 'LOW_RELEVANCE' && <Notice tone="info">知识候选相关性不足，已改用窗口证据。</Notice>}
           <div className="stack-sm">
-            <h4>证据引用</h4>
+            <h4>证据引用 <span className="count">{output.evidence.length}</span></h4>
             <ul className="refs">{output.evidence.map(ref => {
               const entry = evidence.events.find(event => event.alias === ref.alias)
               return (
@@ -148,14 +162,21 @@ function AnalysisResult({ detail }: { detail: AnalysisDetail }) {
             })}</ul>
           </div>
           <div className="stack-sm">
-            <h4>知识引用</h4>
+            <h4>知识引用 <span className="count">{output.knowledgeReferences.length}</span></h4>
             {output.knowledgeReferences.length === 0 && <p className="muted">没有引用知识片段。</p>}
             <ul className="refs">{output.knowledgeReferences.map(ref => {
               const source = result.citations.find(citation => citation.alias === ref.alias)
               return (
                 <li key={ref.alias}>
                   <span>{ref.alias}：{source ? ref.reason : '引用已失效。'}</span>
-                  {source && <span className="ref-meta"><code>{source.sourceId}</code> 原文 [{source.sourceStart}, {source.sourceEnd})</span>}
+                  {source && (
+                    <details className="ref-meta">
+                      <summary>原文 [{source.sourceStart}, {source.sourceEnd}) · 查看来源</summary>
+                      <p>来源 <code>{source.sourceId}</code></p>
+                      <p>版本 <code>{source.versionId}</code></p>
+                      <p>分块 <code>{source.chunkId}</code></p>
+                    </details>
+                  )}
                 </li>
               )
             })}</ul>
@@ -165,7 +186,6 @@ function AnalysisResult({ detail }: { detail: AnalysisDetail }) {
           <List title="调查建议" entries={output.recommendedInvestigationSteps} />
           <List title="缓解建议" entries={output.recommendedMitigations} />
           <List title="限制" entries={output.limitations} />
-          <p className="provenance">{summary.modelVersion} · {summary.promptVersion}</p>
         </>
       )}
     </div>

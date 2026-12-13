@@ -1,14 +1,10 @@
-import { Button, Spinner, Tabs } from '@heroui/react'
-import { useMutation } from '@tanstack/react-query'
-import { ArrowDownToLine } from 'lucide-react'
-import { Notice } from '../../shared/ui/page'
-import { importSample } from './ingestion-api'
+import { Tabs } from '@heroui/react'
+import { SampleImport, useRefreshImports } from './SampleImport'
 import { NginxTextImport } from './NginxTextImport'
 import { SshTextImport } from './SshTextImport'
 
-export function ImportPanel({ onImported }: { onImported: () => Promise<void> }) {
-  const sample = useMutation({ mutationFn: importSample, onSuccess: onImported })
-
+export function ImportPanel() {
+  const onImported = useRefreshImports()
   return (
     <Tabs className="import-tabs" aria-label="导入方式">
       <Tabs.ListContainer>
@@ -19,20 +15,7 @@ export function ImportPanel({ onImported }: { onImported: () => Promise<void> })
         </Tabs.List>
       </Tabs.ListContainer>
       <Tabs.Panel id="sample" shouldForceMount>
-        <div className="stack">
-          <div className="sample-card">
-            <h3>SSH 登录失败样本</h3>
-            <p className="muted">5 条合成的 SSH 失败记录，落在同一个检测窗口内。重复导入会按事件 ID 去重，不会重复计数。</p>
-            <div>
-              <Button onPress={() => sample.mutate()} isPending={sample.isPending}>
-                {sample.isPending ? <Spinner size="sm" /> : <ArrowDownToLine size={16} aria-hidden />}
-                {sample.isPending ? '正在导入' : '导入样本'}
-              </Button>
-            </div>
-          </div>
-          {sample.isSuccess && <Notice tone="ok">导入完成：新增 {sample.data.accepted} 条，重复 {sample.data.duplicate} 条。</Notice>}
-          {sample.isError && <Notice tone="error">{sample.error.message}</Notice>}
-        </div>
+        <SampleImport />
       </Tabs.Panel>
       <Tabs.Panel id="ssh" shouldForceMount><SshTextImport onImported={onImported} /></Tabs.Panel>
       <Tabs.Panel id="nginx" shouldForceMount><NginxTextImport onImported={onImported} /></Tabs.Panel>
