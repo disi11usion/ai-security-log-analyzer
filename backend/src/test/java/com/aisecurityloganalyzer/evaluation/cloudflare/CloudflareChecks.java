@@ -54,6 +54,8 @@ public final class CloudflareChecks {
         var approval = UUID.randomUUID();
         for (var scenario : Scenario.values()) executor.run(approval, scenario, space);
         check(count("business_outcome='VALID' AND state='SETTLED'") == 4);
+        check(count("scenario='ANALYSIS' AND prompt_version='glm-ssh-template-v2' AND max_billable_output_tokens=768") == 1);
+        denied(() -> executor.run(approval, Scenario.ANALYSIS, space));
         denied(() -> executor.run(approval, Scenario.BATCH, space));
 
         var invalid = new ProbeExecutor(ledger, (s,id,body) -> """
@@ -64,6 +66,31 @@ public final class CloudflareChecks {
         var unknown = new ProbeExecutor(ledger, (s,id,body) -> "{}".getBytes());
         rejected(() -> unknown.run(UUID.randomUUID(), Scenario.PING, space));
         check(count("state='UNKNOWN' AND reserved_neurons>0 AND actual_input_tokens IS NULL") == 1);
+        denied(() -> ledger.reserve(UUID.randomUUID(), Scenario.PING));
+        reconcile();
+
+        // Stage B: valid-looking batch vectors do not establish billable token counts.
+        var vector = "[1" + ",0".repeat(1023) + "]";
+        var batch = """
+                {"model":"@cf/baai/bge-m3","data":[{"index":0,"embedding":%s},{"index":1,"embedding":%s}]}
+                """.formatted(vector, vector);
+        var noUsage = new ProbeExecutor(ledger, (s,id,body) -> batch.getBytes());
+        var batchApproval = UUID.randomUUID();
+        rejected(() -> noUsage.run(batchApproval, Scenario.BATCH, space));
+        check(count("""
+                scenario='BATCH' AND state='UNKNOWN' AND outcome='EMBEDDING_USAGE_MISSING' AND requires_review
+                AND reserved_neurons=0.275200 AND actual_input_tokens IS NULL AND estimated_actual_neurons IS NULL
+                AND business_outcome='VALID'
+                """) == 1);
+        denied(() -> ledger.reserve(UUID.randomUUID(), Scenario.PING));
+        denied(() -> ledger.reserve(UUID.randomUUID(), Scenario.ANALYSIS));
+        reconcile();
+        denied(() -> ledger.reserve(batchApproval, Scenario.BATCH));
+        ledger.release(ledger.reserve(batchApproval, Scenario.PING));
+
+        var duplicate = new ProbeExecutor(ledger, (s,id,body) -> batch.replace("\"index\":1", "\"index\":0").getBytes());
+        rejected(() -> duplicate.run(UUID.randomUUID(), Scenario.BATCH, space));
+        check(count("state='UNKNOWN' AND outcome='EMBEDDING_USAGE_MISSING' AND business_outcome='INVALID'") == 1);
         denied(() -> ledger.reserve(UUID.randomUUID(), Scenario.PING));
         reconcile();
     }
@@ -109,10 +136,10 @@ public final class CloudflareChecks {
                     estimated_input_tokens,max_billable_output_tokens,reserved_neurons,estimated_usd,state,completed_at,
                     actual_input_tokens,actual_output_tokens,estimated_actual_neurons)
                 SELECT gen_random_uuid(),'BATCH','test','INDEX','test',1,0,
-                    7900-sum(coalesce(r.confirmed_neurons,u.reserved_neurons)),0,'SETTLED',now(),1,0,1
+                    8000-?-sum(coalesce(r.confirmed_neurons,u.reserved_neurons)),0,'SETTLED',now(),1,0,1
                 FROM cloudflare_usage u LEFT JOIN cloudflare_reconciliation r USING(attempt_id)
                 WHERE created_at >= date_trunc('day',now(),'UTC') AND state<>'RELEASED'
-                """);
+                """, Scenario.ANALYSIS.reserve());
     }
 
     private void hold(int amount, String when) {

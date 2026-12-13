@@ -8,6 +8,7 @@ import com.aisecurityloganalyzer.knowledge.model.Retrieval.Space;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Function;
 
@@ -38,7 +39,7 @@ final class ProbeExecutor {
         class Exchange implements Function<byte[], byte[]> {
             boolean sending;
             String phase = "PREPARE";
-            boolean settled;
+            boolean pendingUsage;
 
             public byte[] apply(byte[] body) {
                 scenario.checkSize(body.length);
@@ -57,19 +58,27 @@ final class ProbeExecutor {
                     throw new IllegalStateException("Cloudflare transport failed");
                 }
                 phase = "RECEIPT";
-                var receipt = Receipt.parse(scenario, response);
-                if (receipt == null) {
+                Optional<Receipt> parsed;
+                try {
+                    parsed = Receipt.parse(scenario, response);
+                } catch (Receipt.InvalidReceipt invalid) {
                     ledger.unknown(id, "INVALID_RECEIPT");
-                    throw new IllegalStateException("Missing or invalid usage");
+                    throw invalid;
+                }
+                if (parsed.isEmpty()) {
+                    ledger.unknown(id, "EMBEDDING_USAGE_MISSING");
+                    pendingUsage = true;
+                    phase = "VALIDATION";
+                    return response;
                 }
                 phase = "SETTLEMENT";
+                var receipt = parsed.orElseThrow();
                 ledger.settle(id, scenario, receipt);
                 if (receipt.exceeds(scenario)) {
                     LOG.warn("Cloudflare attempt={} outcome=OVERRUN", id);
                     throw new IllegalStateException("Usage review required");
                 }
                 phase = "VALIDATION";
-                settled = true;
                 return response;
             }
         }
@@ -79,12 +88,16 @@ final class ProbeExecutor {
             else CloudflareChatProbe.run(scenario, exchange);
         } catch (RuntimeException error) {
             if (!exchange.sending) ledger.release(id);
-            if (exchange.settled) ledger.business(id, false);
+            if ("VALIDATION".equals(exchange.phase)) ledger.business(id, false);
             LOG.warn("Cloudflare attempt={} failed phase={}", id, exchange.phase);
             throw new IllegalStateException("Synthetic evaluation failed. Inspect usage by attempt ID");
         } finally {
             LOG.info("Cloudflare attempt={} scenario={} elapsedMs={}", id, scenario, (System.nanoTime()-started)/1_000_000);
         }
         ledger.business(id, true);
+        if (exchange.pendingUsage) {
+            LOG.warn("Cloudflare attempt={} vectors validated, usage pending reconciliation", id);
+            throw new IllegalStateException("Embedding usage review required before continuing");
+        }
     }
 }

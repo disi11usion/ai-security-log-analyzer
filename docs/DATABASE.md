@@ -110,6 +110,7 @@
 - `cloudflare_usage` 每个 attempt 一行。审批 ID 和场景唯一。记录模型、Prompt、用途、计价版本、输入估算、输出预留、报告 Token、推理明细、预留及估算和确认 Neurons、估算等值 USD、时间和结果。无正文。状态由 RESERVED 进入 SENDING，再转 SETTLED 或 UNKNOWN。明确未发送时可从 RESERVED 转 RELEASED。
 - 在同一数据库下按 PostgreSQL 事务锁 1002004 串行预留。账期取 created_at 的 UTC 日、月，最近一分钟从全表独立取值。在途未完成超过 45 秒暂停新尝试。UNKNOWN 或超额未复核时全局暂停。3036 当日持续拒绝。SETTLED 表示收到可解析 Token，业务结果另记。confirmed_neurons 预留给可信平台值，当前兼容接口没有已验证的直接确认字段。
 - `cloudflare_reconciliation` 每次尝试最多一条复核。运营人员须先确认请求已停止、取得平台凭证，关联独立 evidence_id 和确切用量，由受控数据库角色记录。无证据继续冻结。触发器禁止对进行中的新请求记账。复核凭证优先于直接确认值，两者都没有时按预留与估算的较大值占用。保留原始记录。尚无对账 UI、专用角色部署或供应商账单自动拉取。
+- BGE-M3 的 `usage` 缺失或为 null 时，账本先记 `UNKNOWN / EMBEDDING_USAGE_MISSING` 并保留预留，再按完整向量校验写入 `business_outcome`。校验通过也要暂停核账。错误模型、损坏回执及 Chat 缺失用量继续按 INVALID_RECEIPT 处理。原始 `requires_review` 不回写，当前是否待复核以关联复核表后的 `pending_review` 为准。参阅[首轮复核证据](evaluation/ai-002d-stage-b.md)。
 
 只读核查示例
 

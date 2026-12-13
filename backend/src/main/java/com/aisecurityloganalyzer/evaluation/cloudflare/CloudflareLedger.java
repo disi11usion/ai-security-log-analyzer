@@ -100,8 +100,12 @@ final class CloudflareLedger {
     }
 
     void business(UUID id, boolean valid) {
-        update("UPDATE cloudflare_usage SET business_outcome=? WHERE attempt_id=? AND state='SETTLED' "
-                + "AND business_outcome IS NULL", valid ? "VALID" : "INVALID", id);
+        update("""
+                UPDATE cloudflare_usage SET business_outcome=?
+                WHERE attempt_id=? AND business_outcome IS NULL AND
+                  (state='SETTLED' OR (state='UNKNOWN' AND scenario IN ('BATCH','LOOKUP')
+                    AND outcome='EMBEDDING_USAGE_MISSING' AND requires_review))
+                """, valid ? "VALID" : "INVALID", id);
     }
 
     private void update(String sql, Object... parameters) {

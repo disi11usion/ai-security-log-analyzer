@@ -1,5 +1,6 @@
 package com.aisecurityloganalyzer.analysis.application;
 
+import com.aisecurityloganalyzer.model.cloudflare.Scenario;
 import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.model.ChatResponse;
@@ -30,6 +31,7 @@ record CompatibleChatModel(Function<byte[], byte[]> exchange, String model, int 
         var fields = new java.util.HashMap<String, Object>(Map.of("model", model, "messages", messages,
                 "response_format", Map.of("type", "json_object"), "stream", false));
         if (maxCompletion > 0) fields.put("max_completion_tokens", maxCompletion);
+        if (Scenario.GLM.equals(model)) fields.put("chat_template_kwargs", Map.of("enable_thinking", false));
         byte[] response = exchange.apply(JSON.writeValueAsBytes(fields));
         try {
             var root = JSON.readTree(response);
@@ -41,9 +43,13 @@ record CompatibleChatModel(Function<byte[], byte[]> exchange, String model, int 
             var choice = choices.get(0);
             var message = choice.path("message");
             var content = message.path("content");
+            // An explicit empty list in an OpenAI-compatible GLM response contains no calls.
+            var calls = message.path("tool_calls");
+            boolean emptyGlmCalls = Scenario.GLM.equals(model) && calls.isArray() && calls.isEmpty();
             if (!"stop".equals(choice.path("finish_reason").asString())
                     || !"assistant".equals(message.path("role").asString()) || !content.isString() || content.asString().isBlank()
-                    || message.hasNonNull("tool_calls") || message.hasNonNull("function_call") || message.hasNonNull("refusal")) {
+                    || (message.hasNonNull("tool_calls") && !emptyGlmCalls)
+                    || message.hasNonNull("function_call") || message.hasNonNull("refusal")) {
                 throw new AnalysisOutputValidator.InvalidOutput();
             }
             return new ChatResponse(List.of(new Generation(new AssistantMessage(content.asString()))));
