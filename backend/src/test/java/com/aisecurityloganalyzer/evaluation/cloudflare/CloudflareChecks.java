@@ -1,0 +1,148 @@
+package com.aisecurityloganalyzer.evaluation.cloudflare;
+
+import com.aisecurityloganalyzer.model.cloudflare.Scenario;
+
+import com.aisecurityloganalyzer.knowledge.model.Retrieval.Space;
+import org.flywaydb.core.Flyway;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.DataSourceTransactionManager;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
+
+import java.net.URI;
+import java.net.http.HttpRequest;
+import java.time.Duration;
+import java.util.UUID;
+
+/** Launched only in an isolated database by check-core.py. No provider credentials or live transport. */
+public final class CloudflareChecks {
+    private final JdbcTemplate jdbc;
+    private final CloudflareLedger ledger;
+
+    private CloudflareChecks(DriverManagerDataSource db) {
+        jdbc = new JdbcTemplate(db);
+        ledger = new CloudflareLedger(jdbc, new DataSourceTransactionManager(db));
+    }
+
+    public static void main(String[] args) {
+        var db = new DriverManagerDataSource("jdbc:postgresql://127.0.0.1:" + Integer.parseInt(System.getenv("PGPORT"))
+                + "/auth_test_ai002d", "engtest", System.getenv("PGPASSWORD"));
+        var checks = new CloudflareChecks(db);
+        if (args[0].equals("race")) {
+            try {
+                checks.ledger.reserve(UUID.randomUUID(), Scenario.ANALYSIS);
+                System.out.println("GRANTED");
+            } catch (CloudflareLedger.Denied denied) {
+                System.out.println("DENIED");
+            }
+            return;
+        }
+        Flyway.configure().dataSource(db).target("010").load().migrate();
+        UUID previous = checks.jdbc.queryForObject("SELECT active_space_id FROM knowledge_catalog",UUID.class);
+        Flyway.configure().dataSource(db).load().migrate();
+        check(previous.equals(checks.jdbc.queryForObject("SELECT active_space_id FROM knowledge_catalog",UUID.class)));
+        checks.probes(Integer.parseInt(args[0]));
+        checks.accounting();
+        System.out.println("CLOUDFLARE_CHECKS_PASS");
+    }
+
+    private void probes(int port) {
+        var space = jdbc.queryForObject("SELECT * FROM embedding_space WHERE provider='cloudflare'",
+                (rs, i) -> new Space(rs.getObject("id", UUID.class),rs.getString("provider"),rs.getString("model"),
+                        rs.getString("model_revision"),rs.getInt("dimensions"),rs.getString("preprocessor"),false));
+        var executor = new ProbeExecutor(ledger, (s,id,body) -> CloudflareTransport.post(
+                HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + s.path())),body,Duration.ofSeconds(5)));
+        var approval = UUID.randomUUID();
+        for (var scenario : Scenario.values()) executor.run(approval, scenario, space);
+        check(count("business_outcome='VALID' AND state='SETTLED'") == 4);
+        denied(() -> executor.run(approval, Scenario.BATCH, space));
+
+        var invalid = new ProbeExecutor(ledger, (s,id,body) -> """
+                {"model":"@cf/zai-org/glm-4.7-flash","usage":{"prompt_tokens":42,"completion_tokens":32},"choices":[]}
+                """.getBytes());
+        rejected(() -> invalid.run(UUID.randomUUID(), Scenario.PING, space));
+        check(count("state='SETTLED' AND business_outcome='INVALID' AND actual_input_tokens=42") == 1);
+        var unknown = new ProbeExecutor(ledger, (s,id,body) -> "{}".getBytes());
+        rejected(() -> unknown.run(UUID.randomUUID(), Scenario.PING, space));
+        check(count("state='UNKNOWN' AND reserved_neurons>0 AND actual_input_tokens IS NULL") == 1);
+        denied(() -> ledger.reserve(UUID.randomUUID(), Scenario.PING));
+        reconcile();
+    }
+
+    private void accounting() {
+        UUID first = ledger.reserve(UUID.randomUUID(), Scenario.PING);
+        UUID second = ledger.reserve(UUID.randomUUID(), Scenario.BATCH);
+        denied(() -> ledger.reserve(UUID.randomUUID(), Scenario.PING));
+        try {
+            jdbc.update("INSERT INTO cloudflare_reconciliation(attempt_id,confirmed_neurons,evidence_id) VALUES (?,0,gen_random_uuid())", first);
+            throw new AssertionError();
+        } catch (org.springframework.dao.DataAccessException expected) {
+            check(count("state='RESERVED'") == 2);
+        }
+        ledger.release(second);
+        ledger.sending(first);
+        rejected(() -> ledger.release(first));
+        var over = new Receipt(1500, 2001, 800L);
+        ledger.settle(first, Scenario.PING, over);
+        rejected(() -> ledger.settle(first, Scenario.PING, over));
+        check(count("requires_review AND actual_output_tokens=2001 AND reasoning_tokens=800") == 1);
+        denied(() -> ledger.reserve(UUID.randomUUID(), Scenario.ANALYSIS));
+        reconcile();
+
+        // Synthetic history exercises UTC boundaries irrespective of database/session time zone.
+        hold(240001, "date_trunc('month',now(),'UTC') - interval '1 second'");
+        ledger.release(ledger.reserve(UUID.randomUUID(), Scenario.BATCH));
+        hold(8001, "date_trunc('day',now(),'UTC') - interval '1 second'");
+        ledger.release(ledger.reserve(UUID.randomUUID(), Scenario.BATCH));
+        hold(240001, "date_trunc('month',now(),'UTC')");
+        denied(() -> ledger.reserve(UUID.randomUUID(), Scenario.BATCH));
+        jdbc.update("UPDATE cloudflare_usage SET created_at=now()-interval '90 days' WHERE model='test'");
+        // A confirmed zero charge does not restore a provider's exhausted free allowance.
+        UUID exhausted = ledger.reserve(UUID.randomUUID(), Scenario.PING);
+        ledger.sending(exhausted);
+        ledger.unknown(exhausted, "FREE_EXHAUSTED");
+        jdbc.update("INSERT INTO cloudflare_reconciliation(attempt_id,confirmed_neurons,evidence_id) VALUES (?,0,gen_random_uuid())", exhausted);
+        denied(() -> ledger.reserve(UUID.randomUUID(), Scenario.BATCH));
+        jdbc.update("UPDATE cloudflare_usage SET created_at=now()-interval '90 days' WHERE attempt_id=?", exhausted);
+        // Leave just enough room for one analysis from two independent processes.
+        jdbc.update("""
+                INSERT INTO cloudflare_usage(approval_id,scenario,model,purpose,tariff_version,
+                    estimated_input_tokens,max_billable_output_tokens,reserved_neurons,estimated_usd,state,completed_at,
+                    actual_input_tokens,actual_output_tokens,estimated_actual_neurons)
+                SELECT gen_random_uuid(),'BATCH','test','INDEX','test',1,0,
+                    7900-sum(coalesce(r.confirmed_neurons,u.reserved_neurons)),0,'SETTLED',now(),1,0,1
+                FROM cloudflare_usage u LEFT JOIN cloudflare_reconciliation r USING(attempt_id)
+                WHERE created_at >= date_trunc('day',now(),'UTC') AND state<>'RELEASED'
+                """);
+    }
+
+    private void hold(int amount, String when) {
+        jdbc.update("""
+                INSERT INTO cloudflare_usage(approval_id,scenario,model,purpose,tariff_version,
+                    estimated_input_tokens,max_billable_output_tokens,reserved_neurons,estimated_usd,state,
+                    completed_at,actual_input_tokens,actual_output_tokens,estimated_actual_neurons,created_at)
+                VALUES(gen_random_uuid(),'BATCH','test','INDEX','test',1,0,?,0,'SETTLED',now(),1,0,1,
+                """ + when + ")", amount);
+    }
+
+    private void reconcile() {
+        jdbc.update("""
+                INSERT INTO cloudflare_reconciliation(attempt_id,confirmed_neurons,evidence_id)
+                SELECT attempt_id,100,gen_random_uuid() FROM cloudflare_usage WHERE requires_review
+                ON CONFLICT DO NOTHING
+                """);
+    }
+
+    private int count(String filter) {
+        return jdbc.queryForObject("SELECT count(*) FROM cloudflare_usage WHERE " + filter,Integer.class);
+    }
+
+    private static void check(boolean ok) { if (!ok) throw new AssertionError(); }
+    private static void denied(Runnable action) {
+        try { action.run(); throw new AssertionError(); }
+        catch (CloudflareLedger.Denied expected) { }
+    }
+    private static void rejected(Runnable action) {
+        try { action.run(); throw new AssertionError(); }
+        catch (IllegalStateException expected) { }
+    }
+}

@@ -14,6 +14,6 @@ class AnalysisModelConfiguration {
         if (port == 0) {
             return new MockAnalysisModel(json);
         }
-        return new ChatAnalysisModel(new FixtureChatModel(LoopbackFixture.CHAT.client(port, ledger)), json);
+        return new ChatAnalysisModel(new CompatibleChatModel(LoopbackFixture.CHAT.client(port, ledger)), json);
     }
 }

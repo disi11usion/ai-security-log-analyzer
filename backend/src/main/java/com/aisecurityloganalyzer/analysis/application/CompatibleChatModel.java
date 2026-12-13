@@ -14,7 +14,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 
-record FixtureChatModel(Function<byte[], byte[]> exchange) implements ChatModel {
+record CompatibleChatModel(Function<byte[], byte[]> exchange, String model, int maxCompletion) implements ChatModel {
+    CompatibleChatModel(Function<byte[], byte[]> exchange) {
+        this(exchange, ChatAnalysisModel.VERSION, 0);
+    }
+
     private static final JsonMapper JSON = JsonMapper.builder()
             .enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION)
             .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS).build();
@@ -23,13 +27,14 @@ record FixtureChatModel(Function<byte[], byte[]> exchange) implements ChatModel 
     public ChatResponse call(Prompt prompt) {
         var messages = List.of(Map.of("role", "system", "content", prompt.getSystemMessage().getText()),
                 Map.of("role", "user", "content", prompt.getUserMessage().getText()));
-        var body = JSON.writeValueAsBytes(Map.of("model", ChatAnalysisModel.VERSION, "messages", messages,
+        var fields = new java.util.HashMap<String, Object>(Map.of("model", model, "messages", messages,
                 "response_format", Map.of("type", "json_object"), "stream", false));
-        byte[] response = exchange.apply(body);
+        if (maxCompletion > 0) fields.put("max_completion_tokens", maxCompletion);
+        byte[] response = exchange.apply(JSON.writeValueAsBytes(fields));
         try {
             var root = JSON.readTree(response);
             var choices = root.path("choices");
-            if (root.has("error") || !ChatAnalysisModel.VERSION.equals(root.path("model").asString())
+            if (root.has("error") || !model.equals(root.path("model").asString())
                     || !choices.isArray() || choices.size() != 1) {
                 throw new AnalysisOutputValidator.InvalidOutput();
             }
@@ -37,8 +42,8 @@ record FixtureChatModel(Function<byte[], byte[]> exchange) implements ChatModel 
             var message = choice.path("message");
             var content = message.path("content");
             if (!"stop".equals(choice.path("finish_reason").asString())
-                    || !"assistant".equals(message.path("role").asString()) || !content.isString()
-                    || message.has("tool_calls") || message.has("function_call") || message.has("refusal")) {
+                    || !"assistant".equals(message.path("role").asString()) || !content.isString() || content.asString().isBlank()
+                    || message.hasNonNull("tool_calls") || message.hasNonNull("function_call") || message.hasNonNull("refusal")) {
                 throw new AnalysisOutputValidator.InvalidOutput();
             }
             return new ChatResponse(List.of(new Generation(new AssistantMessage(content.asString()))));

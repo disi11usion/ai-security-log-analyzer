@@ -60,7 +60,7 @@ class ChatAnalysisModelTest {
                 response.replace("\"role\"", "\"function_call\":{},\"role\""),
                 response.replace("\"role\"", "\"tool_calls\":[],\"role\""),
                 response.replace("\"role\"", "\"role\":\"assistant\",\"role\""))) {
-            var model = new FixtureChatModel(bytes -> body.getBytes(StandardCharsets.UTF_8));
+            var model = new CompatibleChatModel(bytes -> body.getBytes(StandardCharsets.UTF_8));
             var error = assertThrows(AnalysisOutputValidator.InvalidOutput.class, () -> model.call(prompt));
             assertNull(error.getCause());
         }

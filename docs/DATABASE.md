@@ -103,9 +103,29 @@
 
 [V010](../backend/src/main/resources/db/migration/V010__fixture_usage_ledger.sql) 增加 `fixture_usage`，每个 HTTP 尝试绑定 UUID、用途、模型、计量版本、创建时间、预留字节数、实际字节数、状态和结果码。UTC 账期按创建时间计算。实际量为空时按最坏预留占用额度。仅用于本机替身，不保存请求、响应、凭据或真实价格。
 
+## AI-002D · Workers AI
+
+[V011](../backend/src/main/resources/db/migration/V011__cloudflare_usage.sql) 新增 cloudflare / @cf/baai/bge-m3 / unpinned / 1024 / COSINE / synthetic-raw-v1。unpinned 表示没有可验证的供应商固定修订。保留原活动指针和旧索引。真实发布需另行验证修订和重建规则。
+
+- `cloudflare_usage` 每个 attempt 一行。审批 ID 和场景唯一。记录模型、Prompt、用途、计价版本、输入估算、输出预留、报告 Token、推理明细、预留及估算和确认 Neurons、估算等值 USD、时间和结果。无正文。状态由 RESERVED 进入 SENDING，再转 SETTLED 或 UNKNOWN。明确未发送时可从 RESERVED 转 RELEASED。
+- 在同一数据库下按 PostgreSQL 事务锁 1002004 串行预留。账期取 created_at 的 UTC 日、月，最近一分钟从全表独立取值。在途未完成超过 45 秒暂停新尝试。UNKNOWN 或超额未复核时全局暂停。3036 当日持续拒绝。SETTLED 表示收到可解析 Token，业务结果另记。confirmed_neurons 预留给可信平台值，当前兼容接口没有已验证的直接确认字段。
+- `cloudflare_reconciliation` 每次尝试最多一条复核。运营人员须先确认请求已停止、取得平台凭证，关联独立 evidence_id 和确切用量，由受控数据库角色记录。无证据继续冻结。触发器禁止对进行中的新请求记账。复核凭证优先于直接确认值，两者都没有时按预留与估算的较大值占用。保留原始记录。尚无对账 UI、专用角色部署或供应商账单自动拉取。
+
+只读核查示例
+
+```sql
+SELECT u.attempt_id, u.scenario, u.state, u.outcome, u.business_outcome,
+       u.actual_input_tokens, u.actual_output_tokens, u.reasoning_tokens,
+       u.reserved_neurons, u.estimated_actual_neurons, u.estimated_usd,
+       coalesce(r.confirmed_neurons, u.confirmed_neurons) AS verified_neurons,
+       u.requires_review AND r.attempt_id IS NULL AS pending_review
+FROM cloudflare_usage u LEFT JOIN cloudflare_reconciliation r USING (attempt_id)
+ORDER BY u.created_at DESC LIMIT 10;
+```
+
 ## REV-001 规划数据模型
 
-当前物理基线是 V001–V010。此节只定义候选实体及约束。表名、字段和迁移顺序由各切片核定。未实现的结构不作为现有查询或部署依赖。
+当前物理基线是 V001–V011。此节只定义候选实体及约束。表名、字段和迁移顺序由各切片核定。未实现的结构不作为现有查询或部署依赖。
 
 | 切片 | 规划实体与关系 | 约束及历史 |
 |---|---|---|

@@ -39,8 +39,10 @@ public final class FixtureLedger {
             var ids = jdbc.query("""
                     INSERT INTO fixture_usage(purpose, model, reserved)
                     SELECT ?, ?, ? FROM fixture_usage
-                    WHERE created_at >= date_trunc('month', statement_timestamp(), 'UTC')
-                    HAVING COALESCE(sum(COALESCE(actual, reserved)), 0) + ? <= ?
+                    WHERE created_at >= least(date_trunc('month', statement_timestamp(), 'UTC'),
+                                              statement_timestamp() - interval '1 minute')
+                    HAVING COALESCE(sum(COALESCE(actual, reserved)) FILTER
+                           (WHERE created_at >= date_trunc('month', statement_timestamp(), 'UTC')), 0) + ? <= ?
                        AND COALESCE(sum(COALESCE(actual, reserved)) FILTER
                            (WHERE created_at >= date_trunc('day', statement_timestamp(), 'UTC')), 0) + ? <= ?
                        AND count(*) FILTER (WHERE created_at > statement_timestamp() - interval '1 minute') < 120

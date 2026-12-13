@@ -57,9 +57,13 @@ public class AnalysisRepository {
     }
 
     public void complete(Work work, Status status, String reason, Result result) {
-        statement("complete").param("id", work.id()).param("lease", work.leaseId())
+        int changed = statement("complete").param("id", work.id()).param("lease", work.leaseId())
                 .param("status", status.name()).param("reason", reason)
                 .param("result", result == null ? null : json.writeValueAsString(result)).update();
+        if (changed != 1) {
+            org.slf4j.LoggerFactory.getLogger(AnalysisRepository.class)
+                    .warn("Analysis completion rejected id={} outcome=LEASE_LOST", work.id());
+        }
     }
 
     private Snapshot snapshot(ResultSet row) throws SQLException {
