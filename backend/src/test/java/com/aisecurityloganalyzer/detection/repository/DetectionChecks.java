@@ -123,6 +123,7 @@ public final class DetectionChecks {
         check(db.queryForObject("""
                 SELECT last_completed_seq=0 AND watermark IS NULL
                   AND NOT EXISTS(SELECT FROM security_alert WHERE source_id=s.source_id)
+                  AND NOT EXISTS(SELECT FROM analysis_intent)
                   AND NOT EXISTS(SELECT FROM security_event WHERE source_id=s.source_id AND detection_status<>'PENDING')
                 FROM source_detection_state s WHERE source_id=?
                 """,Boolean.class,next.source()));

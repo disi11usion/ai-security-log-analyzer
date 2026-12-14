@@ -229,11 +229,20 @@ V009 对已有分块建立带权全文索引，新增分块由触发器投影。
 
 AI-001 格式仍可读取。新聚合以同一 UTC 窗口内可读事件计数，样本从首尾和分钟/状态类分层中挑选。最多 20 条样本。组装上下文时复核活动空间、当前发布和共享状态，记录 700/2,500 Unicode 码点的单块及总正文边界，服务端引用区间与实际片段长度一致。v2 输出把窗口事实和待验证假设分开，快照可计算事实、证据别名及引用归属严格验证。真实出站仍按 ADR-004 的路径推进。[ADR-007](adr/ADR-007-Hybrid-Retrieval-and-Evidence-Grounding.md)
 
-### 6.2 本地 Mock 分析和后续自动调度
+### 6.2 本地 Mock 分析和固定规则自动调度
 
 **AI-001 已实现。** ADMIN 和 ANALYST 从告警发起异步 Mock 分析。提交时复用告警查询的 `REPEATABLE_READ` 快照，冻结规则严重度、窗口、命中数及最多 20 条有序日志事件。分析快照另存原始事件 UUID 和时间，AI-001 的初始模型输入只含规则、计数、状态类别与本次别名。源 IP、来源键、URL、原始事件 ID 和任意日志文本均不进入 Mock 模型输入及检索查询。
 
 同一个告警、操作者、UUID 请求键返回同一任务。后台工作器通过数据库租约领取并恢复过期任务，按规则和有限状态类别构建查询，以内部自动主体调用 `KnowledgeRetrieval`。QA-001 复核共享可见性及当前发布，随后把有界正文、类别和别名交给 Mock。结构化响应接受严格字段、类型、长度与别名归属检查，通过后保存证据和引用。历史详情再次检查知识有效性，撤回或受限的来源仅标记对应别名失效。规则严重度、Mock 风险评估与人工调查结论独立。[学习笔记](learning/mock-rag-analysis.md)
+
+### AI-003 · 固定规则自动分析（仅本地 Mock）
+
+1. DetectionQueue 按告警变更在检测事务内写 analysis_intent，包括批次、告警、前后计数和可见策略版本。关闭时记 SKIPPED。意图写入失败或末次租约写入失效会回滚本次检测。模型和检索不在此事务执行。
+2. IntentWorker 使用独立 analysis-dispatch 消费者，默认每 250 ms 拉取一次。5 秒 REPEATABLE READ 事务锁定策略指针和一个到期意图，其他消费者跳锁。核对版本、规则、严重度和最新计数。较早的证据修订可被新版本替代。调度失败回滚后另记失败，间隔 2 秒，最多 3 次。
+3. 以主告警 ID 为组标识。SSH 独立。HTTP 仅在两条规则都允许、来源与 IP 相同、同一五分钟桶且一分钟窗口中有共享的 COUNTED 4xx 事件时关联，以 HTTP-002 为主，最多 5 个一分钟成员。仅纳入本策略版本已接收的成员，过去的成员快照不改。组用于去重和调度，模型仅解释主告警，不把共享日志重复相加。无交集的告警独立分析。
+4. 在一致快照内按成员 ID、规则和命中数计算组修订，结合主告警、模型与提示版本唯一。新成员或任一成员相对上次入队的增长达到阈值方可重分析。冷却从上次创建任务算起，达标但尚在冷却的意图延至期满，届时重新检查。相同修订不会因策略变更自动重发。人工请求另用操作者、告警和请求 UUID 去重。
+5. 复用 AnalysisWorker 的 30 秒租约、120 秒尝试截止和最多 3 次领取。数据库事务建议锁串行化全局领取，已有有效运行租约时不再领取。配额在独立短事务内核验和登记。自动身份无账号、会话和管理员权限。检索采用 AUTOMATION 共享范围，分析前和成功写入前复核策略版本。变更后旧意图与任务跳过，已经开始的 Mock 调用可能完成计算，旧版本结果不得作为成功写入。没有外部真实调用或自动处置。
+6. 前端 AutomationPanel 仅 ADMIN 可见。历史接口返回最近一次调度决策及成员相关任务，界面显示冷却时间、原因、策略版本、主规则与人工关联。策略更新使用 CSRF 及预期版本，旧版本返回 409。详见[存储契约](DATABASE.md)及[学习笔记](learning/ai-003-automatic-analysis.md)。
 
 ### AI-002D 评估入口
 
@@ -243,7 +252,7 @@ AI-001 格式仍可读取。新聚合以同一 UTC 窗口内可读事件计数�
 
 真实空间未激活，未向原索引写入试运行结果。后续发布前仍须按现有资格、活动空间、发布指针和可见性检查，另行取得语料授权。计量与边界详见[AI-002D](AI-002D-CLOUDFLARE.md)。
 
-**AI-002 和 AI-003 规划。** 以下设计覆盖真实出站和策略自动触发。
+**后续统计与真实出站规划。** 以下设计覆盖真实出站和策略自动触发。
 
 1. 固定规则或统计结果落库后进入统一的告警关联用例。按来源隔离，候选策略为有限窗口中的相容类别与重叠证据，以持久化成员关系和稳定组 ID 防止重复。不能确认同一事件时保留独立告警。规则与统计证据分别标注原始类型和版本。
 2. 在产生告警/修订的事务中登记可恢复的分析意图，或在同一存储中用等效的原子提交边界。AI-003 初期从现有固定规则接入。调度器评估 ADMIN 配置的启停、规则/指标、严重度、分组冷却和全局与主体配额。候选自动任务唯一键为组 ID、证据修订指纹与分析配置版本，策略版本和原因另存；同一组中新增证据只在满足冷却及显著变化策略后允许新分析。资格和唯一键检查在同一短事务内完成。
@@ -297,8 +306,8 @@ AI-001 格式仍可读取。新聚合以同一 UTC 窗口内可读事件计数�
 | `POST /knowledge/search` | 200 | ADMIN、ANALYST。JSON 包含 `query`、可选 `category`、`topK` 和 `mode`（VECTOR／LEXICAL／HYBRID）。返回 `outcome`、空间、使用模式和可追溯片段。内部 AI 使用 Java 服务 |
 | `GET /knowledge/index-jobs/{id}`、`GET /knowledge/index-spaces`、`POST /knowledge/index-spaces/{id}/activate` | 200 / 204 | ADMIN。查询任务、查看空间和激活满足发布覆盖的空间 |
 | `GET /anomalies`、`GET /anomalies/{id}` | 200 | ANO-001 规划，返回观测、基线、评分或跳过原因及证据 |
-| `GET /analysis-policies`、`PATCH /analysis-policies/{id}` | 200 | AI-003 规划，ADMIN 管理触发与限额，变更需审计 |
-| `POST /alerts/{id}/analyses` | 202 | ADMIN、ANALYST，UUID 格式 `Idempotency-Key`，同操作者同告警重放返回原任务，`Location` 指向详情 |
+| `GET /analysis-policies`、`PATCH /analysis-policies/1` | 200 | ADMIN 读取单组织策略或提交完整配置与预期版本。保存后生成新修订，记录操作者，版本冲突 409 |
+| `POST /alerts/{id}/analyses` | 202 | ADMIN、ANALYST，UUID 格式 `Idempotency-Key`，可选 parentId 必须属于当前告警或关联组，同操作者同告警重放返回原任务，同键改变 parentId 返回 409。`Location` 指向详情 |
 | `GET /alerts/{id}/analyses`，`GET /analyses/{id}` | 200 | ADMIN、ANALYST。历史从零分页，默认 20、最多 50，详情返回状态、脱敏证据和已验证输出 |
 | `POST /analyses/{id}/retry` | 202 | 规划；当前使用新的请求键在告警下发起新分析 |
 | `GET /dashboard`，`POST /reports`，`GET /reports/{id}`，`GET /reports/{id}/markdown` | 200 / 201 | 人类主体，看板范围查询、固化报告、预览和下载 |
@@ -423,21 +432,26 @@ INIT-005 仍作为历史数据库设计参考。REV-001 的新增决策及待审
 
 合成 SSH 试运行使用 CompatibleChatModel 提取最终内容，再依次经过 ModelAssessmentValidator、AnalysisAssembler 和原 AnalysisOutputValidator。外层回执先结算，模型契约与业务对象独立版本管理。Web、定时任务、历史记录、数据库和前端契约不变。仅独立评估进程可选择写入本地响应，ChatReplay 通过独立 main 读取，不启动应用。参阅 [ADR-004](adr/ADR-004-Cloud-AI-Egress-and-Usage-Ledger.md)。
 
-## REV-003 · 任务生命周期与数据访问
+## REV-003 / REV-004 · 任务生命周期与数据访问
 
-[WorkerPool](../backend/src/main/java/com/aisecurityloganalyzer/common/WorkerPool.java) 为每个 Web Worker 独立创建固定延迟消费者，ApplicationReadyEvent 仅启动一次。线程空闲才领取一条，工作完成后再等待，队列积压留在 PostgreSQL。单次 RuntimeException 记录受控类型并继续。非 Web 评估不启动消费者。
+[WorkerPool](../backend/src/main/java/com/aisecurityloganalyzer/common/WorkerPool.java) 为各组保留固定数量的调度槽。[WorkerLifecycle](../backend/src/main/java/com/aisecurityloganalyzer/common/WorkerLifecycle.java) 在 ApplicationReadyEvent 后启动一次。每槽用具名虚拟线程错峰等待，每轮再启动独立虚拟线程。通过统一准入检查后才执行 runOne，至多领取一条，等本轮退出后再计下次延迟。积压留在 PostgreSQL。拒绝启动不会领取，单次 RuntimeException 记录受控类型并继续。详见 [ADR-011](adr/ADR-011-Virtual-Thread-Execution.md)。
 
-| 配置前缀 | 默认及最大线程数 | 默认延迟 |
+Web 默认启用 Boot 虚拟线程和进程保活，HTTP 与默认执行器由框架管理。非 Web 入口在配置绑定后关闭保活，不启动消费者。后台轮次禁用线程变量继承，显式指定应用类加载器，事务与身份检查仍由各业务模块负责。
+
+| 配置前缀 | 默认及最大在途轮次 | 默认延迟 |
 |---|---:|---:|
 | detection.worker | 2 | 250 ms |
+| analysis-dispatch.worker | 1 | 250 ms |
 | analysis.worker | 1 | 500 ms |
 | vector-index.worker | 1 | 500 ms |
 
-各前缀支持 threads（至少 1）、delay-ms（100–10000）、grace-ms（100–30000，默认 10000）。按默认 Hikari 容量 10 预留请求及续租余量，限制模型并发。线程隔离无法保证连接池、数据库或模型供应商的资源隔离，容量须经 PERF-001 验证。
+各前缀支持 threads（至少 1）、delay-ms（100–10000）、grace-ms（100–30000，默认 10000）。Web 总连接预算默认 10。RenewalCapacity 在主池初始化前预留 1 个，AnalysisRenewal 使用独立 Hikari 池和事务，仅执行续租 SQL。默认普通池 9，专用池 1。线程隔离无法保证连接池、数据库或模型供应商的资源隔离，容量须经 PERF-001 验证。
 
-Spring 销毁依赖方早于被依赖方。Worker 构造依赖服务和 Repository，后者依赖 JDBC 与数据源。各自 @PreDestroy 先停接，再排空，超时请求中断，最多再等 12 秒。若调用无视中断，记录 DRAIN_TIMEOUT，不能保证退出前补偿，交由租约恢复。检测回滚后释放和锁顺序见 [ADR-003](adr/ADR-003-PostgreSQL-Jobs-and-Detection-Ordering.md)。[数据访问规范](engineering/DATA_ACCESS_GUIDELINES.md)与[前端规范](engineering/FRONTEND_SERVER_STATE_GUIDELINES.md)约束后续模块。
+ContextClosedEvent 统一关闭领取资格并唤醒空闲槽。SmartLifecycle 与 Tomcat 在同一优雅停机阶段排空，Spring 每阶段等待配置为 45 秒。后台按同一时间起点和各组宽限请求中断，再给每组最多 12 秒清理，销毁回调兜底。若调用无视中断，记录 DRAIN_TIMEOUT，不能保证退出前补偿，交由租约恢复。检测回滚后释放和锁顺序见 [ADR-003](adr/ADR-003-PostgreSQL-Jobs-and-Detection-Ordering.md)。[数据访问规范](engineering/DATA_ACCESS_GUIDELINES.md)与[前端规范](engineering/FRONTEND_SERVER_STATE_GUIDELINES.md)约束后续模块。
 
-分析在领取事务提交后执行检索与 Mock，运行期间独立续租，阶段间检查，丢失所有权停止后续工作。真实模型调用仍禁止进入普通任务。数据库拒写不保证外部请求只发生一次，取消或过期也可能已经计费。放行前须为每次逻辑调用定义跨重领稳定的身份，先核对预算预留、发送状态和供应商凭证，UNKNOWN 保留预留并人工对账，不得无条件重发。详见 ADR-004。
+分析在领取事务提交后执行检索与 Mock，运行期间独立续租，阶段间检查，丢失所有权停止后续工作。LeasePulse 用可中断锁串行化定时续租和阶段检查。关闭先标记，锁外中断并限时等待。未退出的心跳阻止该槽开始下一次分析。EmbeddingInvoker 先非阻塞取得许可，再用具名虚拟线程执行每个调用。超时会取消 Future，只有外层实际退出或提交被拒绝才归还许可。索引续租、READY 和失败更新先锁行，再校验状态、令牌及数据库实时时间。详见[运行验证与指标](evaluation/rev-004-runtime.md)。
+
+真实模型调用仍禁止进入普通任务。数据库拒写不保证外部请求只发生一次，取消或过期也可能已经计费。放行前须为每次逻辑调用定义跨重领稳定的身份，先核对预算预留、发送状态和供应商凭证，UNKNOWN 保留预留并人工对账，不得无条件重发。详见 ADR-004。
 
 ## REP-001 候选 · SSE 通知（仅设计）
 

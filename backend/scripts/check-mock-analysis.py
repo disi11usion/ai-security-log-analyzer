@@ -349,3 +349,35 @@ else:
     with stalled('knowledge_index'):
         alert_events(24,25)
         assert call(f'/demo/alerts/{alert_id}')[1]['alert']['hitCount']==25
+
+# AI-003 may only dispatch the local mock. Exercise retrieval and withdrawal through the auto identity.
+policy = call('/analysis-policies')[1]
+call('/analysis-policies/1', method='PATCH', data=json.dumps(dict(policy, enabled=True)).encode(),
+     headers={'Content-Type':'application/json'})
+if args.chat_fixture:
+    alert_events(29,30)
+else:
+    playbook = index_knowledge('SHARED')
+    alert_events(25,26)
+deadline = monotonic()+12
+while True:
+    auto = call(history)[1]['automation']
+    if auto['state'] != 'PENDING':
+        break
+    assert monotonic() < deadline
+    sleep(.08)
+if args.chat_fixture:
+    assert auto['state']=='SKIPPED' and auto['reason']=='MOCK_REQUIRED'
+    assert sql("SELECT count(*) FROM alert_analysis WHERE trigger_kind='AUTO'")=='0'
+else:
+    assert auto['state']=='QUEUED'
+    path = '/analyses/'+auto['analysisId']
+    analysis = wait_analysis(path)
+    assert analysis['summary']['status']=='SUCCEEDED' and analysis['summary']['triggerKind']=='AUTO'
+    assert analysis['result']['retrievalOutcome']=='FOUND'
+    assert playbook in {c['documentId'] for c in analysis['result']['citations']}
+    assert restricted not in json.dumps(analysis) and 'synthetic-source-private' not in json.dumps(analysis)
+    call('/knowledge/documents/'+playbook+'/withdraw', 204, method='POST')
+    hidden = call(path)[1]
+    assert playbook not in json.dumps(hidden) and hidden['unavailableKnowledgeAliases']
+    assert sql("SELECT count(*) FROM fixture_usage")=='0'

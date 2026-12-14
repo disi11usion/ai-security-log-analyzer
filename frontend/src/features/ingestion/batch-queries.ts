@@ -25,6 +25,9 @@ export function retryRead(count: number, error: Error) {
 
 function refresh(client: QueryClient) {
   for (const queryKey of [['alerts'], ['log-explorer']]) void client.invalidateQueries({ queryKey })
+  void client.invalidateQueries({
+    predicate: q => q.queryKey[0] === 'alert-analysis' && q.queryKey[2] === 'history',
+  })
 }
 
 export function saveReceipt(client: QueryClient, receipt: Receipt, epoch = sessionEpoch()) {

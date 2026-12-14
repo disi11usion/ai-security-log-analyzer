@@ -35,21 +35,26 @@ public class AnalysisService {
         this.model = model;
     }
 
-    public Summary request(UUID alertId, UUID key, AccountPrincipal account) {
+    public Summary request(UUID alertId, UUID key, AccountPrincipal account, UUID parentId) {
         UUID id = jobs.findRequest(alertId, account.id(), key).orElseGet(() -> {
+            if (parentId != null && !jobs.belongsTo(parentId,alertId))
+                throw new ResponseStatusException(HttpStatus.NOT_FOUND);
             String snapshot = json.writeValueAsString(evidence.build(alertId));
             return jobs.enqueue(alertId, account.id(), account.version(), key, snapshot, sha256(snapshot),
-                    model.version(), model.promptVersion());
+                    model.version(), model.promptVersion(), parentId);
         });
-        return jobs.detail(id).orElseThrow().summary();
+        Summary saved = jobs.detail(id).orElseThrow().summary();
+        if (!java.util.Objects.equals(saved.parentId(),parentId)) throw new ResponseStatusException(HttpStatus.CONFLICT);
+        return saved;
     }
 
     public Page history(UUID alertId, int page, int size) {
         if (alerts.find(alertId, 0, 1).isEmpty()) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
+        var decision = jobs.decision(alertId);
         var items = jobs.history(alertId, size + 1, (long) page * size);
-        return new Page(items.stream().limit(size).toList(), page, size, items.size() > size);
+        return new Page(items.stream().limit(size).toList(), page, size, items.size() > size, decision.orElse(null));
     }
 
     public Detail detail(UUID id) {
@@ -75,7 +80,7 @@ public class AnalysisService {
                         visibleContext, result.contextLimitations()), invalid);
     }
 
-    private static String sha256(String snapshot) {
+    static String sha256(String snapshot) {
         try {
             return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
                     .digest(snapshot.getBytes(StandardCharsets.UTF_8)));

@@ -71,6 +71,10 @@ public class DetectionTaskRepository {
                 """, next, source, state.completed());
     }
 
+    public int recordIntent(UUID batch, DetectionRepository.AlertChange change) {
+        return db.update(query("analysis-intent"),batch,change.id(),change.previousCount(),change.currentCount());
+    }
+
     public int complete(Lease job, int updated, int counted, int late, int future) {
         return db.update(query("complete"), updated, counted, late, future, job.task(), job.token());
     }

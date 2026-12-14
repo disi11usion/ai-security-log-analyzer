@@ -41,7 +41,7 @@ export function postWithCsrf<T>(path: string, init?: RequestInit): Promise<T> {
   return writeWithCsrf<T>(path, 'POST', init)
 }
 
-export async function writeWithCsrf<T>(path: string, method: 'POST' | 'DELETE', init?: RequestInit): Promise<T> {
+export async function writeWithCsrf<T>(path: string, method: 'POST' | 'DELETE' | 'PATCH', init?: RequestInit): Promise<T> {
   const { headerName, token } = await requestApi<{ headerName: string; token: string }>('/auth/csrf', {
     signal: init?.signal,
   })

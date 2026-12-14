@@ -80,7 +80,7 @@ public class VectorIndexRepository {
         return statement("claim").query((row, index) -> new Claimed(row.getObject("id", UUID.class),
                 row.getObject("document_id", UUID.class), row.getObject("version_id", UUID.class),
                 row.getObject("lease_id", UUID.class), row.getLong("publication_revision"),
-                mapSpace(row, "space_id", false))).optional();
+                mapSpace(row, "space_id", false), row.getLong("wait_ms"), row.getInt("attempts"))).optional();
     }
 
     public List<ChunkInput> pendingChunks(Claimed job, int size) {
@@ -107,8 +107,8 @@ public class VectorIndexRepository {
                 .param("space", job.space().id()).update();
     }
 
-    public void fail(Claimed job, String reason, boolean retry) {
-        lease("fail", job).param("retry", retry).param("reason", reason).update();
+    public boolean fail(Claimed job, String reason, boolean retry) {
+        return lease("fail", job).param("retry", retry).param("reason", reason).update() == 1;
     }
 
     private JdbcClient.StatementSpec lease(String query, Claimed job) {
@@ -144,6 +144,6 @@ public class VectorIndexRepository {
     }
 
     public record EligibleVersion(long revision, String contentHash) { }
-    public record Claimed(UUID id, UUID documentId, UUID versionId, UUID leaseId, long revision, Space space) { }
+    public record Claimed(UUID id, UUID documentId, UUID versionId, UUID leaseId, long revision, Space space, long waitMs, int attempts) { }
     public record ChunkInput(UUID id, String text) { }
 }

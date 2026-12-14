@@ -1,6 +1,9 @@
 package com.aisecurityloganalyzer.analysis.api;
 
 import com.aisecurityloganalyzer.analysis.application.AnalysisService;
+import com.aisecurityloganalyzer.analysis.application.AutomationService;
+import com.aisecurityloganalyzer.analysis.model.AnalysisPolicy;
+import jakarta.validation.Valid;
 import com.aisecurityloganalyzer.analysis.model.Analysis.*;
 import com.aisecurityloganalyzer.auth.application.AccountPrincipal;
 import jakarta.validation.constraints.Max;
@@ -17,14 +20,27 @@ import java.util.UUID;
 class AnalysisController {
     private final AnalysisService analyses;
 
-    AnalysisController(AnalysisService analyses) {
+    private final AutomationService automation;
+
+    AnalysisController(AnalysisService analyses, AutomationService automation) {
         this.analyses = analyses;
+        this.automation = automation;
+    }
+
+    @GetMapping("/analysis-policies")
+    AnalysisPolicy policy() {
+        return automation.current();
+    }
+
+    @PatchMapping("/analysis-policies/1")
+    AnalysisPolicy update(@Valid @RequestBody AnalysisPolicy policy, @AuthenticationPrincipal AccountPrincipal actor) {
+        return automation.update(policy,actor);
     }
 
     @PostMapping("/alerts/{alertId}/analyses")
     ResponseEntity<Summary> create(@PathVariable UUID alertId, @RequestHeader("Idempotency-Key") UUID request,
-                                   @AuthenticationPrincipal AccountPrincipal account) {
-        Summary job = analyses.request(alertId, request, account);
+                                   @RequestParam(required=false) UUID parentId, @AuthenticationPrincipal AccountPrincipal account) {
+        Summary job = analyses.request(alertId, request, account, parentId);
         return ResponseEntity.accepted().location(URI.create("/api/v1/analyses/" + job.id())).body(job);
     }
 

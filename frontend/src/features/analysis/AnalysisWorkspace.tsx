@@ -6,6 +6,7 @@ import { Loading, Notice, PageHeader, QueryFailure } from '../../shared/ui/page'
 import { useAlertCatalog } from '../alerts/useAlertCatalog'
 import { SampleImport } from '../ingestion/SampleImport'
 import { resolveAlert } from './analysis-display'
+import { AutomationPanel } from './AutomationPanel'
 import { AlertAnalysis } from './AlertAnalysis'
 
 export function AnalysisWorkspace({ alertId }: { alertId?: string }) {
@@ -22,6 +23,7 @@ export function AnalysisWorkspace({ alertId }: { alertId?: string }) {
   return (
     <main className="page">
       <PageHeader title="AI 分析" description="选择一条告警，使用本地 Mock 验证分析流程。每次重新分析都会保留历史记录。" />
+      <AutomationPanel />
       <section className="panel" aria-label="分析对象">
         {alerts.isPending && <Loading label="正在加载告警" />}
         {alerts.isError && <QueryFailure error={alerts.error} retry={alerts.refetch} />}

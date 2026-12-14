@@ -61,3 +61,9 @@ python3 backend/scripts/check-browser.py
 ```
 
 [启动器](../../backend/scripts/check-browser.py)创建临时集群、随机合成账号，启动真实 Spring Boot 和 Vite preview。[场景](../../backend/scripts/rev003-browser.cjs)在 1440×920 和 390×844 登录，验证 SSH 排队、连续三次 GET 503、手动恢复、仅一次 POST、成功刷新告警。通过临时库触发器使 Nginx 任务失败，恢复后 ADMIN 重试并核验审计。离开页面后检查读取停止，退出并切换分析员，原批次不可见。故障只注入指定 GET 及临时库，成功路径请求真实后端。移动视口模拟不覆盖实体 iOS/Safari。浏览器专项本地执行，未配置为 CI 门禁。
+
+## AI-003 · 自动编排回归
+
+在 REV-003 的复测命令中，check-core.py 增加第 10 套 [automation](../../backend/scripts/check-automation.py)。使用独立集群和真实 HTTP 会话。通过两个并发会话、固定合成时间、在临时库调整冷却截止和故障触发器，验证请求重放、授权、版本冲突、告警关联、限额及调度失败后的原子性。DetectionChecks 验证末次写入失败后无孤立意图。AnalysisLeaseChecks 验证两个连接不能同时占用分析槽，策略在准入后关闭会阻止结果提交。check-mock-analysis.py 同时验证自动 RAG 的共享权限、知识撤回以及 Chat 替身被自动路径拒绝。
+
+check-browser.py 新增两种视口的管理员启停、自动结果、人工重分析及分析员权限检查。测试用独立来源名区分两种视口，不传递真实日志或供应商凭据。

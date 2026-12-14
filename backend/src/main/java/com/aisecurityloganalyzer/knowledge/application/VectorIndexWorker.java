@@ -1,17 +1,18 @@
 package com.aisecurityloganalyzer.knowledge.application;
 
-import com.aisecurityloganalyzer.knowledge.embedding.EmbeddingPort;
+import com.aisecurityloganalyzer.common.WorkerPool;
 import com.aisecurityloganalyzer.knowledge.embedding.EmbeddingInvoker;
-import com.aisecurityloganalyzer.knowledge.repository.VectorIndexRepository;
+import com.aisecurityloganalyzer.knowledge.embedding.EmbeddingPort;
 import com.aisecurityloganalyzer.knowledge.repository.VectorIndexRepository.ChunkInput;
 import com.aisecurityloganalyzer.knowledge.repository.VectorIndexRepository.Claimed;
+import com.aisecurityloganalyzer.knowledge.repository.VectorIndexRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
-import com.aisecurityloganalyzer.common.WorkerPool;
 import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Component;
+
 
 @Component
 @ConditionalOnWebApplication
@@ -31,33 +32,46 @@ class VectorIndexWorker extends WorkerPool {
     }
 
     @Override protected void runOne() {
-        indexes.claim().ifPresent(this::build);
+        indexes.claim().ifPresent(job -> claimed(job.waitMs(), job.attempts() > 1, () -> build(job)));
+    }
+
+    private void fail(Claimed job, String reason, boolean retry) {
+        record(indexes.fail(job, reason, retry) ? Outcome.FAILED : Outcome.LOST);
     }
 
     private void build(Claimed job) {
         try {
             if (!embedding.supports(job.space())) {
-                indexes.fail(job, "EMBEDDING_DISABLED", false);
+                fail(job, "EMBEDDING_DISABLED", false);
                 return;
             }
             while (transactions.isCurrent(job)) {
+                if (Thread.currentThread().isInterrupted()) return;
                 var batch = indexes.pendingChunks(job, BATCH_SIZE);
+                if (Thread.currentThread().isInterrupted()) return;
                 if (batch.isEmpty()) {
-                    transactions.publish(job);
+                    record(switch (transactions.publish(job)) {
+                        case READY -> Outcome.COMPLETED;
+                        case STALE -> Outcome.FAILED;
+                        case LOST -> Outcome.LOST;
+                    });
                     return;
                 }
                 var vectors = embedding.embed(job.space(), batch.stream().map(ChunkInput::text).toList(),
                         EmbeddingPort.Purpose.INDEX);
+                if (Thread.currentThread().isInterrupted()) return;
                 if (!transactions.save(job, batch, vectors)) {
+                    record(Outcome.LOST);
                     return; // A later worker owns this attempt.
                 }
             }
-            indexes.fail(job, "STALE_DOCUMENT", false);
+            fail(job, "STALE_DOCUMENT", false);
         } catch (EmbeddingPort.BudgetDenied denied) {
-            indexes.fail(job, "BUDGET_DENIED", false);
+            fail(job, "BUDGET_DENIED", false);
         } catch (RuntimeException error) {
+            if (Thread.currentThread().isInterrupted()) return;
             LOGGER.warn("Knowledge indexing attempt failed for {} ({})", job.id(), error.getClass().getSimpleName());
-            indexes.fail(job, "INDEXING_FAILED", true);
+            fail(job, "INDEXING_FAILED", true);
         }
     }
 }

@@ -33,7 +33,22 @@ public final class AnalysisLeaseChecks {
                 } catch (Exception e) { throw new AssertionError(e); }
                 return claim;
             });
-            if (!tx.execute(status -> first.renew(work))) throw new AssertionError("renew");
+            if (tx.execute(status -> JdbcClient.create(db).sql(sql.load("analysis/renew.sql"))
+                    .param("id", work.id()).param("lease", work.leaseId()).update()) != 1)
+                throw new AssertionError("renew");
+            db.update("""
+                    INSERT INTO analysis_policy_revision(version,enabled,ssh,requests,errors,minimum_severity,
+                        cooldown_seconds,min_hit_increase,per_minute,daily_limit,changed_by)
+                    SELECT 2,true,true,true,true,'MEDIUM',0,1,5,10,id FROM app_user
+                    """);
+            db.update("UPDATE analysis_policy SET version=2");
+            db.update("""
+                    INSERT INTO alert_analysis(alert_id,trigger_kind,policy_version,group_id,group_revision,request_key,
+                        evidence_snapshot,evidence_fingerprint,model_version,prompt_version)
+                    SELECT alert_id,'AUTO',2,alert_id,repeat('c',64),gen_random_uuid(),
+                        evidence_snapshot,evidence_fingerprint,model_version,prompt_version FROM alert_analysis WHERE id=?
+                    """,work.id());
+            if (tx.execute(status -> second.claim()).isPresent()) throw new AssertionError("global slot exceeded");
             db.update("UPDATE app_user SET enabled=false WHERE id=?", work.requestedBy());
             tx.executeWithoutResult(status -> first.complete(work, Analysis.Status.SUCCEEDED, null,
                     new Analysis.Result("NO_MATCH", null, java.util.List.of(), null, null, null)));
@@ -41,6 +56,22 @@ public final class AnalysisLeaseChecks {
                 SELECT status='SKIPPED' AND reason_code='REQUESTER_REVOKED' AND analysis_result IS NULL
                 FROM alert_analysis WHERE id=?
                 """, Boolean.class, work.id())) throw new AssertionError("revoked result persisted");
+
+            var automatic = tx.execute(status -> second.claim().orElseThrow());
+            if (!automatic.automatic() || automatic.requestedBy()!=null) throw new AssertionError("identity");
+            if (!"ALLOWED".equals(tx.execute(status -> second.admit(automatic)))) throw new AssertionError("admission");
+            db.update("""
+                    INSERT INTO analysis_policy_revision(version,enabled,ssh,requests,errors,minimum_severity,
+                        cooldown_seconds,min_hit_increase,per_minute,daily_limit,changed_by)
+                    SELECT 3,false,true,true,true,'MEDIUM',0,1,5,10,id FROM app_user
+                    """);
+            db.update("UPDATE analysis_policy SET version=3");
+            tx.executeWithoutResult(status -> second.complete(automatic,Analysis.Status.SUCCEEDED,null,
+                    new Analysis.Result("NO_MATCH", null, java.util.List.of(), null, null, null)));
+            if (!db.queryForObject("""
+                SELECT status='SKIPPED' AND reason_code='POLICY_CHANGED' AND analysis_result IS NULL
+                FROM alert_analysis WHERE id=?
+                """, Boolean.class, automatic.id())) throw new AssertionError("disabled result persisted");
         }
     }
 }

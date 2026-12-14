@@ -18,6 +18,7 @@ public enum LoopbackFixture {
     public static final class RetryableQuery extends RuntimeException {}
 
     private static final Semaphore SLOTS = new Semaphore(4);
+    static int inFlight() { return 4 - SLOTS.availablePermits(); }
     private final String path;
     private final String model;
     private final int inputLimit;

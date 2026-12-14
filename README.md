@@ -8,13 +8,27 @@
 
 **当前进度。** QA-001 已交付混合检索、窗口证据统计与结构化引用校验，继续支持本地 Mock 分析。REV-002 把架构审查、可重复测试与运行质量纳入交付目标。[ENG-001](docs/learning/eng-001-core-checks.md) 已完成本地构建、隔离库烟测和分析租约验证，待评审。[ENG-002](docs/learning/eng-002-ci-baseline.md) 已通过[首次 GitHub Actions 验证](https://github.com/disi11usion/ai-security-log-analyzer/actions/runs/48937500288)。2026 年 12 月 22 日计划冻结核心闭环，12 月 29 日计划完成监控、性能、部署与发布验收。真实模型的外部调用仍需通过出站门禁并获得单独授权。知识库是分析基础设施，手工检索用于辅助调查。[架构](docs/ARCHITECTURE.md) · [两阶段开发计划](docs/plans/REV-002-December-Two-Stage-Sprint.md) · [开发进度](docs/PROGRESS.md#修订后的开发路线) · [KB-002 实施指令](docs/plans/KB-002-Embedding-and-Semantic-Retrieval.md)
 
+## REV-004 · Java 25 并发运行
+
+Web 默认开启虚拟线程和进程保活，非 Web 评估执行完自动退出。检测、自动调度、分析和向量索引每轮使用独立虚拟线程，并发上限仍为 2 / 1 / 1 / 1。Web 的 `spring.datasource.hikari.maximum-pool-size` 为总连接预算，默认 10，至少 2。启动前从中为分析续租保留 1 个，其余供普通业务使用。Embedding 在同一实例最多 4 个在途调用。
+
+可用 `--runtime.metrics.log-enabled=true` 在本机按分钟查看聚合指标，默认不开放监控端点。关闭 `spring.threads.virtual.enabled` 只能切换 Boot 管理的执行路径。需要整体回退时先排空，恢复迁移前构建和连接配置，切勿清空队列。详见[迁移与回退](docs/adr/ADR-011-Virtual-Thread-Execution.md)、[本地验证](docs/evaluation/rev-004-runtime.md)和[学习笔记](docs/learning/rev-004-virtual-threads.md)。
+
+## AI-003 · 本地自动分析
+
+1. 以 ADMIN 登录，打开「AI 分析 → 配置策略」。自动分析默认关闭。勾选启用，选择触发规则和严重度，保存策略。
+2. 在「告警中心 → 导入日志」使用 SSH 合成文本，换用新的来源名以便与旧数据隔离。等待检测完成后打开对应告警的 AI 分析。无需手动发起，页面会显示调度原因、自动任务、证据、摘要和有效引用。
+3. 点击「重新分析」可生成保留原记录关联的人工分析。关闭策略后，原版本的待执行任务会失效，已完成历史仍可查看。不会追溯补跑关闭期间的告警。
+
+固定规则自动任务只使用本地 Mock，不能启用真实云端调用。默认每组冷却 300 秒，既有成员新增 5 次命中触发修订，自动尝试上限每分钟 10 次、UTC 每日 100 次。详见[设计和验证](docs/learning/ai-003-automatic-analysis.md)。
+
 ## REV-003 · 可靠性加固
 
-已在隔离环境验证历史水位修复、停机恢复、检测与分析及索引独立运行、分析租约续期。历史告警和分析没有重算。批次状态改用 TanStack Query，自动跟踪最长 120 秒。暂停后点“重新读取状态”即可继续，无需再次导入。下一步为 AI-003 的 Mock 自动分析。[验证结果和待决事项](docs/plans/REV-003-Reliability-Hardening.md) · [中文学习笔记](docs/learning/rev-003-reliability-hardening.md)
+已在隔离环境验证历史水位修复、停机恢复、检测与分析及索引独立运行、分析租约续期。历史告警和分析没有重算。批次状态改用 TanStack Query，自动跟踪最长 120 秒。暂停后点“重新读取状态”即可继续，无需再次导入。[验证结果和待决事项](docs/plans/REV-003-Reliability-Hardening.md) · [中文学习笔记](docs/learning/rev-003-reliability-hardening.md)
 
 ## LOG-003A · 异步检测
 
-首次启动会应用至 V015。已有数据库请先停写，在副本进行[水位影响分析与升级检查](docs/DATABASE.md)。合成 SSH JSON、SSH 文本和 Nginx 文本导入返回 HTTP 200 与批次回执。等待“检测完成”后查看告警。提交时发送 UUID 格式的 `Idempotency-Key`，网络故障时点击“重试原导入”复用原键和输入。重新发起一次导入会使用新键，缺少外部事件 ID 的文本会再次入库。
+首次启动会应用至 V016。已有数据库请先停写，在副本进行[水位影响分析与升级检查](docs/DATABASE.md)。合成 SSH JSON、SSH 文本和 Nginx 文本导入返回 HTTP 200 与批次回执。等待“检测完成”后查看告警。提交时发送 UUID 格式的 `Idempotency-Key`，网络故障时点击“重试原导入”复用原键和输入。重新发起一次导入会使用新键，缺少外部事件 ID 的文本会再次入库。
 
 在“导入日志 → 批次查询”输入批次 ID 可恢复查询。本人或 ADMIN 可读取 `GET /api/v1/demo/batches/{id}`，仅 ADMIN 可带 CSRF 令牌向 `POST /api/v1/demo/batches/{id}/retry` 提交失败任务重试。日志查询保留待检测、迟到和未来时间事件。告警和分析证据只计入 COUNTED。详见[学习笔记](docs/learning/log-003a-detection-queue.md)。
 

@@ -11,6 +11,11 @@ export interface AnalysisSummary {
   modelVersion: string
   promptVersion: string
   evidenceFingerprint: string
+  triggerKind: 'AUTO' | 'MANUAL'
+  policyVersion: number | null
+  groupId: string | null
+  memberCount: number
+  parentId: string | null
 }
 
 interface Reference { alias: string; reason: string }
@@ -18,6 +23,7 @@ interface Reference { alias: string; reason: string }
 export interface AnalysisDetail {
   summary: AnalysisSummary
   evidence: {
+    ruleCode: string
     ruleSeverity: string
     hitCount: number
     sampled: boolean
@@ -46,12 +52,20 @@ export interface AnalysisDetail {
 
 export const analysisKey = ['alert-analysis']
 
-export function startAnalysis(alertId: string, requestId: string) {
-  return postWithCsrf<AnalysisSummary>(`/alerts/${alertId}/analyses`, { headers: { 'Idempotency-Key': requestId } })
+export interface Decision {
+  state: 'PENDING' | 'SKIPPED' | 'FAILED' | 'QUEUED'
+  reason: string | null
+  availableAt: string
+  policyVersion: number
+}
+
+export function startAnalysis(alertId: string, requestId: string, parentId?: string) {
+  const query = parentId ? '?parentId=' + encodeURIComponent(parentId) : ''
+  return postWithCsrf<AnalysisSummary>(`/alerts/${alertId}/analyses${query}`, { headers: { 'Idempotency-Key': requestId } })
 }
 
 export function listAnalyses(alertId: string, page: number, signal: AbortSignal) {
-  return requestApi<{ items: AnalysisSummary[]; hasNext: boolean }>(`/alerts/${alertId}/analyses?page=${page}`, { signal })
+  return requestApi<{ items: AnalysisSummary[]; hasNext: boolean; automation: Decision | null }>(`/alerts/${alertId}/analyses?page=${page}`, { signal })
 }
 
 export function getAnalysis(id: string, signal: AbortSignal) {

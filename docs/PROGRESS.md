@@ -4,7 +4,7 @@
 
 ## 当前交付
 
-**最新** · LOG-003A 已独立审查。[REV-003](plans/REV-003-Reliability-Hardening.md) 本地回归与浏览器验证通过，待复审。下一步 AI-003 采用 Mock。
+**最新** · [REV-004](plans/REV-004-Java-25-Virtual-Threads.md) 已完成虚拟线程迁移、续租隔离和本地验证。[短测、回退与风险](evaluation/rev-004-runtime.md)已记录，待独立评审和负责人验收。后续功能为 ANO-001A。
 
 开发按个人项目节奏推进。已跑通本机合成 SSH JSON 导入、阈值告警和证据查询，并提供单页前端。已增加 SSH 认证文本导入。已增加日志列表、筛选与详情并交付本地基础认证。LOG-002 新增 Nginx Combined 导入和三条规则检测。KB-001 增加知识文档导入、版本与分块。环境继续限于本机合成数据。
 
@@ -368,6 +368,34 @@ UI-002 已推送 `dev@0264db4`，[Core CI #7](https://github.com/disi11usion/ai-
 - DetectionPolicyTest、DetectionChecks、check-detection.py 验证事件排列、未来时间边界及同源跨批次时钟偏差。两批各 5 条全部计入，分别更新两个原始窗口。ReliabilityChecks 验证 V014 → V015，6 个来源仅 1 个下调，并列最大值、空值、V013 修复结果保留。越界审计写入被拒。
 - 复跑上节命令。工具链、Maven verify 64 项、Bun 13 项、前端构建、15 个迁移、9 套集成（38.9 秒）、REV003_PASS、Cloudflare 本地专项及桌面与移动视口均通过。保留前端体积警告。未操作现有数据库或重算历史结果。待 PR 复审，下一步 AI-003。
 
+## AI-003 · DRAFT DELIVERED · 2026-12-14
+
+- **基线与范围** 本地新 dev 由 4fca59e 快进到 origin/main 的 446909e（PR #8），开始时工作区干净。核对时远端无 dev 引用。按 UC-05、FR-AI-01/09、DR-09、AT-12 实现固定规则的本地自动分析。统计信号和真实云端仍属后续边界。
+- **实现** V016、DetectionQueue、DetectionTaskRepository、analysis-intent.sql 让告警、意图和批次完成原子提交。IntentWorker、AutomationService、AutomationRepository 按版本、证据交集、显著变化和冷却调度。AnalysisRepository 与 AnalysisWorker 复用有界租约、准入控制、内部检索和结果校验。决策见 [ADR-006](adr/ADR-006-Automated-Security-Analysis-and-Statistical-Anomaly-Detection.md)、[架构](ARCHITECTURE.md)和[表契约](DATABASE.md)。
+- **接口与权限** ADMIN 使用 GET /api/v1/analysis-policies 和 PATCH /api/v1/analysis-policies/1，写入需 CSRF、版本及权限复核。默认关闭。AutomationPanel、AlertAnalysis、analysis-api、批次刷新支持策略、最近调度、自动或人工历史及 parentId。自动身份无登录权限，工作器只允许本地 Mock，受限知识和已撤回引用不可见。
+- **测试** 根目录 python3 backend/scripts/check-toolchain.py 通过。backend 下 ./mvnw -o -B -ntp -Pcoverage verify 通过 66 项，失败、错误和跳过均为 0。根目录 python3 backend/scripts/check-core.py 在 PostgreSQL 19.0 与 pgvector 1.0.0 验证 16 个迁移和 10 套集成（48.1 秒），另有可靠性、Cloudflare 本地合同与账本专项通过。frontend 下 bun test 13 项通过，bun run build 成功，主 JS 783.64 kB 体积警告。首次浏览器定位匹配两个同名链接，修正为主导航后 python3 backend/scripts/check-browser.py 在 1440×920、390×844 均通过。git diff --check 通过。
+- **自审与诊断** check-automation.py、check-mock-analysis.py、DetectionChecks、AnalysisLeaseChecks 覆盖并发重放、跨窗关联、策略冲突、超限、回滚、在途停用、重分析关联和撤回。失败日志仅输出意图 ID 和异常类型，决策表可追溯重试和跳过原因。单租约与单策略指针简化并发控制，未做容量和多机压测，尚无生产监控。
+- **限制** 本次为本地实现与自审，未提交或推送、未运行远端 CI、未升级现有用户库、未调用真实模型。真实请求的额度和 UNKNOWN 对账仍需独立验收。[学习笔记](learning/ai-003-automatic-analysis.md)。后续 ANO-001A 实现 Java Z-Score 离线基线。
+
+## REV-004 · Stage A · DRAFT DELIVERED · 2026-12-14
+
+- **交付** 基于 dev `cb5148a`，仅新增[审计表与实施计划](plans/REV-004-Java-25-Virtual-Threads.md)、[ADR-011 提案](adr/ADR-011-Virtual-Thread-Execution.md)、[学习笔记](learning/rev-004-virtual-threads.md)并更新此记录。未修改生产代码、配置或测试源码。
+- **实测** 根目录 `python3 backend/scripts/check-toolchain.py`、backend 下 `./mvnw -o -B -ntp -Pcoverage verify`（66 项全过）和根目录 `python3 backend/scripts/check-core.py`（PG 19.0、pgvector 1.0.0、16 个迁移、10 套集成 48.1 s、REV-003 与本地账本专项）通过。[原提交 CI](https://github.com/disi11usion/ai-security-log-analyzer/actions/runs/49224399603) 两项成功。临时双配置探针验证 Boot 开关作用于 HTTP 和默认执行器，四组共五个手工消费者仍为平台线程。
+- **评审点** 维持 2/1/1/1 并发、先取得容量再领取、原事务和租约边界，建议每轮使用独立虚拟线程，统一关停。负责人随后批准在 10 个连接中保留 1 个给分析续租。索引等锁跨期需实测。当前仅自审，无新 CI、真实模型、基准压测或后端镜像验证。已获准进入 Stage B。
+
+## REV-004 · Stage B · DRAFT DELIVERED · 2026-12-14
+
+- **范围** 基于 dev 的 `cb5148a`，保留 Stage A 文档。SecurityLogAnalyzerApplication 和 application.properties 开启 Web 虚拟线程及保活，非 Web 入口关闭保活。WorkerPool 每槽独立错峰，每轮新建虚拟线程，通过准入检查后才领取。WorkerLifecycle 协调四组五槽关停，按组宽限取消并核对退出。事务、SQL、权限、业务接口及 2/1/1/1 限额不变。
+- **验证** WorkerPoolTest 扩至 11 项，RuntimeChecks 与 check-core.py 增加打包 HTTP、默认执行器、SQL 资源、关停及非 Web 退出。首次打包回归因线程上下文类加载器丢失而失败 8 套，双 JAR 复现后显式指定应用加载器，继续禁用线程变量继承。根目录 `python3 backend/scripts/check-toolchain.py` 通过，backend 下 `./mvnw -o -B -ntp -Pcoverage verify` 75 项全过，根目录 `python3 backend/scripts/check-core.py` 通过 10 套集成（49.6 s）、16 个迁移、REV004、REV003 及 Cloudflare 本地专项。
+- **自审与后续** [架构](ARCHITECTURE.md)、[决策](adr/ADR-011-Virtual-Thread-Execution.md)、[计划与证据](plans/REV-004-Java-25-Virtual-Threads.md)、[学习笔记](learning/rev-004-virtual-threads.md)已更新。未提交、推送、调用真实模型或运行新 CI。独立评审、性能和容器验证待办。Stage C 实施 9+1 连接隔离、心跳与 Embedding 清理，复现索引等锁跨期风险。
+
+## REV-004 · Stage C～E · IN PROGRESS · 2026-12-14
+
+- **Stage C** 负责人批准后，AnalysisRenewal 和 RenewalCapacity 在总预算内预留独立续租连接。LeasePulse 串行续租、锁外中断与限时退出。EmbeddingInvoker 每调用独立虚拟线程，调用真正退出才释放许可。确认向量索引等待行锁后会复活已到期租约，已在 renew、ready 和 fail 中统一锁后校验。未改变模型、成本、规则或表结构。
+- **Stage D** RuntimeMeters 及四组 Worker 增加低基数指标。check-core.py、RuntimeChecks、RenewalChecks、check-index-fence.py 及相关单测验证满池续租、超时恢复、失权、关闭和取消。bench-workers.py 与 BenchmarkProbe 完成 16 次短测。正常档新版检测 p95 两轮均值约 256 ms，饱和档积压后排空，进程退出比旧版慢约 0.3 s。JFR 与新旧版本回退演练通过。详见[测量与限制](evaluation/rev-004-runtime.md)。
+- **运行证据** `python3 backend/scripts/check-toolchain.py` 通过。backend 下 `./mvnw -o -B -ntp -Pcoverage verify` 82 项全过，`python3 backend/scripts/check-core.py` 在 PostgreSQL 19.0 和 pgvector 1.0.0 下通过 16 个迁移、10 套集成（49.1 s）及专项。frontend 下 `bun test` 13 项全过，`bun run build` 成功，主包 783.64 kB 警告保留。`python3 backend/scripts/check-browser.py` 两视口通过。未调用真实模型。
+- **Stage E** 更新 README、[架构](ARCHITECTURE.md)、[ADR-011](adr/ADR-011-Virtual-Thread-Execution.md)、[计划](plans/REV-004-Java-25-Virtual-Threads.md)、[学习笔记](learning/rev-004-virtual-threads.md)和运行报告。已自审并修复打包类加载器、索引超期和自动分析映射问题。独立评审、负责人验收、容器化验证及完整持续压测仍待办。未部署。
+
 ## 修订后的开发路线
 
 以下基线已经交付本地路径，历史任务保留：
@@ -378,7 +406,7 @@ UI-002 已推送 `dev@0264db4`，[Core CI #7](https://github.com/disi11usion/ai-
 | AI-001 · Evidence Builder and Mock RAG Analysis | 证据版本、自动构建检索输入、Mock 分析和引用契约 | KB-002 内部接口和当前规则/告警证据 |
 | QA-001 | 混合检索和证据、引用校验 | KB-002、AI-001。[实验结果](evaluation/qa-001-results.md) |
 
-按 [两阶段开发计划](plans/REV-002-December-Two-Stage-Sprint.md)推进。REV-002、ENG-001/002、AI-002A/B/C/D、LOG-003A、REV-003 的交付和待验项见上方记录，其余新切片为 **TODO**。AI-002 与 ANO-001 保留总任务编号，分别拆为 A/B/C/D 与 A/B。ENG-003 的协作规范融入每个任务。
+按 [两阶段开发计划](plans/REV-002-December-Two-Stage-Sprint.md)推进。REV-002、ENG-001/002、AI-002A/B/C/D、LOG-003A、REV-003、AI-003 的交付和待验项见上方记录，其余新切片为 **TODO**。AI-002 与 ANO-001 保留总任务编号，分别拆为 A/B/C/D 与 A/B。ENG-003 的协作规范融入每个任务。
 
 | 计划里程碑 | 任务链 | 验收依据 |
 |---|---|---|

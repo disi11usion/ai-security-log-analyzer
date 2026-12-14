@@ -172,7 +172,8 @@ class CloudflareTest {
         var server = HttpServer.create(new InetSocketAddress("127.0.0.1",0),0);
         var received = new CountDownLatch(1);
         var release = new CountDownLatch(1);
-        server.setExecutor(java.util.concurrent.Executors.newVirtualThreadPerTaskExecutor());
+        var handlers = java.util.concurrent.Executors.newVirtualThreadPerTaskExecutor();
+        server.setExecutor(handlers);
         server.createContext("/", ex -> {
             try (ex) {
                 ex.sendResponseHeaders(200,100);
@@ -200,6 +201,8 @@ class CloudflareTest {
         } finally {
             release.countDown();
             server.stop(0);
+            handlers.shutdownNow();
+            assertTrue(handlers.awaitTermination(3, TimeUnit.SECONDS));
         }
     }
 }
