@@ -1,5 +1,9 @@
 import { expect, test } from 'bun:test'
-import { followBatch, submission, type Receipt } from '../src/features/ingestion/batch'
+import { submission, type Receipt } from '../src/features/ingestion/batch'
+import { QueryClient, QueryObserver } from '@tanstack/react-query'
+import { queryClient, sessionEpoch, clearSession } from '../src/app/query-client'
+import { HttpError, NetworkError } from '../src/shared/api/http-client'
+import { batchOptions, batchKey, interval, retryRead, rereadBatch, saveReceipt, type Tracked } from '../src/features/ingestion/batch-queries'
 
 const pending: Receipt = {
   batchId: 'original', received: 3, accepted: 2, rejected: 0, duplicate: 1,
@@ -21,53 +25,128 @@ test('retry uses the captured UUID and a new submission gets its own UUID', asyn
   expect(keys[2]).not.toBe(keys[1])
 })
 
-test('failed read can resume without importing again and success refreshes exactly once', async () => {
-  const states: string[] = []
-  const phases = ['RUNNING', 'SUCCEEDED'] as const
-  let reads = 0, refreshed = 0
-  const read = async (id: string) => {
-    expect(id).toBe(pending.batchId)
-    if (++reads === 1) throw Error('offline')
-    return { ...pending, detectionStatus: phases[reads-2] }
+
+test('adaptive delay, terminal and hard deadline', () => {
+  const tracked = { receipt: pending, started: 0 }
+  const running = { ...tracked, receipt: {...pending, detectionStatus: 'RUNNING' as const} }
+  expect(interval(tracked, 1)).toBe(2000)
+  expect(interval(running, 1)).toBe(1000)
+  expect(interval(tracked, 30000)).toBe(5000)
+  expect(interval(running, 119999)).toBe(5000)
+  expect(interval(running, 120000)).toBe(false)
+  for (const status of ['SUCCEEDED','FAILED'] as const)
+    expect(interval({receipt:{...pending,detectionStatus:status},started:0}, 1)).toBe(false)
+})
+
+test('transient errors retry twice, cancellation and permission errors stop', () => {
+  for (const error of [new NetworkError(), new DOMException('', 'TimeoutError'), ...[502,503,504].map(n=>new HttpError(n))]) {
+    expect([0,1,2].map(n=>retryRead(n,error))).toEqual([true,true,false])
   }
-  const run = () => followBatch(pending, new AbortController().signal, read,
-    value => states.push(value.detectionStatus), async () => { refreshed++ }, 0)
-  await expect(run()).rejects.toThrow('offline')
-  await run()
-  expect(states).toEqual(['PENDING','PENDING','RUNNING','SUCCEEDED'])
-  expect(refreshed).toBe(1)
+  for (const status of [400,401,403,404,409,429]) expect(retryRead(0,new HttpError(status))).toBeFalse()
+  expect(retryRead(0,new DOMException('', 'AbortError'))).toBeFalse()
 })
 
-test('terminal failure stops polling and does not refresh alerts', async () => {
+test('cached receipt prevents immediate duplicate GET and admin retry resets tracking', () => {
+  const client = new QueryClient()
+  const key = batchKey(pending.batchId)
+  saveReceipt(client,{...pending,detectionStatus:'FAILED',canRetry:true})
+  saveReceipt(client,pending)
+  const observer = new QueryObserver(client,batchOptions(client,pending.batchId))
+  const off = observer.subscribe(()=>{})
+  expect(observer.getCurrentResult().fetchStatus).toBe('idle')
+  expect(client.getQueryData<Tracked>(key)?.receipt).toEqual(pending)
+  off()
+  client.clear()
+})
+
+test('read failure only retries GET, shared transition refreshes two prefixes once', async () => {
+  const client = new QueryClient()
+  const calls: string[] = []
+  const original = globalThis.fetch
+  try {
+    globalThis.fetch = (async (_,init) => {
+      calls.push(init?.method ?? 'GET')
+      return calls.length<=3 ? new Response(null,{status:503}) : Response.json({...pending,detectionStatus:'SUCCEEDED'})
+    }) as typeof fetch
+    for (const k of ['alerts','log-explorer','knowledge']) client.setQueryData([k,'item'],1)
+    saveReceipt(client,pending)
+    const options = {...batchOptions(client,pending.batchId),staleTime:0,retryDelay:0}
+    await expect(client.fetchQuery(options)).rejects.toThrow()
+    expect(calls).toEqual(['GET','GET','GET'])
+    await Promise.all([client.fetchQuery(options),client.fetchQuery(options)])
+    expect(calls).toHaveLength(4)
+    expect(client.getQueryState(['alerts','item'])?.isInvalidated).toBeTrue()
+    expect(client.getQueryState(['log-explorer','item'])?.isInvalidated).toBeTrue()
+    expect(client.getQueryState(['knowledge','item'])?.isInvalidated).toBeFalse()
+    client.setQueryData(['alerts','item'],2)
+    await client.fetchQuery(options)
+    expect(client.getQueryState(['alerts','item'])?.isInvalidated).toBeFalse()
+  } finally { globalThis.fetch=original; client.clear() }
+})
+
+test('last observer unmount aborts transport', () => {
+  const client = new QueryClient()
+  const original = globalThis.fetch
+  let signal: AbortSignal | null | undefined
+  try {
+    globalThis.fetch = ((_,init) => new Promise((_,reject) => {
+      signal=init?.signal
+      signal?.addEventListener('abort',()=>reject(signal?.reason))
+    })) as typeof fetch
+    const observer = new QueryObserver(client,batchOptions(client,pending.batchId))
+    const off = observer.subscribe(()=>{})
+    expect(signal?.aborted).toBeFalse()
+    off()
+    expect(signal?.aborted).toBeTrue()
+  } finally { globalThis.fetch=original; client.clear() }
+})
+
+test('logout and account switch discard sensitive data and late mutation receipts', () => {
+  queryClient.setQueryData(['auth','me'],{username:'a',roles:['ADMIN']})
+  const epoch=sessionEpoch()
+  saveReceipt(queryClient,pending)
+  queryClient.setQueryData(['analyses','private'],1)
+  clearSession()
+  queryClient.setQueryData(['auth','me'],{username:'b',roles:['ANALYST']})
+  saveReceipt(queryClient,pending,epoch)
+  expect(queryClient.getQueriesData({queryKey:['ingestion']})).toEqual([])
+  expect(queryClient.getQueryData(['analyses','private'])).toBeUndefined()
+  queryClient.clear()
+})
+
+test('captured submission keeps original content across edits', async () => {
+  let field='original'
+  const capture=(value:string)=>submission(async key=>[value,key])
+  const retry=capture(field)
+  field='edited'
+  expect(await retry()).toEqual(await retry())
+  expect((await retry())[0]).toBe('original')
+  expect((await capture(field)())[0]).toBe('edited')
+})
+
+test('manual lookup after deadline resumes GET and a failed task leaves alerts alone', async () => {
+  const client = new QueryClient()
+  const original = globalThis.fetch
   let reads = 0
-  await followBatch(pending, new AbortController().signal, async () => {
-    reads++
-    return { ...pending, detectionStatus: 'FAILED' }
-  }, () => {}, async () => { throw Error('unexpected refresh') }, 0)
-  expect(reads).toBe(1)
-})
-
-test('unmount cancels the timer and ignores in-flight responses', async () => {
-  for (const duringRead of [false, true]) {
-    const control = new AbortController()
-    let reads = 0, updates = 0
-    const work = followBatch(pending, control.signal, async () => {
+  try {
+    globalThis.fetch = (async (url, init) => {
+      expect(String(url)).toEndWith('/batches/original')
+      expect(init?.method ?? 'GET').toBe('GET')
       reads++
-      control.abort()
-      return pending
-    }, () => { updates++ }, async () => {}, 0)
-    if (!duringRead) control.abort()
-    await work
-    expect(reads).toBe(Number(duringRead))
-    expect(updates).toBe(1)
-  }
-})
-
-test('polling is bounded', async () => {
-  let reads = 0
-  await expect(followBatch(pending, new AbortController().signal, async () => {
-    reads++
-    return pending
-  }, () => {}, async () => {}, 0)).rejects.toThrow('暂停')
-  expect(reads).toBe(60)
+      return Response.json({ ...pending, detectionStatus: 'FAILED', canRetry: true })
+    }) as typeof fetch
+    client.setQueryData(['alerts'], 1)
+    const options = batchOptions(client, pending.batchId)
+    client.setQueryData<Tracked>(options.queryKey, { receipt: pending, started: 1 })
+    const observer = new QueryObserver(client, options)
+    const off = observer.subscribe(() => {})
+    await expect(client.fetchQuery({ ...options, staleTime: 0 })).rejects.toThrow('暂停')
+    expect(reads).toBe(0)
+    rereadBatch(client, pending.batchId)
+    await client.fetchQuery({ ...options, staleTime: 0 })
+    expect(reads).toBe(1)
+    expect(observer.getCurrentResult().data?.receipt.detectionStatus).toBe('FAILED')
+    expect(client.getQueryState(['alerts'])?.isInvalidated).toBeFalse()
+    off()
+  } finally { globalThis.fetch = original; client.clear() }
 })

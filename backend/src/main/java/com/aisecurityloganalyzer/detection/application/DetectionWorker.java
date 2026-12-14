@@ -1,63 +1,47 @@
 package com.aisecurityloganalyzer.detection.application;
 
-import jakarta.annotation.PreDestroy;
+import com.aisecurityloganalyzer.common.WorkerPool;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.boot.context.event.ApplicationReadyEvent;
-import org.springframework.context.event.EventListener;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
+import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Component;
-
-import java.util.concurrent.Executors;
-import java.util.concurrent.TimeUnit;
 
 @Component
 @ConditionalOnWebApplication
 @ConditionalOnProperty(name="detection.worker.enabled", matchIfMissing=true)
-class DetectionWorker {
+class DetectionWorker extends WorkerPool {
     private static final Logger LOG = LoggerFactory.getLogger(DetectionWorker.class);
     private final DetectionQueue queue;
-    private final java.util.concurrent.ScheduledExecutorService workers =
-            Executors.newScheduledThreadPool(2, Thread.ofPlatform().name("detection-", 0).factory());
 
-    DetectionWorker(DetectionQueue queue) { this.queue = queue; }
-
-    @EventListener(ApplicationReadyEvent.class)
-    void start() {
-        // Two permanent consumers. No claimed jobs waiting in an executor queue.
-        for (int i=0; i<2; i++) workers.scheduleWithFixedDelay(this::poll, i*125L, 250, TimeUnit.MILLISECONDS);
+    DetectionWorker(DetectionQueue queue, Environment env) {
+        super("detection",2,250,env);
+        this.queue = queue;
     }
 
-    private void poll() {
+    @Override protected void runOne() {
+        var job = queue.claim();
+        if (job == null) return;
+        long start = System.nanoTime();
+        LOG.info("RUNNING task={} batch={} source={} attempt={} waitMs={}",
+                job.task(), job.batch(), job.source(), job.attempt(), job.waitMs());
+        var attempt = new DetectionQueue.Attempt();
         try {
-            var job = queue.claim();
-            if (job == null) return;
-            long start = System.nanoTime();
-            LOG.info("RUNNING task={} batch={} source={} attempt={} waitMs={}",
-                    job.task(), job.batch(), job.source(), job.attempt(), job.waitMs());
+            var result = queue.complete(job, attempt);
+            LOG.info("SUCCEEDED task={} durationMs={} {}", job.task(), (System.nanoTime()-start)/1_000_000, result);
+        } catch (DetectionQueue.LeaseLost ignored) {
+            // Recorded at the fence.
+        } catch (RuntimeException error) {
+            boolean interrupted = Thread.interrupted();
             try {
-                var result = queue.complete(job);
-                LOG.info("SUCCEEDED task={} durationMs={} {}", job.task(), (System.nanoTime()-start)/1_000_000, result);
-            } catch (DetectionQueue.LeaseLost ignored) {
-                // Already recorded at the fence. Never mutate another worker's lease.
-            } catch (RuntimeException failure) {
-                queue.fail(job);
-                LOG.warn("DETECTION_ERROR task={} attempt={} next={} cause={}", job.task(), job.attempt(),
-                        DetectionPolicy.failure(job.attempt()), failure.getClass().getSimpleName());
+                var reason = DetectionQueue.reason(error);
+                LOG.warn("{} task={} attempt={}",reason,job.task(),job.attempt());
+                if (attempt.rolledBack()) queue.recover(job,attempt,reason);
+                else LOG.warn("RECOVERY_UNCONFIRMED task={}",job.task());
+            } finally {
+                if (interrupted) Thread.currentThread().interrupt();
             }
-        } catch (RuntimeException failure) {
-            LOG.warn("DETECTION_POLL_ERROR cause={}", failure.getClass().getSimpleName());
-        }
-    }
-
-    @PreDestroy
-    void stop() {
-        workers.shutdownNow();
-        try {
-            if (!workers.awaitTermination(10, TimeUnit.SECONDS)) LOG.warn("DETECTION_STOP_TIMEOUT");
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
         }
     }
 }

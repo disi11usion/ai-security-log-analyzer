@@ -27,6 +27,7 @@
 - Follow the [December sprint](docs/plans/REV-002-December-Two-Stage-Sprint.md). December 22 targets the verified core flow and feature freeze. December 29 targets final release evidence, including runtime quality and deployment. Defer P2 enhancements first when work falls behind. Keep P0 security, correctness, and core verification intact. Add minimal safe diagnostics during feature work.
 
 ## Current handoff
-- See docs/PROGRESS.md for task status and verification. After REV-002 review, begin ENG-001 using the reviewed plan. The implemented platform includes local synthetic ingestion, fixed rules and evidence, authentication, knowledge retrieval, and manual Mock analysis.
+- See docs/PROGRESS.md for task status and verification. Follow LOG-003A → REV-003 → AI-003. Review the REV-003 evidence before adding automatic Mock analysis. The implemented platform includes local synthetic ingestion, fixed rules and evidence, authentication, knowledge retrieval, and manual Mock analysis.
+- Follow [data access](docs/engineering/DATA_ACCESS_GUIDELINES.md) and [frontend server state](docs/engineering/FRONTEND_SERVER_STATE_GUIDELINES.md). Keep state-before-task lock ordering, bounded leases, identity-scoped caches and explicit POST retries. Require separate owner approval for historical replay, watermark policy changes and real provider retries.
 - Apply migrations as features are built. The original INIT-005 sketches are reference material under docs/archive/init-005.
 - At the end of each task, summarize in Chinese the delivered work, relevant design decisions, checks actually run, and the next development step.

@@ -99,18 +99,22 @@ _, current = analyst.expect(AUTH + '/me', 200)
 assert json.loads(current)['roles'] == ['ANALYST']
 analyst.expect(AUTH + '/admin/status', 403)
 analyst.expect(DEMO + '/alerts', 200)
-analyst.expect(DEMO + '/sources/auth-test/ssh-text', 200,
+_, receipt = analyst.expect(DEMO + '/sources/auth-test/ssh-text', 200,
                data=b'2026-01-01T00:00:00Z host sshd[310]: Failed password for demo from 192.0.2.48 port 35000 ssh2',
                headers={'Content-Type': 'text/plain'})
+batch = DEMO + '/batches/' + json.loads(receipt)['batchId']
+analyst.expect(batch,200)
 sql("""
     UPDATE app_user_role SET role_id = (SELECT id FROM app_role WHERE code = 'ADMIN')
     WHERE user_id = (SELECT id FROM app_user WHERE username = :'analyst');
 """)
 analyst.expect(AUTH + '/me', 401)
+analyst.expect(batch,401)
 analyst.login(username=ANALYST)
 analyst.expect(AUTH + '/admin/status', 204)
 sql("UPDATE app_user SET enabled = false WHERE username = :'analyst';")
 analyst.expect(DEMO + '/logs', 401)
+analyst.expect(batch,401)
 analyst.login(401, username=ANALYST)
 
 print('PASS: anonymous access, password checks, roles, CSRF, cross-origin preflight, cookie attributes, JDBC session, rotation, expiry, replay, role change and disabled account.')

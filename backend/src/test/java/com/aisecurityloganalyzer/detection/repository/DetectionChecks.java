@@ -2,7 +2,7 @@ package com.aisecurityloganalyzer.detection.repository;
 
 import com.aisecurityloganalyzer.common.SqlLoader;
 import com.aisecurityloganalyzer.detection.application.DetectionQueue;
-import com.aisecurityloganalyzer.detection.application.DetectionQueue.Lease;
+import com.aisecurityloganalyzer.detection.repository.DetectionTaskRepository.Lease;
 import com.aisecurityloganalyzer.detection.model.DetectionRule;
 import org.flywaydb.core.Flyway;
 import org.springframework.core.io.DefaultResourceLoader;
@@ -24,7 +24,7 @@ public final class DetectionChecks {
     private final TransactionTemplate tx = new TransactionTemplate(new DataSourceTransactionManager(ds));
     private final SqlLoader loader = new SqlLoader(new DefaultResourceLoader());
     private final DetectionRepository alerts = new DetectionRepository(JdbcClient.create(ds),loader);
-    private final DetectionQueue queue = new DetectionQueue(db,loader,alerts);
+    private final DetectionQueue queue = new DetectionQueue(new DetectionTaskRepository(db,loader),alerts);
 
     public static void main(String[] args) throws Exception {
         var test = new DetectionChecks();
@@ -44,6 +44,13 @@ public final class DetectionChecks {
                 check(test.claim()==null);
             }
             case "finish" -> test.finish();
+            case "skew" -> {
+                for (int i = 0; i < 2; i++) {
+                    var batch = test.complete(test.claim());
+                    check(batch.counted() == 5 && batch.alertsUpdated() == 1);
+                }
+                check(test.claim() == null);
+            }
             default -> throw new IllegalArgumentException();
         }
         System.out.println("DETECTION_OK");

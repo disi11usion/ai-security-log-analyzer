@@ -44,9 +44,9 @@ LIMIT 1 FOR NO KEY UPDATE OF s SKIP LOCKED FOR UPDATE OF t SKIP LOCKED
 
 ## 4. Event Time、Watermark 与证据
 
-[DetectionPolicy](../../backend/src/main/java/com/aisecurityloganalyzer/detection/application/DetectionPolicy.java) 先检查未来时间，再对比批前水位。若批前水位为 10:05:01，10:00:00 迟到，10:00:01 仍允许。若接收时间为 10:01，10:06 可计入，10:06:01 标记未来。首批没有迟到下界。始终用同一个旧水位判定整批，最后取旧水位和所有 COUNTED 事件时间的最大值。没有有效事件时水位保持不变。
+[DetectionPolicy](../../backend/src/main/java/com/aisecurityloganalyzer/detection/application/DetectionPolicy.java) 先检查未来时间，再对比批前水位。若批前水位为 10:05:01，10:00:00 迟到，10:00:01 仍允许。若接收时间为 10:01，10:06 可计入，10:06:01 标记未来。首批没有迟到下界。始终用同一个旧水位判定整批，按后续 REV-003 R-2 的决定，最后取旧水位和所有 COUNTED 事件各自 min(eventTime, ingestedAt) 的最大值。没有有效事件时水位保持不变。
 
-合格的迟到记录可能修订前一 UTC 窗口。规则只重算受影响的规则、IP 和半开时间窗。[窗口条件](../../backend/src/main/resources/sql/event/in-rule-window.sql) 同时约束阈值、证据、统计和分析抽样。日志列表仍显示所有状态。历史分析保留当时的快照。来源水位只表明见过多晚的事件，无法证明中间没有断采。ANO-001B 还需要独立覆盖证明。
+合格的迟到记录可能修订前一 UTC 窗口。规则只重算受影响的规则、IP 和半开时间窗。[窗口条件](../../backend/src/main/resources/sql/event/in-rule-window.sql) 同时约束阈值、证据、统计和分析抽样。日志列表仍显示所有状态。历史分析保留当时的快照。来源水位仅提供迟到判定基准，无法证明中间没有断采。ANO-001B 还需要独立覆盖证明。
 
 ## 5. 前端和 Transactional Outbox
 

@@ -41,6 +41,21 @@ def send(client, source, times, key=None, status=200):
         return json.loads(raw)['batchId']
 
 
+def while_locked(statement, action):
+    with subprocess.Popen(['psql','-XqAt','-v','ON_ERROR_STOP=1','-d',database],
+                          stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True) as lock:
+        try:
+            lock.stdin.write("BEGIN; SET LOCAL idle_in_transaction_session_timeout='20s'; "+statement+";\n")
+            lock.stdin.flush()
+            assert lock.stdout.readline().strip() == 'locked'
+            action()
+            lock.stdin.write("SELECT 'still held';\n")
+            lock.stdin.flush()
+            assert lock.stdout.readline().strip() == 'still held'
+        finally:
+            lock.communicate('ROLLBACK;\n',timeout=5)
+
+
 def race(command):
     with ThreadPoolExecutor(max_workers=2) as pool:
         return list(pool.map(lambda _: command(),range(2)))
@@ -122,7 +137,10 @@ analyst.expect(base+'/batches/'+b1,200)
 assert driver('race').endswith('CLAIMED')
 assert sql(f"SELECT status FROM detection_task WHERE batch_id='{b1}'")=='RUNNING'
 sql(f"UPDATE detection_task SET lease_until=now()-interval '1 second' WHERE batch_id='{b1}';")
-client.expect(path+'/retry',200,method='POST')
+while_locked("SELECT 'locked' FROM app_user WHERE username='testadmin' FOR UPDATE",
+             lambda: client.expect(path,200))
+while_locked(f"SELECT 'locked' FROM source_detection_state WHERE source_id=(SELECT source_id FROM ingest_batch WHERE id='{a2}') FOR KEY SHARE",
+             lambda: client.expect(path+'/retry',200,method='POST'))
 client.expect(path+'/retry',409,method='POST')
 assert sql(f"""SELECT count(*) FROM detection_retry_audit a JOIN detection_task t ON t.id=a.task_id
               JOIN app_user u ON u.id=a.actor_id WHERE batch_id='{a2}' AND username='testadmin'
@@ -137,7 +155,7 @@ assert sql("""SELECT source_key,last_received_seq,last_completed_seq,blocked FRO
 assert sql(f"""SELECT string_agg(detection_status,',' ORDER BY event_time) FROM security_event
               WHERE batch_id='{a2}'""")=='TOO_LATE,COUNTED,COUNTED,FUTURE_EVENT_TIME'
 assert sql("""SELECT count(*) FROM source_detection_state s JOIN log_source l ON s.source_id=l.id
-    WHERE (source_key='alpha' AND watermark='2025-01-01 00:06Z')
+    WHERE (source_key='alpha' AND watermark='2025-01-01 00:05:01Z')
        OR (source_key='beta' AND watermark='2025-01-01 00:05:01Z')""")=='2'
 assert sql("SELECT hit_count FROM security_alert a JOIN log_source l ON l.id=a.source_id WHERE source_key='beta'")=='5'
 assert json.loads(client.expect(path,200)[1])['alertsUpdated']==1
@@ -145,6 +163,17 @@ summary = json.loads(client.expect(path,200)[1])
 assert (summary['counted'], summary['tooLate'], summary['futureEvents']) == (2,1,1)
 raw_events = json.loads(client.expect(base+'/logs?sourceKey=alpha',200)[1])['items']
 assert {e['detectionStatus'] for e in raw_events}=={'TOO_LATE','COUNTED','FUTURE_EVENT_TIME'}
+# Same source, two host clocks. Keep the raw event windows while capping progress at receipt.
+ahead = send(client, 'clock-skew', ['00:09:58'] * 5)
+behind = send(client, 'clock-skew', ['00:04:57'] * 5)
+sql(f"""UPDATE security_event SET ingested_at='2025-01-01 00:04:59Z'
+        WHERE batch_id IN ('{ahead}','{behind}');""")
+assert driver('skew').endswith('DETECTION_OK')
+assert sql("""SELECT watermark='2025-01-01 00:04:59Z' AND last_completed_seq=2
+              FROM source_detection_state JOIN log_source ON source_id=id WHERE source_key='clock-skew'""")=='t'
+assert sql("""SELECT count(*)=2 AND min(window_start)='2025-01-01 00:00Z'
+              AND max(window_start)='2025-01-01 00:05Z' AND min(hit_count)=5
+              FROM security_alert a JOIN log_source l ON l.id=a.source_id WHERE source_key='clock-skew'""")=='t'
 assert send(analyst,'alpha',times,key)!=a1
 assert driver('exhaust').endswith('DETECTION_OK')
 assert sql("SELECT count(*) FROM detection_task WHERE error_code='LEASE_EXPIRED' AND status='FAILED' AND attempt_count=3")=='1'

@@ -9,29 +9,28 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
-import org.springframework.context.annotation.Configuration;
-import org.springframework.scheduling.annotation.EnableScheduling;
-import org.springframework.scheduling.annotation.Scheduled;
+import com.aisecurityloganalyzer.common.WorkerPool;
+import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Component;
 
 @Component
 @ConditionalOnWebApplication
 @ConditionalOnProperty(name = "knowledge.embedding.enabled", havingValue = "true", matchIfMissing = true)
-class VectorIndexWorker {
+class VectorIndexWorker extends WorkerPool {
     private static final int BATCH_SIZE = 24;
     private static final Logger LOGGER = LoggerFactory.getLogger(VectorIndexWorker.class);
     private final VectorIndexRepository indexes;
     private final IndexTransactions transactions;
     private final EmbeddingInvoker embedding;
 
-    VectorIndexWorker(VectorIndexRepository indexes, IndexTransactions transactions, EmbeddingInvoker embedding) {
+    VectorIndexWorker(VectorIndexRepository indexes, IndexTransactions transactions, EmbeddingInvoker embedding, Environment env) {
+        super("vector-index",1,500,env);
         this.indexes = indexes;
         this.transactions = transactions;
         this.embedding = embedding;
     }
 
-    @Scheduled(fixedDelay = 500)
-    void runOne() {
+    @Override protected void runOne() {
         indexes.claim().ifPresent(this::build);
     }
 
@@ -61,8 +60,4 @@ class VectorIndexWorker {
             indexes.fail(job, "INDEXING_FAILED", true);
         }
     }
-
-    @Configuration(proxyBeanMethods = false)
-    @EnableScheduling
-    static class Scheduling { }
 }

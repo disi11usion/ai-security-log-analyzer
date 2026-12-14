@@ -71,7 +71,7 @@ function AuthenticatedWorkspace() {
           <strong><current.icon size={16} aria-hidden />{current.label}</strong>
         </div>
         {signOut.error && <div className="page" style={{ paddingBottom: 0 }}><Notice tone="error">{signOut.error.message}</Notice></div>}
-        <Outlet />
+        <Outlet key={JSON.stringify(user.data)} />
       </div>
     </div>
   )

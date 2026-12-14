@@ -1,3 +1,5 @@
+export class NetworkError extends Error {}
+
 export class HttpError extends Error {
   constructor(public readonly status: number, detail?: string) {
     super(detail ?? ({
@@ -17,10 +19,12 @@ export async function requestApi<T>(path: string, init?: RequestInit): Promise<T
     response = await fetch('/api/v1' + path, { ...init, credentials: 'same-origin' })
   } catch (error) {
     if (init?.signal?.aborted) throw error
-    throw new Error('无法连接后端，请确认 Spring Boot 已启动。')
+    throw new NetworkError('无法连接后端，请确认 Spring Boot 已启动。')
   }
   if (!response.ok) {
     let detail: string | undefined
+    if (path.startsWith('/demo/sources/') && response.status === 409)
+      detail = '原导入键与请求内容冲突，请检查输入后发起新导入。'
     if (path.startsWith('/knowledge/')) {
       detail = response.status === 413 ? '文档超出上传或分块限制。' : undefined
       if (response.status < 500 && response.headers.get('Content-Type')?.includes('application/problem+json')) {

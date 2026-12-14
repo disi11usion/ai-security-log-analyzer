@@ -38,3 +38,26 @@
 第一阶段保留脱敏关联、健康和可诊断错误，供 CORE-001 与 AI-002C 验收。OBS-001 完善日志及低基数指标，OBS-002 验证异步 Trace 和告警。PERF-001 测基线，PERF-002 在隔离环境复现并验证故障修复。工程成功率指技术调用或任务完成比例，结构化输出及引用通过率指已验证的契约，真实 AI 准确率须另有标签和评审。三者分开报告。安全日志是输入数据，应用运行日志仅记录处理过程。
 
 [两阶段计划](../plans/REV-002-December-Two-Stage-Sprint.md)区分 12 月 22 日核心冻结与 12 月 29 日最终发布验证。每项任务提交可重跑的命令、具体测试环境、结果、已知风险、未执行项及适用的性能/可观测性变化。质量门禁通过后仍需人工审批。参见 [AI 协作流程](AI_DEVELOPMENT_WORKFLOW.md) 和 [ENG-001 实施指令](../plans/ENG-001-Software-Engineering-and-Automated-Testing.md)。
+
+## REV-003 · 可靠性与浏览器复测
+
+常规离线回归在仓库根运行。要求原生 PostgreSQL 19 + pgvector 和已有构建依赖。check-core 使用临时集群，不传入开发库连接。
+
+```sh
+python3 backend/scripts/check-toolchain.py
+(cd backend && ./mvnw -o -B -ntp -Pcoverage verify)
+python3 backend/scripts/check-core.py
+(cd frontend && bun test && bun run build)
+git diff --check
+```
+
+除原 9 套外，check-core 运行 ReliabilityChecks 和 AnalysisLeaseChecks。断言基于持锁确认、独立连接、数据库状态、受影响行数和提交结果。等待上限用于终止挂起，不能只凭 sleep 断言并发。保留 Cloudflare 本地合同、账本竞争与离线回放。隔离库摘要见 backend/target/core.txt，禁止上传原始日志和凭据。
+
+可选 macOS 浏览器检查使用本机 Chrome、Node 和独立安装在忽略目录的 playwright-core，不改前端依赖或构建方式。先完成上述构建，以下首行仅用于准备测试工具。
+
+```sh
+npm install --prefix backend/target/rev-browser --ignore-scripts --no-audit --no-fund playwright-core@1.66.0
+python3 backend/scripts/check-browser.py
+```
+
+[启动器](../../backend/scripts/check-browser.py)创建临时集群、随机合成账号，启动真实 Spring Boot 和 Vite preview。[场景](../../backend/scripts/rev003-browser.cjs)在 1440×920 和 390×844 登录，验证 SSH 排队、连续三次 GET 503、手动恢复、仅一次 POST、成功刷新告警。通过临时库触发器使 Nginx 任务失败，恢复后 ADMIN 重试并核验审计。离开页面后检查读取停止，退出并切换分析员，原批次不可见。故障只注入指定 GET 及临时库，成功路径请求真实后端。移动视口模拟不覆盖实体 iOS/Safari。浏览器专项本地执行，未配置为 CI 门禁。

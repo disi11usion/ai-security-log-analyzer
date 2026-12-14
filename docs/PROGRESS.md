@@ -4,6 +4,8 @@
 
 ## 当前交付
 
+**最新** · LOG-003A 已独立审查。[REV-003](plans/REV-003-Reliability-Hardening.md) 本地回归与浏览器验证通过，待复审。下一步 AI-003 采用 Mock。
+
 开发按个人项目节奏推进。已跑通本机合成 SSH JSON 导入、阈值告警和证据查询，并提供单页前端。已增加 SSH 认证文本导入。已增加日志列表、筛选与详情并交付本地基础认证。LOG-002 新增 Nginx Combined 导入和三条规则检测。KB-001 增加知识文档导入、版本与分块。环境继续限于本机合成数据。
 
 | ID | 任务 | 状态 | 依据 / 下一步 |
@@ -349,6 +351,23 @@ UI-002 已推送 `dev@0264db4`，[Core CI #7](https://github.com/disi11usion/ai-
 - **观测与自审**。记录任务、来源、批次、排队耗时、尝试、处理耗时、事件分类、租约丢失与来源阻塞。空队列探测 0.046 ms，2 万条背景事件下窗口索引查询 0.043 ms。自审核对锁顺序、授权版本、条件写入和失败回滚。无真实云调用。未做浏览器端到端、独立评审、远程 CI、正式压测及开发库升级。
 - **后续**。优先 AI-003，使用 AlertChange 的告警 ID 和计数在完成事务写 Outbox。ANO-001B 另需覆盖证明。LOG-003B 再增加机器身份与稳定采集位置。保留 12 月 22 日冻结和 29 日交付目标。
 
+## REV-003 · DRAFT DELIVERED · 本地验证通过，待独立复审与负责人验收
+
+2026-12-14 · dev@30eccb4。追踪 FR-LOG-02/05、FR-DET-02/04/05、FR-AI-01/09、NFR-REL-01。Claude 已审 LOG-003A，本轮仅自审。[逐项证据与影响](plans/REV-003-Reliability-Hardening.md) · [学习笔记与练习](learning/rev-003-reliability-hardening.md)
+
+- **A** 追加 V013/V014，更新 DetectionQueue、DetectionWorker、sql/detection、check-auth、check-demo、check-detection。V012 合成库 5 条正常事件误判迟到，迁移后新批次计入 5 条并更新 1 条告警。旧结果不变。双连接来源锁由 20015 ms 后丢租约变为 2043 ms 回滚释放。第三次取消返还、断连保守处理和陈旧写入拒绝通过。
+- **B** WorkerPool 隔离三类任务，AnalysisWorker、LeasePulse、AnalysisRepository 和 sql/analysis 负责续租、权限和完成保护。check-mock-analysis 及 ReliabilityChecks/AnalysisLeaseChecks 验证隔离、抢占、截止及保存前撤权。日志可追踪等待、租约丢失、回滚原因和停机超限，容量和线上指标待 PERF-001/OBS-001。
+- **C–D** 更新前端 ingestion、query-client、router、HTTP 客户端和 batch.test.ts。导入键、管理员重试和状态 GET 分离。拆出 IngestBatchRepository、DetectionTaskRepository，保留服务层事务。更新架构、数据库、ADR-003、两份计划与工程规范。
+- **E** 根目录 python3 backend/scripts/check-toolchain.py 通过。backend 运行 ./mvnw -o -B -ntp -Pcoverage verify，63 项通过，0 失败、错误或跳过。python3 backend/scripts/check-core.py 在 PostgreSQL 19.0 + pgvector 1.0.0 验证 V001–014，9 套 38.7 秒，另有 REV003_PASS 和 Cloudflare 本地合同与账本通过。frontend 运行 bun test 13 项通过、bun run build 成功，主 JS 778.35 kB 体积警告。python3 backend/scripts/check-browser.py 两种 Chrome 视口通过。[复测方法](engineering/QUALITY_STRATEGY.md)
+- **修正与限制** 初轮测试包名、合成快照缺字段、浏览器账号初始化时序及缓存新鲜度测试设置均已修正并复测。没有升级现有用户库、真实模型请求、远程 CI 或部署。R-2 已获批准，历史重放仍需单独审批。AI-003 下一步在 Mock 模式验证 Outbox、去重和授权。
+
+### REV-003 R-2 · 已获批准并完成本地验证
+
+2026-12-14 · FR-DET-02/05、AT-03。DetectionPolicy 和 DetectionQueue 采用每条 COUNTED 的 min(eventTime, ingestedAt) 推进水位，原时间分窗和五分钟容差保持不变。V015 以相同算法核对旧水位，单独审计下调。更新 ADR-003、[数据库升级说明](DATABASE.md)和[学习案例](learning/rev-003-reliability-hardening.md)。
+
+- DetectionPolicyTest、DetectionChecks、check-detection.py 验证事件排列、未来时间边界及同源跨批次时钟偏差。两批各 5 条全部计入，分别更新两个原始窗口。ReliabilityChecks 验证 V014 → V015，6 个来源仅 1 个下调，并列最大值、空值、V013 修复结果保留。越界审计写入被拒。
+- 复跑上节命令。工具链、Maven verify 64 项、Bun 13 项、前端构建、15 个迁移、9 套集成（38.9 秒）、REV003_PASS、Cloudflare 本地专项及桌面与移动视口均通过。保留前端体积警告。未操作现有数据库或重算历史结果。待 PR 复审，下一步 AI-003。
+
 ## 修订后的开发路线
 
 以下基线已经交付本地路径，历史任务保留：
@@ -359,11 +378,11 @@ UI-002 已推送 `dev@0264db4`，[Core CI #7](https://github.com/disi11usion/ai-
 | AI-001 · Evidence Builder and Mock RAG Analysis | 证据版本、自动构建检索输入、Mock 分析和引用契约 | KB-002 内部接口和当前规则/告警证据 |
 | QA-001 | 混合检索和证据、引用校验 | KB-002、AI-001。[实验结果](evaluation/qa-001-results.md) |
 
-按 [两阶段开发计划](plans/REV-002-December-Two-Stage-Sprint.md)推进。REV-002、ENG-001/002、AI-002A/B/C/D 的交付和待验项见上方记录，其余新切片为 **TODO**。AI-002 与 ANO-001 保留总任务编号，分别拆为 A/B/C/D 与 A/B。ENG-003 的协作规范融入每个任务。
+按 [两阶段开发计划](plans/REV-002-December-Two-Stage-Sprint.md)推进。REV-002、ENG-001/002、AI-002A/B/C/D、LOG-003A、REV-003 的交付和待验项见上方记录，其余新切片为 **TODO**。AI-002 与 ANO-001 保留总任务编号，分别拆为 A/B/C/D 与 A/B。ENG-003 的协作规范融入每个任务。
 
 | 计划里程碑 | 任务链 | 验收依据 |
 |---|---|---|
-| 2026-12-22 · Feature Complete | ENG-001 → ENG-002 → AI-002A/B/C → LOG-003A → AI-003 → ANO-001A/B → LOG-003B → ALT-001 → REP-001 → CORE-001 | 在隔离库用合成数据验证持续采集、两种检测、自动分析、调查、看板及 Markdown 报告。真实模型待授权时采用 Mock，并单列待验内容 |
+| 2026-12-22 · Feature Complete | ENG-001 → ENG-002 → AI-002A/B/C → LOG-003A → REV-003 → AI-003 → ANO-001A/B → LOG-003B → ALT-001 → REP-001 → CORE-001 | 在隔离库用合成数据验证持续采集、两种检测、自动分析、调查、看板及 Markdown 报告。真实模型待授权时采用 Mock，并单列待验内容 |
 | 2026-12-29 · Release Ready | OBS-001/002 → PERF-001/002 → CF-001（P2） → DEP-001 → FINAL-001 | 完整回归、迁移和权限、监控与异步追踪、性能结果、三个故障案例、Compose 部署及恢复。真实模型与公网验收分别以授权和实测为准 |
 
 真实试运行以 AI-002C 安全、账本和最低运行诊断通过为前置。ANO-001B 先用合成覆盖验证窗口契约，LOG-003 再接入采集覆盖，CF-001 不阻塞里程碑。[AI-002D](plans/AI-002-Real-LLM-Integration.md) 的 v3 已通过一次合成实测，质量评估待单独授权。

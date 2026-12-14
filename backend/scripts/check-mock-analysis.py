@@ -193,6 +193,7 @@ FROM alert_analysis WHERE id = '{existing}'"""
 def check_completion_guard(existing):
     # Exercise the production UPDATE. The worker cannot see this uncommitted fixture.
     complete = (Path(__file__).resolve().parents[1] / 'src/main/resources/sql/analysis/complete.sql').read_text()
+    renew = (Path(__file__).resolve().parents[1] / 'src/main/resources/sql/analysis/renew.sql').read_text()
     old, current = uuid4(), uuid4()
 
     def finish(lease):
@@ -211,10 +212,20 @@ def check_completion_guard(existing):
         UPDATE alert_analysis SET lease_id = '{current}', lease_until = now() + interval '60 seconds',
             attempt = 2 WHERE id = :id;
         {finish(old)}
+        UPDATE alert_analysis SET attempt_deadline=clock_timestamp()+interval '1 minute',
+            lease_until=clock_timestamp()+interval '2 seconds' WHERE id=:id;
+        WITH renewed AS ({renew} RETURNING id) SELECT count(*) FROM renewed;
+        SELECT quote_literal('{current}') AS lease \\gset
+        WITH renewed AS ({renew} RETURNING lease_until)
+          SELECT count(*) FROM renewed WHERE lease_until>clock_timestamp()+interval '20 seconds';
+        UPDATE alert_analysis SET attempt_deadline=clock_timestamp()-interval '1 second' WHERE id=:id;
+        WITH renewed AS ({renew} RETURNING id) SELECT count(*) FROM renewed;
+        {finish(current)}
+        UPDATE alert_analysis SET attempt_deadline=clock_timestamp()+interval '1 minute' WHERE id=:id;
         {finish(current)}
         ROLLBACK;
     """).splitlines()
-    assert counts == ['0', '0', '1'], f'expired, superseded, current lease writes: {counts}'
+    assert counts == ['0', '0', '0', '1', '0', '0', '1'], f'expired, superseded, current lease writes: {counts}'
 
 
 existing = UUID(result['summary']['id'])
@@ -312,3 +323,29 @@ if args.chat_fixture:
     assert sql("SELECT count(*) FROM fixture_usage") == attempts
 else:
     assert sql("SELECT count(*) FROM fixture_usage") == '0'
+
+    # Hold the real consumers inside their polling SQL. Verify progress of the other pools.
+    from contextlib import contextmanager
+
+    @contextmanager
+    def stalled(table):
+        assert table in ('alert_analysis','knowledge_index')
+        with subprocess.Popen(['psql','-XqAt','-v','ON_ERROR_STOP=1','-d',args.database],
+                              stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True) as lock:
+            try:
+                lock.stdin.write(f"BEGIN; LOCK TABLE {table} IN ACCESS EXCLUSIVE MODE; SELECT 'locked';\n")
+                lock.stdin.flush()
+                assert lock.stdout.readline().strip() == 'locked'
+                until = monotonic()+3
+                while sql(f"SELECT count(*) FROM pg_locks WHERE relation='{table}'::regclass AND NOT granted")=='0':
+                    assert monotonic()<until
+                    sleep(.05)
+                yield
+            finally:
+                lock.communicate('ROLLBACK;\n',timeout=5)
+
+    with stalled('alert_analysis'):
+        index_knowledge('RESTRICTED')
+    with stalled('knowledge_index'):
+        alert_events(24,25)
+        assert call(f'/demo/alerts/{alert_id}')[1]['alert']['hitCount']==25

@@ -214,6 +214,15 @@ def main():
                    NO_PROXY='127.0.0.1', LANG='C')
         with postgres(env, work, args.ci_service) as server_port:
             run_suites(env, jar, work, server_port, report)
+            run(env, 'createdb', 'auth_test_rev003')
+            result = run(env, 'java', f'-Dloader.path={TARGET / "test-classes"}',
+                         '-Dloader.main=com.aisecurityloganalyzer.detection.repository.ReliabilityChecks',
+                         '-cp', jar, 'org.springframework.boot.loader.launch.PropertiesLauncher')
+            assert result.endswith('REV003_PASS')
+            for line in result.splitlines():
+                if line.startswith(('V012 ', 'V013 ', 'V015 ', 'R1 ', 'REV003_PASS')):
+                    print(line)
+                    print(line, file=report)
             check_cloudflare(env, jar)
             print('Cloudflare local contract and ledger PASS')
             print('Cloudflare local contract and ledger PASS', file=report)

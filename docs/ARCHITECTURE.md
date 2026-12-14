@@ -109,7 +109,7 @@ HTTP、调度和技术配置是入口与装配层。业务模块在当前事务�
 ### 3.2 时间窗口和告警
 
 - 规则采用 SRS 的三个独立计数器。SSH 认证失败为 5 分钟内至少 5 次（HIGH），HTTP 请求为 1 分钟内至少 120 次（MEDIUM），HTTP 4xx 为 5 分钟内至少 20 次（MEDIUM）。按来源和规范化源 IP 分组，规则谓词决定事件是否计入。缺失 IP 的事件不参与按 IP 的规则，记录跳过原因。
-- 固定 UTC 窗口的起点为 `floor(epochSeconds / windowSeconds) × windowSeconds`，区间为 `[start, end)`。同来源按接收序号依次完成检测。以**批次开始前**的来源水位为基准，`eventTime < watermark − 5 分钟` 时标记 `TOO_LATE` 并跳过计数，等于边界可计入。新来源首批无水位，批内每条独立判定。整批结束后，用通过时间检查的事件最大时间单调推进水位，包含未命中规则的事件。未来时间使用记录的 `ingestedAt` 加上批次固定的容差判断，超出容差保留记录且标记 `FUTURE_EVENT_TIME`，不参与计数或推进水位。两种标记均可在日志详情和批次检测摘要查看。
+- 固定 UTC 窗口的起点为 `floor(epochSeconds / windowSeconds) × windowSeconds`，区间为 `[start, end)`。同来源按接收序号依次完成检测。以**批次开始前**的来源水位为基准，`eventTime < watermark − 5 分钟` 时标记 `TOO_LATE` 并跳过计数，等于边界可计入。新来源首批无水位，批内每条独立判定。整批结束后，取每条 COUNTED 事件的 min(eventTime, ingestedAt)，用其中最大值单调推进水位，包含未命中规则的事件。封顶仅影响后续批次的迟到基准，规则窗口、统计与证据仍使用原事件时间。未来时间使用记录的 `ingestedAt` 加上批次固定的容差判断，超出容差保留记录且标记 `FUTURE_EVENT_TIME`，不参与计数或推进水位。两种标记均可在日志详情和批次检测摘要查看。
 - 历史导入默认使用同一水位规则，早于边界的数据仍可查。需要完整演示历史样本时使用独立来源并按时间顺序导入。任务重放使用已接收事件与原规则快照，跳过已成功批次，不改变旧告警的规则版本。
 - 检测完成事务锁定同来源检测进度并核对当前任务租约。每条事件对每个适用版本最多贡献一次，以批次任务唯一性、原子提交及窗口贡献约束共同保证。告警唯一键为 `(ruleVersionId, sourceId, groupIp, windowStart)`。计数到达阈值时创建告警，并关联该窗口先前及本次的所有命中日志。后续事件只更新计数和新增证据，证据关系按 `(alertId, logId)` 唯一。批次结果、窗口计数、告警、证据、来源水位和任务成功状态一并提交。
 - 告警初始为 `OPEN`。允许 `OPEN → INVESTIGATING → RESOLVED / FALSE_POSITIVE`，终态重开回到 `OPEN`。解决、误报需原因。用预期状态修订号校验并发操作，更新、处理历史和审计同事务完成。新增证据和 AI 结果都不触发人工状态变更。
@@ -422,3 +422,27 @@ INIT-005 仍作为历史数据库设计参考。REV-001 的新增决策及待审
 ## AI-002D-E · 独立评估边界
 
 合成 SSH 试运行使用 CompatibleChatModel 提取最终内容，再依次经过 ModelAssessmentValidator、AnalysisAssembler 和原 AnalysisOutputValidator。外层回执先结算，模型契约与业务对象独立版本管理。Web、定时任务、历史记录、数据库和前端契约不变。仅独立评估进程可选择写入本地响应，ChatReplay 通过独立 main 读取，不启动应用。参阅 [ADR-004](adr/ADR-004-Cloud-AI-Egress-and-Usage-Ledger.md)。
+
+## REV-003 · 任务生命周期与数据访问
+
+[WorkerPool](../backend/src/main/java/com/aisecurityloganalyzer/common/WorkerPool.java) 为每个 Web Worker 独立创建固定延迟消费者，ApplicationReadyEvent 仅启动一次。线程空闲才领取一条，工作完成后再等待，队列积压留在 PostgreSQL。单次 RuntimeException 记录受控类型并继续。非 Web 评估不启动消费者。
+
+| 配置前缀 | 默认及最大线程数 | 默认延迟 |
+|---|---:|---:|
+| detection.worker | 2 | 250 ms |
+| analysis.worker | 1 | 500 ms |
+| vector-index.worker | 1 | 500 ms |
+
+各前缀支持 threads（至少 1）、delay-ms（100–10000）、grace-ms（100–30000，默认 10000）。按默认 Hikari 容量 10 预留请求及续租余量，限制模型并发。线程隔离无法保证连接池、数据库或模型供应商的资源隔离，容量须经 PERF-001 验证。
+
+Spring 销毁依赖方早于被依赖方。Worker 构造依赖服务和 Repository，后者依赖 JDBC 与数据源。各自 @PreDestroy 先停接，再排空，超时请求中断，最多再等 12 秒。若调用无视中断，记录 DRAIN_TIMEOUT，不能保证退出前补偿，交由租约恢复。检测回滚后释放和锁顺序见 [ADR-003](adr/ADR-003-PostgreSQL-Jobs-and-Detection-Ordering.md)。[数据访问规范](engineering/DATA_ACCESS_GUIDELINES.md)与[前端规范](engineering/FRONTEND_SERVER_STATE_GUIDELINES.md)约束后续模块。
+
+分析在领取事务提交后执行检索与 Mock，运行期间独立续租，阶段间检查，丢失所有权停止后续工作。真实模型调用仍禁止进入普通任务。数据库拒写不保证外部请求只发生一次，取消或过期也可能已经计费。放行前须为每次逻辑调用定义跨重领稳定的身份，先核对预算预留、发送状态和供应商凭证，UNKNOWN 保留预留并人工对账，不得无条件重发。详见 ADR-004。
+
+## REP-001 候选 · SSE 通知（仅设计）
+
+Spring MVC SseEmitter 向 React EventSource 单向发送 batch.updated、analysis.completed、index.updated、alert.created，仅携带类型、可授权资源 ID 和修订。写事务提交后才发，前端精确 invalidateQueries，或校验身份、版本和结构后 setQueryData。REST 保持权威，通知丢失、乱序或重连时主动重读。双向交互继续走带 CSRF 的 HTTP，无需 WebSocket。
+
+同源会话认证，连接、每次发送及周期复核均检查账号版本和资源权限。撤销、登出、超时、错误或标签关闭立即清理订阅。每标签共享连接，限制每用户与全局连接数、发送缓冲和写超时。隐藏标签暂停，恢复时重读。部署前实测反向代理及 Cloudflare 缓冲和空闲超时，关闭流缓冲，心跳短于有效超时。失败时关闭连接并带抖动有界退避，持续失败降级为现有可见页轮询，认证失败停止。
+
+多实例可评估 PostgreSQL LISTEN/NOTIFY 传播提交提示，各实例独立授权后分发。断线期间无重放，不能承载持久化任务或替代 Outbox。本轮没有实现推送或新增消息基础设施。

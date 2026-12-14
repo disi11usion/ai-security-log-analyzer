@@ -1,7 +1,7 @@
 package com.aisecurityloganalyzer.demo.api;
 
 import com.aisecurityloganalyzer.demo.application.DemoIngestionService;
-import com.aisecurityloganalyzer.demo.application.DemoIngestionService.Receipt;
+import com.aisecurityloganalyzer.demo.repository.IngestBatchRepository.Receipt;
 import com.aisecurityloganalyzer.demo.application.ImportRequest;
 import com.aisecurityloganalyzer.auth.application.AccountPrincipal;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
