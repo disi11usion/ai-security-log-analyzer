@@ -6,8 +6,6 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
 import java.sql.Types;
-import java.time.OffsetDateTime;
-import java.util.Optional;
 import java.util.UUID;
 
 @Repository
@@ -21,9 +19,9 @@ public class SecurityEventRepository {
         insertEvent = sql.load("event/insert-event.sql");
     }
 
-    public Optional<InsertedEvent> insert(UUID sourceId, SecurityEvent event) {
+    public boolean insert(UUID sourceId, UUID batchId, SecurityEvent event) {
         SecurityEvent.HttpRequest http = event.http();
-        return jdbc.sql(insertEvent)
+        return jdbc.sql(insertEvent).param("batchId", batchId)
                 .param("sourceId", sourceId)
                 .param("externalId", event.externalEventId(), Types.VARCHAR)
                 .param("eventTime", event.eventTime())
@@ -32,10 +30,6 @@ public class SecurityEventRepository {
                 .param("httpMethod", http == null ? null : http.method(), Types.VARCHAR)
                 .param("requestPath", http == null ? null : http.path(), Types.VARCHAR)
                 .param("httpStatus", http == null ? null : http.status(), Types.SMALLINT)
-                .query((row, index) -> new InsertedEvent(row.getString("source_ip"),
-                        row.getObject("event_time", OffsetDateTime.class)))
-                .optional();
+                .update() == 1;
     }
-
-    public record InsertedEvent(String sourceIp, OffsetDateTime eventTime) { }
 }

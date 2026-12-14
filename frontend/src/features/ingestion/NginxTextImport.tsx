@@ -2,7 +2,9 @@ import { Button, Spinner } from '@heroui/react'
 import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
 import { formatTime } from '../../shared/time/format-time'
-import { Notice } from '../../shared/ui/page'
+import { QueryFailure } from '../../shared/ui/page'
+import { submission } from './batch'
+import { BatchStatus } from './BatchStatus'
 import { importNginxText } from './ingestion-api'
 
 const sample = [
@@ -16,13 +18,13 @@ const sample = [
 export function NginxTextImport({ onImported }: { onImported: () => Promise<void> }) {
   const [text, setText] = useState('')
   const [sourceKey, setSourceKey] = useState('nginx-sample')
-  const mutation = useMutation({ mutationFn: importNginxText, onSuccess: onImported })
+  const mutation = useMutation({ mutationFn: (send: () => ReturnType<typeof importNginxText>) => send(), retry: false, onSuccess: onImported })
   const result = mutation.data
 
   return (
     <form className="form" onSubmit={event => {
       event.preventDefault()
-      if (text.trim() && !mutation.isPending) mutation.mutate({ text, sourceKey: sourceKey.trim() })
+      if (text.trim() && !mutation.isPending) mutation.mutate(submission(key => importNginxText({ text, sourceKey: sourceKey.trim() }, key)))
     }}>
       <p className="muted">粘贴合成的 Combined 格式日志。入库前会移除查询串并脱敏路径。文本重放会重新计数。</p>
       <div className="fields">
@@ -37,12 +39,10 @@ export function NginxTextImport({ onImported }: { onImported: () => Promise<void
         </Button>
         <Button variant="outline" onPress={() => setText(sample)} isDisabled={mutation.isPending}>填入合成样本</Button>
       </div>
-      {mutation.isError && <Notice tone="error">{mutation.error.message}</Notice>}
+      {mutation.isError && <QueryFailure error={mutation.error} retryLabel="重试原导入" retry={() => mutation.mutate(mutation.variables)} />}
       {result && (
         <div className="stack">
-          <Notice tone="ok">
-            共 {result.total} 条：入库 {result.accepted}，拒绝 {result.rejected}，重复 {result.duplicate}，更新告警 {result.alertsUpdated}。
-          </Notice>
+          <BatchStatus receipt={mutation.data} refresh={onImported} />
           {result.errors.length > 0 && (
             <ul className="line-errors" aria-label="Nginx 拒绝原因">
               {result.errors.map(item => <li key={item.line}>第 {item.line} 行：{item.reason}</li>)}

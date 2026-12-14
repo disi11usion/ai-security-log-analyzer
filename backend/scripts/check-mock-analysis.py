@@ -29,7 +29,7 @@ admin.login()
 
 def call(path, status=200, *, client=admin, **kwargs):
     headers, body = client.expect(api + path, status, **kwargs)
-    return headers, json.loads(body) if body and status in (200, 201, 202) else None
+    return headers, client.detected(json.loads(body)) if body and status in (200, 201, 202) else None
 
 
 def sql(query):

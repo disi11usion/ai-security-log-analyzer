@@ -338,6 +338,17 @@ UI-002 已推送 `dev@0264db4`，[Core CI #7](https://github.com/disi11usion/ai-
 - **实测**。C1 复用 Stage B，C2 至 C6 各一次，新增输入 1479、输出 598 Token，29.9017 Neurons，Workers AI Analytics 逐笔对账通过。六例结构全部通过，耗时中位数 2314.5 ms，最大 11350 ms。零重试。
 - **限制与后续**。频度提高时评级反降，全部引用 E1。只做自动信号检查和自审，未做独立人工语义评分，未运行前端和远程 CI。保留 Mock，暂不扩大调用。优先 LOG-003A、AI-003。
 
+## LOG-003A · IMPLEMENTED · 本地验证完成，待独立评审及负责人验收
+
+2026-12-14，dev@df88b17，开发前与 origin/dev 一致，工作区干净、仅当前工作树、未发现开放 PR。关联 FR-LOG-02/05、FR-DET-02/04/05、DR-02/03、NFR-REL-01、AT-02/03/10。参见[实施计划](plans/LOG-003-Detection-Queue-and-Ingestion-Idempotency.md)、[ADR-003](adr/ADR-003-PostgreSQL-Jobs-and-Detection-Ordering.md)、[学习笔记和 SQL](learning/log-003a-detection-queue.md)。
+
+- **Stage A**。新增 V012、ImportRequest、接收事务与回执。SSH JSON、SSH 文本、Nginx 文本支持可选 UUID，主体、路由、来源隔离。同键同摘要返回同批次，冲突 409。全拒绝或全重复批次照常按序完成。已验证任务插入故障返回 503，事件和序号一并回滚。空库及 V009 → V011 合成旧库 → V012 均通过。
+- **Stage B**。DetectionWorker、DetectionQueue、DetectionPolicy、DetectionRepository 及 resources/sql/detection 实现两个独立消费者、来源队首、15 秒租约与 60 秒上限、三次尝试、阻塞和审计重试。窗口与分析证据只读 COUNTED。日志带四态，固定规则不变。验证并发重复请求、跨 JVM 抢占、旧租约、最终写入零行回滚、迟到和未来时间边界。
+- **Stage C**。更新 demo API、认证匹配、前端 ingestion 和 logs、check-*.py、QA 评估入口和测试。HTTP 200 表示接收成功。批次本人或管理员可查，管理员 POST 重试需要 CSRF。导入、重试原请求、按 ID 查询及有界轮询分开。完成刷新告警和日志。默认 check-core 覆盖新增专项。
+- **验证**。check-toolchain.py 通过。backend 运行 `./mvnw -o -B -ntp -Pcoverage verify`，57 项通过，零跳过。根目录 `python3 backend/scripts/check-core.py`，PostgreSQL 19.0、pgvector 1.0.0、12 个迁移，9 套 37.9 秒，另有 Cloudflare 本机替身与账本专项通过。frontend 运行 `bun test` 9 项通过，`bun run build` 通过，主 JS 776.39 kB 有体积警告。git diff --check 通过。
+- **观测与自审**。记录任务、来源、批次、排队耗时、尝试、处理耗时、事件分类、租约丢失与来源阻塞。空队列探测 0.046 ms，2 万条背景事件下窗口索引查询 0.043 ms。自审核对锁顺序、授权版本、条件写入和失败回滚。无真实云调用。未做浏览器端到端、独立评审、远程 CI、正式压测及开发库升级。
+- **后续**。优先 AI-003，使用 AlertChange 的告警 ID 和计数在完成事务写 Outbox。ANO-001B 另需覆盖证明。LOG-003B 再增加机器身份与稳定采集位置。保留 12 月 22 日冻结和 29 日交付目标。
+
 ## 修订后的开发路线
 
 以下基线已经交付本地路径，历史任务保留：

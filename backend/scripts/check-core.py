@@ -72,6 +72,9 @@ def check_suite(env, jar, suite, work, server_port):
                    DATABASE_USERNAME=env['PGUSER'], DATABASE_PASSWORD=env['PGPASSWORD'],
                    AUTH_BOOTSTRAP_USERNAME=env['AUTH_TEST_USERNAME'],
                    AUTH_BOOTSTRAP_PASSWORD=env['AUTH_TEST_PASSWORD'])
+    if suite == 'detection':
+        app_env['DETECTION_WORKER_ENABLED'] = 'false'
+        run(env, sys.executable, BACKEND / 'scripts/check-detection.py', 'history')
     log = work / 'startup.log'
     with log.open('w') as output, fixture() as fixture_port:
         if vector:
@@ -103,7 +106,14 @@ def check_suite(env, jar, suite, work, server_port):
             if chat:
                 args.append('--chat-fixture')
             script = 'mock-analysis' if chat else suite
-            run(env, sys.executable, BACKEND / 'scripts' / f'check-{script}.py', '--port', port, *args)
+            if suite == 'detection':
+                plans = run(env, sys.executable, BACKEND / 'scripts/check-detection.py', port)
+                assert 'Execution Time' in plans
+                print(plans, flush=True)
+            else:
+                if suite in ('ssh-text','nginx','log-explorer'):
+                    args = []
+                run(env, sys.executable, BACKEND / 'scripts' / f'check-{script}.py', '--port', port, *args)
             if vector or chat:
                 diagnostics = log.read_text()
                 assert 'outcome=RATE_LIMITED' in diagnostics and 'outcome=BUDGET_DENIED' in diagnostics
@@ -170,8 +180,8 @@ def check_cloudflare(env, jar):
 
 def run_suites(env, jar, work, server_port, report):
     started = time.monotonic()
-    # Start the two longest suites first. Only the parent writes the shared report.
-    suites = ('vector-retrieval', 'chat-analysis', 'mock-analysis', 'demo')
+    # Use isolated databases and at most two concurrent application JVMs.
+    suites = ('detection', 'vector-retrieval', 'chat-analysis', 'mock-analysis', 'demo', 'nginx', 'ssh-text', 'log-explorer', 'auth')
     failures = []
     with ThreadPoolExecutor(max_workers=2) as pool:
         tasks = {pool.submit(check_suite, env, jar, suite, work / suite, server_port): suite for suite in suites}

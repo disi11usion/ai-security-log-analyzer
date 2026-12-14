@@ -1,6 +1,11 @@
 package com.aisecurityloganalyzer.demo.api;
 
 import com.aisecurityloganalyzer.demo.application.DemoIngestionService;
+import com.aisecurityloganalyzer.demo.application.DemoIngestionService.Receipt;
+import com.aisecurityloganalyzer.demo.application.ImportRequest;
+import com.aisecurityloganalyzer.auth.application.AccountPrincipal;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.RequestHeader;
 import com.aisecurityloganalyzer.demo.ingestion.NginxCombinedParser;
 import com.aisecurityloganalyzer.demo.ingestion.SshTextParser;
 import com.aisecurityloganalyzer.log.model.SecurityEvent;
@@ -43,36 +48,42 @@ class TextImportController {
     }
 
     @PostMapping(path = "/{sourceKey}/ssh-text", consumes = MediaType.TEXT_PLAIN_VALUE)
-    TextImportResult importText(
+    TextReceipt importText(
+            @AuthenticationPrincipal AccountPrincipal actor,
+            @RequestHeader(value="Idempotency-Key", required=false) String key,
             @PathVariable @Pattern(regexp = "[a-z0-9][a-z0-9_-]{0,79}") String sourceKey,
             @RequestParam(required = false) @Min(1970) @Max(9999) Integer year,
             @RequestParam(required = false) @Size(max = 64) String zone,
             HttpServletRequest request
     ) throws IOException {
         ZoneId sourceZone = parseZone(zone);
-        ParsedBatch batch = parseBatch(request, line -> SshTextParser.parse(line, year, sourceZone));
-        var result = service.importEvents(sourceKey, batch.events());
-        return new TextImportResult(batch.total(), result.accepted(), batch.errors().size(),
-                result.alertsUpdated(), batch.errors());
+        String text = readText(request);
+        ParsedBatch batch = parseBatch(text, line -> SshTextParser.parse(line, year, sourceZone));
+        var result = service.importEvents(actor, sourceKey, ImportRequest.of("ssh-text", key, year, zone, text),
+                batch.total(), batch.events());
+        return new TextReceipt(result, batch.errors(), List.of());
     }
 
     @PostMapping(path = "/{sourceKey}/nginx-text", consumes = MediaType.TEXT_PLAIN_VALUE)
-    NginxImportResult importNginx(
+    TextReceipt importNginx(
+            @AuthenticationPrincipal AccountPrincipal actor,
+            @RequestHeader(value="Idempotency-Key", required=false) String key,
             @PathVariable @Pattern(regexp = "[a-z0-9][a-z0-9_-]{0,79}") String sourceKey,
             HttpServletRequest request
     ) throws IOException {
-        ParsedBatch batch = parseBatch(request, NginxCombinedParser::parse);
-        var result = service.importEvents(sourceKey, batch.events());
+        String text = readText(request);
+        ParsedBatch batch = parseBatch(text, NginxCombinedParser::parse);
+        var result = service.importEvents(actor, sourceKey, ImportRequest.of("nginx-text", key, text),
+                batch.total(), batch.events());
         var preview = batch.events().stream().limit(10)
                 .map(event -> new HttpPreview(event.eventTime(), event.sourceIp(), event.http()))
                 .toList();
-        return new NginxImportResult(batch.total(), result.accepted(), batch.errors().size(), result.duplicate(),
-                result.alertsUpdated(), batch.errors(), preview);
+        return new TextReceipt(result, batch.errors(), preview);
     }
 
-    private static ParsedBatch parseBatch(HttpServletRequest request, Function<String, SecurityEvent> parser)
+    private static ParsedBatch parseBatch(String text, Function<String, SecurityEvent> parser)
             throws IOException {
-        var lines = readText(request).lines().limit(MAX_LINES + 1L).toList();
+        var lines = text.lines().limit(MAX_LINES + 1L).toList();
         if (lines.size() > MAX_LINES) {
             throw new ResponseStatusException(HttpStatus.CONTENT_TOO_LARGE, "最多导入 100 行");
         }
@@ -120,8 +131,7 @@ class TextImportController {
 
     private record ParsedBatch(int total, List<SecurityEvent> events, List<LineError> errors) { }
     record HttpPreview(OffsetDateTime eventTime, String sourceIp, SecurityEvent.HttpRequest http) { }
-    record NginxImportResult(int total, int accepted, int rejected, int duplicate, int alertsUpdated,
-                             List<LineError> errors, List<HttpPreview> preview) { }
     record LineError(int line, String reason) { }
-    record TextImportResult(int total, int accepted, int rejected, int alertsUpdated, List<LineError> errors) { }
+    record TextReceipt(@com.fasterxml.jackson.annotation.JsonUnwrapped Receipt receipt,
+                       List<LineError> errors, List<HttpPreview> preview) { }
 }

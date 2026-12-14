@@ -21,8 +21,10 @@
 
 INIT-005 细化锁顺序、任务和贡献唯一性、清理条件及租约字段。实施时测试接收事务失败、提交后重发、工作器失联、旧租约写入、队首失败和不同批内排列。
 
-## 实施状态（2026-12-11）
+## 实施状态（2026-12-14）
 
-当前代码尚未实现本决定。`DemoIngestionService` 在导入事务内同步计算告警，没有批次、检测任务、来源水位和迟到截止线，告警唯一键也不含规则版本。负责人确认在 LOG-003 实现检测队列。契约草案见 [LOG-003 实施计划](../plans/LOG-003-Detection-Queue-and-Ingestion-Idempotency.md)。在此之前，同步检测是过渡实现。
+[LOG-003A](../plans/LOG-003-Detection-Queue-and-Ingestion-Idempotency.md) 已实现 V012、本地接收和消费。每来源一条进度行，锁顺序为进度再任务。两个独立轮询消费者在可执行时领取，15 秒租约，单次尝试续约上限 60 秒。检测完成事务内更新事件、重算受影响窗口、推进水位和完成序号，末次条件写入失效则整体回滚。三次失败或最后一次租约到期后阻塞来源，管理员在同一任务上开启新周期并记审计。
+
+当前三条固定规则的快照标记为 fixed-v1，唯一键沿用来源、IP、rule_code 和 UTC 窗口起点。证据从 COUNTED 事件动态读取。可配置规则版本和留存后贡献记录仍属后续设计。AI-003 的 Outbox 写入点在告警 upsert 之后，事务提交之前。PERF-001 再评估队列容量。[验证与权衡](../learning/log-003a-detection-queue.md)
 
 [PostgreSQL SELECT 行锁](https://www.postgresql.org/docs/current/sql-select.html)

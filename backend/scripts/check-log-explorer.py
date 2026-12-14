@@ -19,7 +19,7 @@ def request(path, body=None, content_type='application/json', status=200):
     try:
         with client.open(req, timeout=8) as response:
             assert response.status == status, (path, response.status, status)
-            return json.load(response)
+            return client.detected(json.load(response))
     except urllib.error.HTTPError as error:
         if error.code != status:
             raise AssertionError((path, error.code, error.read().decode())) from error
@@ -68,7 +68,8 @@ entry, = result['items']
 assert entry['externalEventId'] == 'lower' and not result['hasNext']
 detail = request('/logs/' + entry['id'])
 assert detail == entry
-assert set(detail) == {'id', 'sourceKey', 'sourceIp', 'eventType', 'eventTime', 'ingestedAt', 'externalEventId'}
+assert set(detail) == {'id', 'sourceKey', 'sourceIp', 'eventType', 'eventTime', 'ingestedAt', 'externalEventId', 'detectionStatus'}
+assert detail['detectionStatus'] == 'COUNTED'
 assert datetime.fromisoformat(detail['eventTime']) == datetime.fromisoformat(start)
 assert datetime.fromisoformat(detail['ingestedAt']).utcoffset() == timezone.utc.utcoffset(None)
 assert logs(sourceIp='2001:0db8:0:0:0:0:0:0044')['items'][0]['externalEventId'] == 'wrong-ip'

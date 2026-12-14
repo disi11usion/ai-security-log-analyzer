@@ -9,6 +9,7 @@ export interface LogEntry {
   sourceIp: string
   eventType: keyof typeof eventTypes
   eventTime: string
+  detectionStatus: 'PENDING' | 'COUNTED' | 'TOO_LATE' | 'FUTURE_EVENT_TIME'
   ingestedAt: string
   externalEventId: string | null
   httpMethod?: string
