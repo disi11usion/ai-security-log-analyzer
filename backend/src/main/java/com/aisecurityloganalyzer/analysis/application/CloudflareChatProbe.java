@@ -36,57 +36,64 @@ public final class CloudflareChatProbe {
         }
     }
 
-    static Snapshot snapshot() {
+    static Snapshot snapshot() { return snapshot(Scenario.ANALYSIS); }
+
+    static Snapshot snapshot(Scenario trial) {
+        var window = trial.window;
+        if (window == null) throw new IllegalArgumentException("Not an analysis");
         var start = OffsetDateTime.parse("2026-12-01T00:00:00Z");
-        var events = IntStream.rangeClosed(1, 5).mapToObj(i ->
+        var events = IntStream.rangeClosed(1, window.samples()).mapToObj(i ->
                 new Event("E" + i, new UUID(0, i), start.plusSeconds(i), null)).toList();
         return new Snapshot(2, DetectionRule.SSH_FAILURES.definition().code(), "HIGH", start,
-                5, 5, 5, false, events, null);
+                window.minutes(), 5, window.observed(), window.samples() < window.observed(), events, null);
     }
 
     static AnalysisModel.Input context(Snapshot snapshot) {
         return AnalysisContextBuilder.prepare(snapshot, List.of(), hit -> false).input();
     }
 
-    public static void run(Scenario trial, Function<byte[], byte[]> exchange) {
-        if (trial != Scenario.PING && trial != Scenario.ANALYSIS) throw new IllegalArgumentException();
-        if (trial == Scenario.ANALYSIS && !GlmAnalysisPrompt.VERSION.equals(trial.prompt)) {
+    public static SshReview run(Scenario trial, Function<byte[], byte[]> exchange) {
+        if (trial != Scenario.PING && trial.window == null) throw new IllegalArgumentException();
+        if (trial.window != null && !GlmAnalysisPrompt.VERSION.equals(Scenario.ANALYSIS.prompt)) {
             throw new IllegalStateException("Prompt revision mismatch");
         }
         var prompt = trial == Scenario.PING
                 ? new Prompt(new SystemMessage("Return only a JSON object with ok set to true."),
                         new UserMessage("{\"test\":1}"))
-                : GlmAnalysisPrompt.build(context(snapshot()));
+                : GlmAnalysisPrompt.build(context(snapshot(trial)));
         var chat = new CompatibleChatModel(exchange, trial.model(), trial.output);
         try {
-            validate(trial.prompt, chat.call(prompt).getResult().getOutput().getText());
+            return validate(trial.prompt, chat.call(prompt).getResult().getOutput().getText());
         } catch (AnalysisOutputValidator.InvalidOutput invalid) {
             throw new Rejected("RESPONSE", "INVALID_RESPONSE");
         }
     }
 
-    public static void replay(String version, byte[] body) {
+    public static SshReview replay(String version, byte[] body) {
         try {
-            validate(version, CompatibleChatModel.parseContent(Scenario.GLM, body));
+            return validate(version, CompatibleChatModel.parseContent(Scenario.GLM, body));
         } catch (AnalysisOutputValidator.InvalidOutput invalid) {
             throw new Rejected("RESPONSE", "INVALID_RESPONSE");
         }
     }
 
-    private static void validate(String version, String content) {
+    private static SshReview validate(String version, String content) {
         if ("ping-v1".equals(version)) {
             if (!content.matches("\\s*\\{\\s*\"ok\"\\s*:\\s*true\\s*}\\s*")) throw new Rejected("PING", "INVALID_SHAPE");
-            return;
+            return null;
         }
-        var snapshot = snapshot();
-        var input = context(snapshot);
+        var trial = Scenario.forAnalysisVersion(version);
         try {
-            if (GlmAnalysisPrompt.VERSION.equals(version)) {
+            if (trial != null) {
+                var snapshot = snapshot(trial);
+                var input = context(snapshot);
                 var assessment = ModelAssessmentValidator.validate(content, input);
                 var assembled = AnalysisAssembler.assemble(assessment, snapshot, input);
                 new AnalysisOutputValidator().validate(new JsonMapper().writeValueAsString(assembled), snapshot, input);
+                return SshReview.from(assessment);
             } else if ("chat-evidence-v1".equals(version) || "glm-ssh-template-v2".equals(version)) {
                 validateLegacy(version, content);
+                return null;
             } else {
                 throw new Rejected("VERSION", "UNSUPPORTED_VERSION");
             }

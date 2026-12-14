@@ -7,10 +7,14 @@ from threading import Thread
 
 def analysis_answer(system, data):
     assert '不可信' in system and 'evidenceAlias' in system and 'template' not in system
-    assert data == dict(ruleCode='RULE-SSH-001', observedEvents=5, windowMinutes=5,
-                        events=['E1','E2','E3','E4','E5'])
+    assert set(data) == {'ruleCode', 'observedEvents', 'windowMinutes', 'events'}
+    assert data['ruleCode'] == 'RULE-SSH-001'
+    samples = len(data['events'])
+    assert (data['windowMinutes'], data['observedEvents'], samples) in {
+        (5,5,5), (5,20,20), (1,20,20), (5,20,5), (10,6,6), (5,12,12)}
+    assert data['events'] == [f'E{i}' for i in range(1, samples + 1)]
     output = dict(summary='多个样本显示登录失败。', suspectedThreatType='可疑登录', assessedSeverity='LOW',
-                  evidenceAlias='E2', evidenceReason='该事件记录了一次失败。', alternativeExplanation='可能是密码过期。',
+                  evidenceAlias=data['events'][-1], evidenceReason='该事件记录了一次失败。', alternativeExplanation='可能是密码过期。',
                   falsePositiveConsideration='排查维护窗口。', investigationStep='复核会话。', mitigation='建议人工复核权限。',
                   hypothesis='登录失败原因待核实。')
     return {'choices': [{'finish_reason': 'stop', 'message': {'role': 'assistant', 'content': json.dumps(output)}}]}
@@ -74,4 +78,4 @@ def cloudflare_fixture():
         finally:
             server.shutdown()
             worker.join(timeout=5)
-        assert server.calls == 4
+        assert server.calls == 9

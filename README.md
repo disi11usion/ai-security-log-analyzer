@@ -10,7 +10,7 @@
 
 ## AI-002D-E · 合成 SSH 分析与本地回放
 
-GLM v3 只生成十个判断与引用字段，Java 组装事实后再次严格校验原有 11 字段结果。[单次真实合成分析和离线回放](docs/evaluation/ai-002d-stage-b.md)均通过，语义质量待评估。调试保存默认关闭，原始响应不得提交或上传。[本地回放、权限与保留期](docs/AI-002D-CLOUDFLARE.md) · [学习笔记](docs/learning/ai-002d-deterministic-assembly.md)
+GLM v3 只生成十个判断与引用字段，Java 组装事实后再次严格校验原有 11 字段结果。[单次真实合成分析和离线回放](docs/evaluation/ai-002d-stage-b.md)均通过。[Stage C 六例评估](docs/evaluation/ai-002d-stage-c.md)的结构校验全部通过，但模型评级在频度和采样对照中不一致，继续由规则决定告警优先级。调试保存默认关闭，原始响应不得提交或上传。[本地回放、权限与保留期](docs/AI-002D-CLOUDFLARE.md) · [学习笔记](docs/learning/ai-002d-deterministic-assembly.md)
 
 ## AI-002D · Workers AI Free 受控评估
 

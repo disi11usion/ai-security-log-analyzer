@@ -327,7 +327,16 @@ UI-002 已推送 `dev@0264db4`，[Core CI #7](https://github.com/disi11usion/ai-
 
 - **验证**。HTTP 200，273 输入、113 输出 Token，2.153 秒，按回执估算 5.6147 Neurons。模型十字段契约、Java 组装、最终 11 字段业务校验均通过。原账本 SETTLED / VALID。
 - **回放与隐私**。用无云凭据、无数据库连接的 ChatReplay 按原版本回放，返回 VALID。核对三个文件及权限，git check-ignore 全部匹配。只更新 README、配置说明、ADR-004、进度、评估、学习及计划文档。未提交原文，未启用普通业务出站。
-- **限制**。一次合成样本不能证明语义可靠性或平均费用。现有授权已用完。[Stage C 六例计划](plans/AI-002-Real-LLM-Integration.md)待另行批准。当前优先 LOG-003A 和 AI-003。
+- **限制**。一次合成样本不能证明语义可靠性或平均费用。现有授权已用完。[Stage C 六例计划](plans/AI-002-Real-LLM-Integration.md)后续另行获批，见下节。当前优先 LOG-003A 和 AI-003。
+
+## AI-002D-E · Stage C DONE · 六例小规模评估
+
+2026-12-14，基于 dev@f9afdae。关联 FR-AI-03/04/05、NFR-COST-01、NFR-SEC-03、AT-06/07。负责人批准六个合成 SSH 案例。详见[结果和用量](evaluation/ai-002d-stage-c.md)、[学习笔记](learning/ai-002d-deterministic-assembly.md)。
+
+- **实现和边界**。Scenario、CloudflareChatProbe 与 ChatReplay 将固定窗口绑定到案例版本，CloudflareLedger 复用 V011 的 ANALYSIS 唯一约束。ProbeExecutor 和 CloudflareSmoke 仅在校验成功后传递 SshReview 的枚举、别名和布尔信号。无迁移、无普通业务出站、无新增响应原文留存。
+- **本地验证**。更新 ModelAssessmentTest、CloudflareChecks 和 cloudflare_fixture.py。backend 下执行 `./mvnw -o -B -ntp -Pcoverage verify`，54 项通过。根目录执行 `python3 backend/scripts/check-core.py`，四套回归与 Cloudflare 合同、账本专项通过。覆盖出站字段、字节数、采样计数、E20 越界、同一审批防重和分案例回放。
+- **实测**。C1 复用 Stage B，C2 至 C6 各一次，新增输入 1479、输出 598 Token，29.9017 Neurons，Workers AI Analytics 逐笔对账通过。六例结构全部通过，耗时中位数 2314.5 ms，最大 11350 ms。零重试。
+- **限制与后续**。频度提高时评级反降，全部引用 E1。只做自动信号检查和自审，未做独立人工语义评分，未运行前端和远程 CI。保留 Mock，暂不扩大调用。优先 LOG-003A、AI-003。
 
 ## 修订后的开发路线
 

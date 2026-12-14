@@ -3,6 +3,7 @@ package com.aisecurityloganalyzer.evaluation.cloudflare;
 import com.aisecurityloganalyzer.model.cloudflare.Scenario;
 
 import com.aisecurityloganalyzer.analysis.application.CloudflareChatProbe;
+import com.aisecurityloganalyzer.analysis.application.SshReview;
 import com.aisecurityloganalyzer.knowledge.embedding.CloudflareEmbeddingPort;
 import com.aisecurityloganalyzer.knowledge.model.Retrieval.Space;
 import org.slf4j.Logger;
@@ -34,7 +35,7 @@ final class ProbeExecutor {
         this.transport = transport;
     }
 
-    void run(UUID approval, Scenario scenario, Space space) {
+    SshReview run(UUID approval, Scenario scenario, Space space) {
         UUID id;
         try {
             id = ledger.reserve(approval, scenario);
@@ -104,9 +105,10 @@ final class ProbeExecutor {
             }
         }
         var exchange = new Exchange();
+        SshReview review = null;
         try {
             if (scenario.output == 0) new CloudflareEmbeddingPort(scenario, exchange).probe(space);
-            else CloudflareChatProbe.run(scenario, exchange);
+            else review = CloudflareChatProbe.run(scenario, exchange);
             exchange.phase = "BUSINESS_RECORD";
             ledger.business(id, true);
             exchange.result = "VALID";
@@ -138,5 +140,6 @@ final class ProbeExecutor {
             LOG.warn("Cloudflare attempt={} vectors validated, usage pending reconciliation", id);
             throw new IllegalStateException("Embedding usage review required before continuing");
         }
+        return review;
     }
 }

@@ -55,7 +55,7 @@ final class CloudflareLedger {
                        AND count(*) FILTER (WHERE NOT reviewed AND (requires_review OR state='UNKNOWN'
                          OR (state IN ('RESERVED','SENDING') AND created_at < t - interval '45 seconds'))) = 0
                     ON CONFLICT (approval_id,scenario) DO NOTHING RETURNING attempt_id
-                    """, (rs, n) -> rs.getObject(1, UUID.class), approval, s.name(), s.model(), s.prompt,
+                    """, (rs, n) -> rs.getObject(1, UUID.class), approval, s.ledgerScenario(), s.model(), s.prompt,
                     s.purpose, Scenario.TARIFF, s.input, s.output, s.reserve(), Scenario.equivalentUsd(s.reserve()),
                     s.reserve(), s.reserve(), s.output == 0 ? 0 : 1);
             if (ids.isEmpty()) throw new Denied();
@@ -94,9 +94,9 @@ final class CloudflareLedger {
                 UPDATE cloudflare_usage SET state='SETTLED', completed_at=now(), actual_input_tokens=?,
                   actual_output_tokens=?, reasoning_tokens=?, estimated_actual_neurons=?, estimated_usd=?,
                   outcome=?, requires_review=?
-                WHERE attempt_id=? AND scenario=? AND state='SENDING'
+                WHERE attempt_id=? AND scenario=? AND prompt_version IS NOT DISTINCT FROM ? AND state='SENDING'
                 """, receipt.input(), receipt.output(), receipt.reasoning(), estimate, Scenario.equivalentUsd(estimate),
-                exceeds ? "OVERRUN" : "TOKEN_RECEIPT", exceeds, id, s.name());
+                exceeds ? "OVERRUN" : "TOKEN_RECEIPT", exceeds, id, s.ledgerScenario(), s.prompt);
     }
 
     void business(UUID id, boolean valid) {

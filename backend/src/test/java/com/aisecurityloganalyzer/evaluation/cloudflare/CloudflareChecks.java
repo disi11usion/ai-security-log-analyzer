@@ -56,7 +56,7 @@ public final class CloudflareChecks {
         var executor = new ProbeExecutor(ledger, (s,id,body) -> CloudflareTransport.post(
                 HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + s.path())),body,Duration.ofSeconds(5)), capture);
         var approval = UUID.randomUUID();
-        for (var scenario : Scenario.values()) executor.run(approval, scenario, space);
+        for (var scenario : List.of(Scenario.BATCH, Scenario.LOOKUP, Scenario.PING, Scenario.ANALYSIS)) executor.run(approval, scenario, space);
         check(count("business_outcome='VALID' AND state='SETTLED'") == 4);
         check(count("scenario='ANALYSIS' AND prompt_version='glm-ssh-assessment-v3' AND max_billable_output_tokens=640") == 1);
         denied(() -> executor.run(approval, Scenario.ANALYSIS, space));
@@ -89,6 +89,18 @@ public final class CloudflareChecks {
         var blocked = new ProbeExecutor(ledger, (s,id,body) -> saved.response(), unwritable);
         blocked.run(UUID.randomUUID(), Scenario.ANALYSIS, space);
         check(count("state='SETTLED' AND scenario='ANALYSIS' AND business_outcome='VALID' AND actual_output_tokens=64") == 2);
+
+        for (var sample : List.of(Scenario.SSH_C2, Scenario.SSH_C3, Scenario.SSH_C4, Scenario.SSH_C5, Scenario.SSH_C6)) {
+            denied(() -> executor.run(approval, sample, space));
+            var permit = UUID.randomUUID();
+            executor.run(permit, sample, space);
+            denied(() -> executor.run(permit, sample, space));
+            var caseId = jdbc.queryForObject("""
+                    SELECT attempt_id FROM cloudflare_usage WHERE approval_id=? AND scenario='ANALYSIS'
+                    AND prompt_version=? AND state='SETTLED' AND business_outcome='VALID'
+                    """, UUID.class, permit, sample.prompt);
+            check(ChatReplay.run(files, caseId.toString()) == 0);
+        }
 
         var httpError = new ProbeExecutor(ledger, (s,id,body) -> {
             throw new CloudflareTransport.Failure(CloudflareTransport.Error.CAPACITY, 429, "{\"errors\":[]}".getBytes());

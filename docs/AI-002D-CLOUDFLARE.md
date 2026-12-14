@@ -83,6 +83,12 @@ java -Djdk.httpclient.disableRetryConnect=true \
 
 2026-12-14，Stage A 已本地验证。上方 v1/v2 仅为历史记录。当前 `ANALYSIS` 只能使用 `glm-ssh-assessment-v3`。[Stage B 单次实测](evaluation/ai-002d-stage-b.md)与原版离线回放均通过。本轮授权已使用完毕。详见[设计和练习](learning/ai-002d-deterministic-assembly.md)。
 
+### Stage C 六例评估（已结束）
+
+2026-12-14 另行批准[六个合成案例](evaluation/ai-002d-stage-c.md)。C1 复用 ANALYSIS 原响应，SSH_C2 至 SSH_C6 各一次。只改变窗口、观察总数和样本别名，沿用相同系统提示词、2048 输入预算和 640 输出上限。未开启新增原文保存。五次总预留 172.8 Neurons，实际按平台统计 29.9017 Neurons，已对账。本轮额度已用完，后续真实调用需另行批准。
+
+场景枚举只接受固定案例。账本的 scenario 统一为 ANALYSIS，prompt_version 在 v3 后追加 `-c2` 至 `-c6` 标记案例。一次审批只能预留一条分析，结算同时核对版本。回放按原案例重建可用别名，拒绝未知版本。独立终端的 SshReview 只显示已校验的等级、别名和固定布尔信号。未保存的响应无法回放。
+
 ### Stage B 已执行的请求范围
 
 仅一次 GLM-4.7-Flash 合成 SSH 分析，使用新审批 UUID 和原独立账本。固定中文系统说明及虚构示例，用户消息仅含 RULE-SSH-001、5 分钟、5 条可观察事件及 E1–E5 别名。无知识正文、账号、IP、用户输入或真实日志。保留非流式 json_object、enable_thinking=false、20 秒期限、零重试。不会重跑 PING 或 Embedding。
@@ -99,7 +105,7 @@ AI_DEBUG_CAPTURE_ENABLED=true
 AI_DEBUG_CAPTURE_DIR=.local/ai-debug
 ```
 
-只接受上述相对目录，拒绝其他路径、其他或混合 profile、CI 和 Embedding。普通 Web 无保存入口。交互式确认短语需附带 CAPTURE。执行新分析时只使用 ANALYSIS 场景，不沿用上方的首轮 BATCH 命令。已有目录需由工作目录所有人持有且权限 0700。使用独立 POSIX 目录和安全目录句柄，禁止跟随符号链接或覆盖文件。缺少这些文件系统能力时不降级为宽松权限写入。
+只接受上述相对目录，拒绝其他路径、其他或混合 profile、CI 和 Embedding。普通 Web 无保存入口。交互式确认短语需附带 CAPTURE。Stage B 保存仅使用 ANALYSIS 场景，不沿用上方的首轮 BATCH 命令。已有目录需由工作目录所有人持有且权限 0700。使用独立 POSIX 目录和安全目录句柄，禁止跟随符号链接或覆盖文件。缺少这些文件系统能力时不降级为宽松权限写入。
 
 每次尝试的相对路径为 `.local/ai-debug/cloudflare/<attempt-id>/`。文件权限 0600，单个文件上限 256 KiB。
 

@@ -105,4 +105,4 @@ HTTP 200，模型 ID 匹配，单条 assistant，finish_reason 为 stop。内容
 
 私有目录 `backend/data-local/ai002d-stageb/.local/ai-debug/cloudflare/9d5f9e0a-a9f1-4ecb-a823-64d4738986b0/` 权限 0700。response.json、content.txt、metadata.json 均为 0600、非符号链接且被 Git 忽略。已核对最终内容与响应一致，元数据与账本标识一致。建议 2026-12-21 前经授权人工清理，无自动删除。未在文档包含原始响应或转作测试素材。仅确认固定场景的结构和业务约束，未进行人工语义评审。
 
-14:41 UTC 只读复核 Workers AI Analytics，14:39:57 同模型恰有一条新增记录，273 输入、113 输出 Token，5.6147003174 Neurons，与本地按回执估算一致到四位小数。该 UTC 日账户累计约 62.4885 Neurons。平台用量不等于已核实的账单金额，本次没有读取账单。当前单次消耗较 v2 低 66.3%，不能由此推断长期平均降幅。后续[六例质量评估计划](../plans/AI-002-Real-LLM-Integration.md)尚未获准执行。
+14:41 UTC 只读复核 Workers AI Analytics，14:39:57 同模型恰有一条新增记录，273 输入、113 输出 Token，5.6147003174 Neurons，与本地按回执估算一致到四位小数。该 UTC 日账户累计约 62.4885 Neurons。平台用量不等于已核实的账单金额，本次没有读取账单。当前单次消耗较 v2 低 66.3%，不能由此推断长期平均降幅。后续另行授权的 [Stage C 六例评估](ai-002d-stage-c.md)复用了本次响应，未重复计费。
