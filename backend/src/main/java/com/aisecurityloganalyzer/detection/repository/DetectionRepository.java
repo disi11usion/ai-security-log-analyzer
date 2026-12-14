@@ -26,13 +26,19 @@ public class DetectionRepository {
 
     private static final RowMapper<SecurityAlert> ALERT_MAPPER = (row, index) -> new SecurityAlert(
             row.getObject("id", UUID.class), row.getString("source_key"), row.getString("source_ip"),
-            row.getString("rule_code"), row.getObject("window_start", OffsetDateTime.class), row.getLong("hit_count")
+            row.getString("rule_code"), row.getObject("window_start", OffsetDateTime.class), row.getLong("hit_count"),
+            row.getObject("result_id") == null ? null : new SecurityAlert.Signal(
+                    row.getObject("result_id", UUID.class), row.getLong("window_id"), row.getInt("revision"),
+                    row.getString("metric"), row.getInt("samples"), row.getDouble("mean"), row.getDouble("deviation"),
+                    row.getDouble("score"), row.getDouble("threshold"), row.getString("algorithm"), row.getString("policy_version"),
+                    DetectionRule.fromCode(row.getString("rule_code")).definition())
     );
 
     private final JdbcClient jdbc;
     private final String upsertStart;
     private final String upsertEnd;
     private final String eventScope;
+    private final String statisticalScope;
     private final String byStatus;
     private final String selectEvidence;
     private final String paginateEvidence;
@@ -47,6 +53,7 @@ public class DetectionRepository {
         upsertStart = sql.load("alert/upsert-window-alert.sql");
         upsertEnd = sql.load("alert/threshold-and-conflict.sql");
         eventScope = sql.load("event/in-rule-window.sql");
+        statisticalScope = sql.load("event/in-statistical-window.sql");
         byStatus = sql.load("event/in-status-range.sql");
         selectEvidence = sql.load("event/list-alert-evidence.sql");
         paginateEvidence = sql.load("event/paginate-evidence.sql");
@@ -81,8 +88,7 @@ public class DetectionRepository {
     }
 
     public List<AlertEvidence> listEvidence(StoredAlert stored, DetectionRule rule, int size, long offset) {
-        SecurityAlert alert = stored.alert();
-        return inWindow(selectEvidence, paginateEvidence, stored.sourceId(), alert.sourceIp(), rule, alert.windowStart())
+        return inWindow(selectEvidence, paginateEvidence, stored, rule)
                 .param("size", size).param("offset", offset)
                 .query((row, index) -> new AlertEvidence(
                         row.getObject("id", UUID.class),
@@ -96,13 +102,13 @@ public class DetectionRepository {
 
     public WindowEvidence analyzeWindow(StoredAlert stored, DetectionRule rule, int sampleSize) {
         SecurityAlert alert = stored.alert();
-        var stats = inWindow(analysisSelect, analysisStats, stored.sourceId(), alert.sourceIp(), rule, alert.windowStart())
+        var stats = inWindow(analysisSelect, analysisStats, stored, rule)
                 .query((row, index) -> new WindowEvidence.Statistics(row.getLong("observed_count"),
                         utc(row.getObject("first_event", OffsetDateTime.class)), utc(row.getObject("last_event", OffsetDateTime.class)),
                         counts(row.getArray("minute_counts"), Integer::parseInt),
                         counts(row.getArray("status_counts"), Integer::parseInt),
                         counts(row.getArray("method_counts"), Function.identity()))).single();
-        var sample = inWindow(analysisSelect, analysisSample, stored.sourceId(), alert.sourceIp(), rule, alert.windowStart())
+        var sample = inWindow(analysisSelect, analysisSample, stored, rule)
                 .param("size", sampleSize).query((row, index) -> new WindowEvidence.Sample(row.getObject("id", UUID.class),
                         utc(row.getObject("event_time", OffsetDateTime.class)), row.getObject("http_status", Integer.class))).list();
         return new WindowEvidence(alert, stats, sample);
@@ -121,13 +127,25 @@ public class DetectionRepository {
         return Collections.unmodifiableMap(result);
     }
 
+    private JdbcClient.StatementSpec inWindow(String select, String suffix, StoredAlert stored, DetectionRule rule) {
+        SecurityAlert alert = stored.alert();
+        if (alert.signal() == null)
+            return inWindow(select, suffix, stored.sourceId(), alert.sourceIp(), rule, alert.windowStart());
+        return scoped(select, suffix, statisticalScope, stored.sourceId(), rule, alert.windowStart())
+                .param("windowId", alert.signal().windowId());
+    }
+
     private JdbcClient.StatementSpec inWindow(String select, String suffix, UUID sourceId, String ip,
                                               DetectionRule rule, OffsetDateTime start) {
+        return scoped(select, suffix, eventScope, sourceId, rule, start).param("sourceIp", ip);
+    }
+
+    private JdbcClient.StatementSpec scoped(String select, String suffix, String scopeSql, UUID sourceId,
+                                            DetectionRule rule, OffsetDateTime start) {
         DetectionRule.StatusRange range = rule.statusRange();
-        String scope = range == null ? eventScope : eventScope + "\n" + byStatus;
+        String scope = range == null ? scopeSql : scopeSql + "\n" + byStatus;
         var statement = jdbc.sql(String.join("\n", select, scope, suffix))
                 .param("sourceId", sourceId)
-                .param("sourceIp", ip)
                 .param("eventType", rule.eventType().name())
                 .param("windowStart", start)
                 .param("windowEnd", start.plusMinutes(rule.definition().windowMinutes()));

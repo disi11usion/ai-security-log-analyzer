@@ -1,5 +1,6 @@
 package com.aisecurityloganalyzer.detection.repository;
 
+import com.aisecurityloganalyzer.anomaly.AnomalyDetector;
 import com.aisecurityloganalyzer.common.SqlLoader;
 import com.aisecurityloganalyzer.detection.application.DetectionQueue;
 import com.aisecurityloganalyzer.detection.repository.DetectionTaskRepository.Lease;
@@ -24,7 +25,7 @@ public final class DetectionChecks {
     private final TransactionTemplate tx = new TransactionTemplate(new DataSourceTransactionManager(ds));
     private final SqlLoader loader = new SqlLoader(new DefaultResourceLoader());
     private final DetectionRepository alerts = new DetectionRepository(JdbcClient.create(ds),loader);
-    private final DetectionQueue queue = new DetectionQueue(new DetectionTaskRepository(db,loader),alerts);
+    private final DetectionQueue queue = new DetectionQueue(new DetectionTaskRepository(db,loader),alerts,new AnomalyDetector(db,loader));
 
     public static void main(String[] args) throws Exception {
         var test = new DetectionChecks();

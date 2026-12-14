@@ -76,6 +76,9 @@ export function AlertAnalysis({ alertId }: { alertId: string }) {
         </Button>
       </div>
       <p className="muted">默认使用本地 Mock。分析建议需人工复核，不会自动执行处置。</p>
+      {decision?.reason === 'SHARED_EVIDENCE' && (
+        <Notice tone="info">与已有告警共享事件，已复用关联分析。下方展示原分析的证据范围。</Notice>
+      )}
       {decision && decision.state !== 'QUEUED' && decision.reason !== 'POLICY_DISABLED' &&
         <Notice tone={decision.state === 'FAILED' ? 'error' : 'info'}>
           自动分析 · {decision.reason === 'COOLDOWN' ? '冷却至 ' + formatTime(decision.availableAt) + ' UTC'
@@ -122,7 +125,7 @@ function AnalysisResult({ detail }: { detail: AnalysisDetail }) {
         <span className="analysis-status" data-status={summary.status} role="status">
           {statusLabels[summary.status]}{summary.reasonCode && `：${reasons[summary.reasonCode] ?? '请查看分析状态。'}`}
         </span>
-        <span className="provenance">规则命中 {evidence.hitCount} 条 · 样本 {evidence.events.length} 条</span>
+        <span className="provenance">{evidence.signal ? '来源事件' : '规则命中'} {evidence.hitCount} 条 · 样本 {evidence.events.length} 条</span>
       </div>
       <p className="muted">{summary.triggerKind === 'AUTO'
         ? `自动分析 · 策略 v${summary.policyVersion} · 关联 ${summary.memberCount} 条告警 · 主规则 ${evidence.ruleCode}`
@@ -137,6 +140,7 @@ function AnalysisResult({ detail }: { detail: AnalysisDetail }) {
       {!result && detail.unavailableKnowledgeAliases.length > 0 && (
         <Notice tone="info">分析使用的知识已不可用，已隐藏生成内容。可按当前证据重新分析。</Notice>
       )}
+      {evidence.signal && <p className="muted">Z = {evidence.signal.score.toFixed(3)} · 阈值 {evidence.signal.threshold} · {evidence.signal.samples} 个历史窗 · 修订 {evidence.signal.revision}</p>}
       {statistics && (
         <details className="muted">
           <summary>窗口统计与抽样</summary>

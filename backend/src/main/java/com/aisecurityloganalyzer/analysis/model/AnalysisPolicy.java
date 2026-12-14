@@ -13,9 +13,9 @@ public record AnalysisPolicy(@Positive long version, @NotNull Boolean enabled,
     public boolean accepts(DetectionRule rule) {
         if (!enabled || ("HIGH".equals(minimumSeverity) && !"HIGH".equals(rule.definition().severity()))) return false;
         return switch (rule) {
-            case SSH_FAILURES -> ssh;
-            case HTTP_REQUESTS -> requests;
-            case HTTP_CLIENT_ERRORS -> errors;
+            case SSH_FAILURES, SSH_SPIKE -> ssh;
+            case HTTP_REQUESTS, REQUEST_SPIKE -> requests;
+            case HTTP_CLIENT_ERRORS, ERROR_SPIKE -> errors;
         };
     }
 }

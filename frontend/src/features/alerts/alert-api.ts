@@ -3,7 +3,11 @@ import { request } from '../../shared/api/demo-client'
 export interface SecurityAlert {
   id: string
   sourceKey: string
-  sourceIp: string
+  sourceIp: string | null
+  signal?: {
+    resultId: string; revision: number; samples: number; mean: number; deviation: number
+    score: number; threshold: number; algorithm: string; policyVersion: string; rule: DetectionRule
+  }
   ruleCode: string
   windowStart: string
   hitCount: number

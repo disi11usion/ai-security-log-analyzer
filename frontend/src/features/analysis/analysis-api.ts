@@ -24,6 +24,7 @@ export interface AnalysisDetail {
   summary: AnalysisSummary
   evidence: {
     ruleCode: string
+    signal?: { score: number; samples: number; revision: number; threshold: number }
     ruleSeverity: string
     hitCount: number
     sampled: boolean

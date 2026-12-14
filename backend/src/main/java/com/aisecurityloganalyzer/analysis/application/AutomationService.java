@@ -59,6 +59,11 @@ public class AutomationService {
             store.finish(intent,null,"SUPERSEDED");
             return;
         }
+        var shared = store.sharedSignal(intent,model.version(),model.promptVersion());
+        if (shared.isPresent()) {
+            store.finish(intent,shared.get(),"SHARED_EVIDENCE");
+            return;
+        }
         var members = store.group(intent, policy.accepts(DetectionRule.HTTP_REQUESTS)
                 && policy.accepts(DetectionRule.HTTP_CLIENT_ERRORS));
         UUID primary = members.getFirst().id();

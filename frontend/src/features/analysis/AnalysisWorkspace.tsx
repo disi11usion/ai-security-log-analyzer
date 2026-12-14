@@ -37,7 +37,7 @@ export function AnalysisWorkspace({ alertId }: { alertId?: string }) {
                 {!current && <option value="" disabled>原告警不可用，请重新选择</option>}
                 {rows.map(row => (
                   <option key={row.id} value={row.id}>
-                    {row.rule?.name ?? row.ruleCode} · {row.sourceIp} · {row.sourceKey} · {formatTime(row.windowStart)}
+                    {row.rule?.name ?? row.ruleCode} · {row.sourceIp ?? '全部 IP'} · {row.sourceKey} · {formatTime(row.windowStart)}
                   </option>
                 ))}
               </select>

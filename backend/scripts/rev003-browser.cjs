@@ -103,6 +103,44 @@ async function run(browser,width){
  await visible('未找到该资源')
  assert.equal(await p.getByText('已接收').filter({visible:true}).count(),0)
  console.log(width,'unmount logout account isolation PASS')
+ await click('关闭导入')
+ // Exercise the real alert drawer with a distributed spike and synthetic coverage.
+ const source='anomaly-'+width
+ sql(`INSERT INTO log_source(source_key) VALUES ('${source}');
+      INSERT INTO source_detection_state(source_id) SELECT id FROM log_source WHERE source_key='${source}';
+      INSERT INTO anomaly_coverage(source_id,window_start,coverage,proof)
+      SELECT id,timestamptz '2025-12-08Z'+i*interval '5 minutes','COMPLETE','SYNTHETIC'
+      FROM log_source,generate_series(0,30) i WHERE source_key='${source}'`)
+ const events=[]
+ for(let i=0;i<=31;i++){
+   const count=i===30?6:i===31?1:i%3
+   for(let j=0;j<count;j++)events.push({externalEventId:i+'-'+j,sourceIp:'192.0.2.'+(j+1),
+     eventTime:new Date(Date.UTC(2025,11,8,0,i*5)).toISOString()})
+ }
+ const token=await (await p.request.get(process.env.BASE+'/api/v1/auth/csrf')).json()
+ const receipt=await p.request.post(process.env.BASE+'/api/v1/demo/sources/'+source+'/ssh-failures',
+    {headers:{[token.headerName]:token.token},data:{events}})
+ assert.equal(receipt.status(),200)
+ const {batchId}=await receipt.json()
+ for(let attempt=0;attempt<100;attempt++){
+   const status=await (await p.request.get(process.env.BASE+'/api/v1/demo/batches/'+batchId)).json()
+   if(status.detectionStatus==='SUCCEEDED')break
+   assert.notEqual(status.detectionStatus,'FAILED')
+   await p.waitForTimeout(80)
+ }
+ const signal=await p.request.get(process.env.BASE+'/api/v1/anomalies')
+ assert.equal(signal.status(),200)
+ assert.ok((await signal.json()).some(r=>r.sourceKey===source && r.outcome==='ANOMALY'))
+ await p.reload()
+ await click('AI 分析','link')
+ const target=select.locator('option').filter({hasText:source})
+ await select.selectOption(await target.getAttribute('value'))
+ await click('告警中心','link')
+ await p.getByRole('button',{name:'调查告警 SSH 失败量异常 全部 IP'}).first().click()
+ await visible('样本标准差')
+ await visible('30 个')
+ await visible('6.021 / 3')
+ console.log(width,'ANO-001B source-wide statistical alert PASS')
  assert.deepEqual(errors,[])
  await p.close()
 }

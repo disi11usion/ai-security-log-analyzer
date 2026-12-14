@@ -1,10 +1,10 @@
 # 开发进度
 
-更新日期 2026-12-14
+更新日期 2026-12-15
 
 ## 当前交付
 
-**最新** · [REV-004](plans/REV-004-Java-25-Virtual-Threads.md) 已完成虚拟线程迁移、续租隔离和本地验证。[短测、回退与风险](evaluation/rev-004-runtime.md)已记录，待独立评审和负责人验收。后续功能为 ANO-001A。
+**最新** · [ANO-001A](learning/ano-001a-z-score.md) 和 [ANO-001B](learning/ano-001b-statistical-detection.md) 已在本地完成离线评分和合成覆盖集成验证，待评审。下一项为 LOG-003B，接入持续采集及真实覆盖证明。
 
 开发按个人项目节奏推进。已跑通本机合成 SSH JSON 导入、阈值告警和证据查询，并提供单页前端。已增加 SSH 认证文本导入。已增加日志列表、筛选与详情并交付本地基础认证。LOG-002 新增 Nginx Combined 导入和三条规则检测。KB-001 增加知识文档导入、版本与分块。环境继续限于本机合成数据。
 
@@ -396,6 +396,25 @@ UI-002 已推送 `dev@0264db4`，[Core CI #7](https://github.com/disi11usion/ai-
 - **运行证据** `python3 backend/scripts/check-toolchain.py` 通过。backend 下 `./mvnw -o -B -ntp -Pcoverage verify` 82 项全过，`python3 backend/scripts/check-core.py` 在 PostgreSQL 19.0 和 pgvector 1.0.0 下通过 16 个迁移、10 套集成（49.1 s）及专项。frontend 下 `bun test` 13 项全过，`bun run build` 成功，主包 783.64 kB 警告保留。`python3 backend/scripts/check-browser.py` 两视口通过。未调用真实模型。
 - **Stage E** 更新 README、[架构](ARCHITECTURE.md)、[ADR-011](adr/ADR-011-Virtual-Thread-Execution.md)、[计划](plans/REV-004-Java-25-Virtual-Threads.md)、[学习笔记](learning/rev-004-virtual-threads.md)和运行报告。已自审并修复打包类加载器、索引超期和自动分析映射问题。独立评审、负责人验收、容器化验证及完整持续压测仍待办。未部署。
 
+## AI-003 与 REV-004 · 合并记录 · 2026-12-15
+
+经负责人授权，[PR #9](https://github.com/disi11usion/ai-security-log-analyzer/pull/9) 将 `cb5148a`、`6c4ba7d` 合入 main，合并提交 `a2bfa3f`。[PR 检查](https://github.com/disi11usion/ai-security-log-analyzer/actions/runs/49291815011)和 [main 检查](https://github.com/disi11usion/ai-security-log-analyzer/actions/runs/49292386742)的前端及后端 PostgreSQL 均通过。独立评审及 REV-004 持续压测和容器验证仍待办。
+
+## ANO-001A · DRAFT DELIVERED · 2026-12-15
+
+- **范围与契约** 本地 dev 基于 `a2bfa3f`，对应 FR-ANO-01/02、DR-08 与 AT-11 的离线部分。`anomaly` 包新增 BaselinePolicy、CountWindow、ZScore。仅用 COUNTED 事件最小投影和合成覆盖，按 UTC 窗口统计 SSH 失败、HTTP 请求、HTTP 4xx。显式指定来源、策略、计算时点与修订，返回历史快照、统计量和判断。缺失、不完整、样本不足或零方差时分数为空。无表、API、前端或告警路径变更。
+- **验证** 新增 CountWindowTest、ZScoreTest 和 AnomalyReplayTest。根目录 `python3 backend/scripts/check-toolchain.py` 通过。backend 下 `./mvnw -o -B -ntp -Pcoverage verify` 共 94 项全部通过，含 12 项新测试。JaCoCo 的 anomaly 包行 112/112、分支 121/130。`python3 backend/scripts/quality-report.py` 确认新增模块仅依赖 log，保留已有 common → model 提示。根目录 `python3 backend/scripts/check-core.py` 在 PG 19.0、pgvector 1.0.0 下通过 16 个迁移、10 套集成（49.9 秒）及 REV-003、REV-004、离线账本专项。
+- **自审与限制** 复核跨来源、未来修订、零窗、重复和大整数边界。输出合成回放结果及跳过原因，未记录原始日志，未调用云端。更新 README、[架构](ARCHITECTURE.md)、[ADR-006](adr/ADR-006-Automated-Security-Analysis-and-Statistical-Anomaly-Detection.md)和[学习笔记](learning/ano-001a-z-score.md)。仅本地验证，未提交推送，待独立评审及负责人验收。无线上指标、性能及准确率结论。
+- **后续** ANO-001B 实施覆盖与修订持久化、证据、统一告警、AI-003 调度和基础标签评估。LOG-003B 提供真实采集覆盖。冲刺计划将 SRS 中的 4xx 比例和不同 IP 数列为 P2，保留待办。
+
+## ANO-001B · DRAFT DELIVERED · 2026-12-15
+
+- **范围与契约** 本地 dev 基于 `a2bfa3f` 及 ANO-001A 工作区。对应 FR-ANO-01～04、DR-08、FR-AI-09、AT-11 的三项计数。新增 V017、AnomalyDetector、AnomalyQuery、AnomalyController 及 SQL。DetectionQueue 在同源完成事务下存储覆盖、窗口、历史、结果和证据，接入告警与 AI-003。仅 ADMIN、ANALYST 可读统计列表和详情，普通导入无权声明覆盖。前端告警与分析工作区展示来源级评分和修订。
+- **自审与验证** 修复无合格事件的旧库回归问题，补充多页和回滚重试。根目录 `python3 backend/scripts/check-toolchain.py` 通过，backend 下 `./mvnw -o -B -ntp -Pcoverage verify` 共 94 项通过。根目录 `python3 backend/scripts/check-core.py` 通过 17 个迁移、11 套集成（53.9 秒）及 REV-003、REV-004、离线账本专项。check-anomaly.py 覆盖跨 IP、共享证据、缺失、迟到、重放及跨 64 窗边界。故障注入在检测完成时回滚，第二次成功只保留 65 个首版窗口与一个分析意图。`python3 backend/scripts/quality-report.py` 报告 JUnit 行覆盖 39.84%、分支 42.60%，不含单独 JVM 的集成覆盖。已有 common → model 提示保留。
+- **页面验证** frontend 下 `bun test` 13 项通过，`bun run build` 成功，主包 785.05 kB 警告保留。根目录 `python3 backend/scripts/check-browser.py` 验证 1440×920 与 390×844 视口的统计告警、证据、原有重试及权限隔离。
+- **运行与质量** 记录 ANOMALY_EVALUATED 窗口数、告警变化数及耗时，核心回归将留出指标与延迟汇总至 core.txt。合成 SSH 留出 16 窗，TP 2、FP 1、TN 12、FN 1，F1 为 0.667。[评估与失败案例](evaluation/ano-001b.md) · [学习笔记](learning/ano-001b-statistical-detection.md) · [物理设计](DATABASE.md) · [架构](ARCHITECTURE.md) · [ADR-006](adr/ADR-006-Automated-Security-Analysis-and-Statistical-Anomaly-Detection.md)。
+- **限制与下一项** 只在隔离库验证，未修改用户数据库、调用真实模型、提交推送或运行新 CI。独立评审和负责人验收仍待办。LOG-003B 接入机器凭据、增量采集和真实覆盖，补测持续事件到告警的延迟。HTTP 指标质量评估及 P2 指标未完成。
+
 ## 修订后的开发路线
 
 以下基线已经交付本地路径，历史任务保留：
@@ -406,7 +425,7 @@ UI-002 已推送 `dev@0264db4`，[Core CI #7](https://github.com/disi11usion/ai-
 | AI-001 · Evidence Builder and Mock RAG Analysis | 证据版本、自动构建检索输入、Mock 分析和引用契约 | KB-002 内部接口和当前规则/告警证据 |
 | QA-001 | 混合检索和证据、引用校验 | KB-002、AI-001。[实验结果](evaluation/qa-001-results.md) |
 
-按 [两阶段开发计划](plans/REV-002-December-Two-Stage-Sprint.md)推进。REV-002、ENG-001/002、AI-002A/B/C/D、LOG-003A、REV-003、AI-003 的交付和待验项见上方记录，其余新切片为 **TODO**。AI-002 与 ANO-001 保留总任务编号，分别拆为 A/B/C/D 与 A/B。ENG-003 的协作规范融入每个任务。
+按 [两阶段开发计划](plans/REV-002-December-Two-Stage-Sprint.md)推进。REV-002、ENG-001/002、AI-002A/B/C/D、LOG-003A、REV-003、AI-003、REV-004、ANO-001A/B 的交付和待验项见上方记录，其余新切片为 **TODO**。AI-002 与 ANO-001 保留总任务编号，分别拆为 A/B/C/D 与 A/B。ENG-003 的协作规范融入每个任务。
 
 | 计划里程碑 | 任务链 | 验收依据 |
 |---|---|---|

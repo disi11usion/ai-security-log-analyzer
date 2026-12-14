@@ -59,7 +59,7 @@ class AnalysisContextBuilder {
         }
         var limits = new ArrayList<String>();
         DetectionRule rule = DetectionRule.fromCode(snapshot.ruleCode());
-        if (rule == DetectionRule.SSH_FAILURES) {
+        if (rule == DetectionRule.SSH_FAILURES || rule == DetectionRule.SSH_SPIKE) {
             limits.add("当前告警证据没有可核验的账号或登录会话关联，无法确认攻击是否成功。");
         }
         if (snapshot.statistics() != null && snapshot.hitCount() != snapshot.statistics().observedCount()) {

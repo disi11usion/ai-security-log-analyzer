@@ -47,7 +47,8 @@ class AuthSecurityConfiguration {
                         .requestMatchers(HttpMethod.POST, DOCUMENTS, DOCUMENTS + "/*/versions", DOCUMENTS + "/*/withdraw")
                         .hasRole("ADMIN")
                         .requestMatchers(HttpMethod.DELETE, DOCUMENTS + "/*").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.GET, "/api/v1/alerts/*/analyses", "/api/v1/analyses/*")
+                        .requestMatchers(HttpMethod.GET, "/api/v1/alerts/*/analyses", "/api/v1/analyses/*",
+                                "/api/v1/anomalies", "/api/v1/anomalies/*")
                         .hasAnyRole("ADMIN", "ANALYST")
                         .requestMatchers(HttpMethod.POST, "/api/v1/alerts/*/analyses").hasAnyRole("ADMIN", "ANALYST")
                         .requestMatchers(HttpMethod.POST, "/api/v1/knowledge/search").hasAnyRole("ADMIN", "ANALYST")

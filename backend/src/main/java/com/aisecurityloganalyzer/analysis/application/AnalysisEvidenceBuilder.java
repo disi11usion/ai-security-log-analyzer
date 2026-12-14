@@ -40,7 +40,7 @@ class AnalysisEvidenceBuilder {
         var statistics = new Statistics("TIME_STATUS_STRATIFIED", 1, full.observedCount(),
                 full.observedCount() - events.size(), full.firstEvent(), full.lastEvent(), full.minuteCounts(),
                 full.statusCounts(), Collections.unmodifiableMap(classes), full.methodCounts());
-        return new Snapshot(2, rule.code(), rule.severity(), alert.windowStart().withOffsetSameInstant(ZoneOffset.UTC),
-                rule.windowMinutes(), rule.threshold(), alert.hitCount(), statistics.omittedCount() > 0, events, statistics);
+        return new Snapshot(alert.signal()==null ? 2 : 3, rule.code(), rule.severity(), alert.windowStart().withOffsetSameInstant(ZoneOffset.UTC),
+                rule.windowMinutes(), rule.threshold(), alert.hitCount(), statistics.omittedCount() > 0, events, statistics, alert.signal());
     }
 }

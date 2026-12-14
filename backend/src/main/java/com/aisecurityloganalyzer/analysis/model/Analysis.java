@@ -1,5 +1,6 @@
 package com.aisecurityloganalyzer.analysis.model;
 
+import com.aisecurityloganalyzer.detection.model.SecurityAlert.Signal;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;
@@ -12,7 +13,15 @@ public final class Analysis {
     public enum Severity { INFO, LOW, MEDIUM, HIGH, CRITICAL }
 
     public record Snapshot(int version, String ruleCode, String ruleSeverity, OffsetDateTime windowStart,
-                           int windowMinutes, int threshold, long hitCount, boolean sampled, List<Event> events, Statistics statistics) { }
+                           int windowMinutes, int threshold, long hitCount, boolean sampled, List<Event> events, Statistics statistics,
+                           @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+                           Signal signal) {
+        public Snapshot(int version, String ruleCode, String ruleSeverity, OffsetDateTime windowStart,
+                        int windowMinutes, int threshold, long hitCount, boolean sampled, List<Event> events,
+                        Statistics statistics) {
+            this(version,ruleCode,ruleSeverity,windowStart,windowMinutes,threshold,hitCount,sampled,events,statistics,null);
+        }
+    }
 
     public record Statistics(String samplingStrategy, int samplingVersion, long observedCount, long omittedCount,
                              OffsetDateTime firstEvent, OffsetDateTime lastEvent, Map<Integer, Long> minuteCounts,

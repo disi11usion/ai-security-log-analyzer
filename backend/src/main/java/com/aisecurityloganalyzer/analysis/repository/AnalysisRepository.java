@@ -40,8 +40,9 @@ public class AnalysisRepository {
     public boolean belongsTo(UUID parent, UUID alert) {
         return jdbc.sql("""
                 SELECT EXISTS (SELECT FROM alert_analysis WHERE id=? AND alert_id=?
-                    UNION ALL SELECT FROM analysis_member WHERE analysis_id=? AND alert_id=?)
-                """).params(parent,alert,parent,alert).query(Boolean.class).single();
+                    UNION ALL SELECT FROM analysis_member WHERE analysis_id=? AND alert_id=?
+                    UNION ALL SELECT FROM analysis_intent WHERE analysis_id=? AND alert_id=?)
+                """).params(parent,alert,parent,alert,parent,alert).query(Boolean.class).single();
     }
 
     public Optional<Decision> decision(UUID alert) {

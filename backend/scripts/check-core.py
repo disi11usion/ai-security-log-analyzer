@@ -113,14 +113,24 @@ def check_suite(env, jar, suite, work, server_port):
             else:
                 if suite in ('ssh-text','nginx','log-explorer'):
                     args = []
-                run(env, sys.executable, BACKEND / 'scripts' / f'check-{script}.py', '--port', port, *args)
+                try:
+                    outcome = run(env, sys.executable, BACKEND / 'scripts' / f'check-{script}.py', '--port', port, *args)
+                except subprocess.CalledProcessError as problem:
+                    if suite == 'anomaly':
+                        lines = re.findall(r'check-anomaly.py", line (\d+)', problem.stderr)
+                        print('Anomaly check failed at lines', lines, flush=True)
+                    raise
             if vector or chat:
                 diagnostics = log.read_text()
                 assert 'outcome=RATE_LIMITED' in diagnostics and 'outcome=BUDGET_DENIED' in diagnostics
                 assert 'state=SETTLED outcome=HTTP_OK' in diagnostics
                 for marker in ('qa@example.invalid', 'fixture-credential', 'synthetic-private-', 'fixture-safe-retry'):
                     assert marker not in diagnostics
-            return f'{suite} PASS {evidence}, {time.monotonic() - started:.1f}s'
+            message = f'{suite} PASS {evidence}, {time.monotonic() - started:.1f}s'
+            if suite == 'anomaly':
+                message += ''.join('\n'+line for line in outcome.splitlines()
+                                   if re.fullmatch(r'ANO [A-Za-z0-9_=., /-]+',line))
+            return message
         finally:
             app.terminate()
             try:
@@ -203,7 +213,7 @@ def check_cloudflare(env, jar):
 def run_suites(env, jar, work, server_port, report):
     started = time.monotonic()
     # Use isolated databases and at most two concurrent application JVMs.
-    suites = ('automation', 'detection', 'vector-retrieval', 'chat-analysis', 'mock-analysis', 'demo', 'nginx', 'ssh-text', 'log-explorer', 'auth')
+    suites = ('anomaly', 'automation', 'detection', 'vector-retrieval', 'chat-analysis', 'mock-analysis', 'demo', 'nginx', 'ssh-text', 'log-explorer', 'auth')
     failures = []
     with ThreadPoolExecutor(max_workers=2) as pool:
         tasks = {pool.submit(check_suite, env, jar, suite, work / suite, server_port): suite for suite in suites}

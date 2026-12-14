@@ -12,7 +12,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
 
@@ -28,7 +27,7 @@ class AlertController {
 
     @GetMapping("/rules")
     List<DetectionRule.Definition> rules() {
-        return Arrays.stream(DetectionRule.values()).map(DetectionRule::definition).toList();
+        return DetectionRule.FIXED.stream().map(DetectionRule::definition).toList();
     }
 
     @GetMapping("/alerts")

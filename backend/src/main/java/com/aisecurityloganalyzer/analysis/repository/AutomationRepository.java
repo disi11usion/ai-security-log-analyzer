@@ -64,6 +64,11 @@ public class AutomationRepository {
         return statement("next-intent").query(Intent.class).optional();
     }
 
+    public Optional<UUID> sharedSignal(Intent intent, String model, String prompt) {
+        return statement("shared-signal").param("alert",intent.alertId()).param("version",intent.policyVersion())
+                .param("model",model).param("prompt",prompt).query(UUID.class).optional();
+    }
+
     public List<Member> group(Intent intent, boolean combine) {
         return statement("group").param("alert",intent.alertId()).param("version",intent.policyVersion())
                 .param("combine",combine).query(Member.class).list();
