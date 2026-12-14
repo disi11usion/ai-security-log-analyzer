@@ -8,9 +8,13 @@
 
 **当前进度。** QA-001 已交付混合检索、窗口证据统计与结构化引用校验，继续支持本地 Mock 分析。REV-002 把架构审查、可重复测试与运行质量纳入交付目标。[ENG-001](docs/learning/eng-001-core-checks.md) 已完成本地构建、隔离库烟测和分析租约验证，待评审。[ENG-002](docs/learning/eng-002-ci-baseline.md) 已通过[首次 GitHub Actions 验证](https://github.com/disi11usion/ai-security-log-analyzer/actions/runs/48937500288)。2026 年 12 月 22 日计划冻结核心闭环，12 月 29 日计划完成监控、性能、部署与发布验收。真实模型的外部调用仍需通过出站门禁并获得单独授权。知识库是分析基础设施，手工检索用于辅助调查。[架构](docs/ARCHITECTURE.md) · [两阶段开发计划](docs/plans/REV-002-December-Two-Stage-Sprint.md) · [开发进度](docs/PROGRESS.md#修订后的开发路线) · [KB-002 实施指令](docs/plans/KB-002-Embedding-and-Semantic-Retrieval.md)
 
+## REV-003 · 可靠性加固
+
+已在隔离环境验证历史水位修复、停机恢复、检测与分析及索引独立运行、分析租约续期。历史告警和分析没有重算。批次状态改用 TanStack Query，自动跟踪最长 120 秒。暂停后点“重新读取状态”即可继续，无需再次导入。下一步为 AI-003 的 Mock 自动分析。[验证结果和待决事项](docs/plans/REV-003-Reliability-Hardening.md) · [中文学习笔记](docs/learning/rev-003-reliability-hardening.md)
+
 ## LOG-003A · 异步检测
 
-首次启动会应用 V012。合成 SSH JSON、SSH 文本和 Nginx 文本导入返回 HTTP 200 与批次回执。等待“检测完成”后查看告警。提交时发送 UUID 格式的 `Idempotency-Key`，网络故障时点击“重试原导入”复用原键和输入。重新发起一次导入会使用新键，缺少外部事件 ID 的文本会再次入库。
+首次启动会应用至 V015。已有数据库请先停写，在副本进行[水位影响分析与升级检查](docs/DATABASE.md)。合成 SSH JSON、SSH 文本和 Nginx 文本导入返回 HTTP 200 与批次回执。等待“检测完成”后查看告警。提交时发送 UUID 格式的 `Idempotency-Key`，网络故障时点击“重试原导入”复用原键和输入。重新发起一次导入会使用新键，缺少外部事件 ID 的文本会再次入库。
 
 在“导入日志 → 批次查询”输入批次 ID 可恢复查询。本人或 ADMIN 可读取 `GET /api/v1/demo/batches/{id}`，仅 ADMIN 可带 CSRF 令牌向 `POST /api/v1/demo/batches/{id}/retry` 提交失败任务重试。日志查询保留待检测、迟到和未来时间事件。告警和分析证据只计入 COUNTED。详见[学习笔记](docs/learning/log-003a-detection-queue.md)。
 
@@ -130,7 +134,7 @@ bun run dev
 | RULE-HTTP-001 | 1 分钟内至少 120 次 HTTP 请求 | MEDIUM |
 | RULE-HTTP-002 | 5 分钟内至少 20 次 HTTP 4xx 响应 | MEDIUM |
 
-按来源和源 IP 分组，使用 UTC 固定窗口 `[start, end)`。窗口边界两侧的事件分别统计，可能漏掉跨边界聚集行为。本机历史样本按事件时间回填，当前没有迟到截止线。一个 HTTP 事件可以同时作为两条规则的证据。
+按来源和源 IP 分组，使用 UTC 固定窗口 `[start, end)`。窗口边界两侧的事件分别统计，可能漏掉跨边界聚集行为。新批次以批前来源水位判定，早于水位超过 5 分钟或超出接收时间 5 分钟的事件可查但不计入检测。允许范围内的快钟事件仍按原时间进入规则窗口，但它对来源水位的贡献最多到自身接收时间。一个 HTTP 事件可以同时作为两条规则的证据。
 
 `GET /api/v1/demo/rules` 返回规则名称和严重度。`GET /api/v1/demo/alerts/{id}?page=0&size=100` 返回告警、该页证据和 `hasNext`，最多 200 条/页，可逐页查看完整证据。[检测模块学习笔记](docs/learning/detection-engine.md)
 

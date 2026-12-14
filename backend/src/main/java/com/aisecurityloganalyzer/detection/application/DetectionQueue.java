@@ -1,14 +1,17 @@
 package com.aisecurityloganalyzer.detection.application;
 
-import com.aisecurityloganalyzer.common.SqlLoader;
+import com.aisecurityloganalyzer.detection.repository.DetectionTaskRepository;
+import com.aisecurityloganalyzer.detection.repository.DetectionTaskRepository.Lease;
+import com.aisecurityloganalyzer.detection.repository.DetectionTaskRepository.State;
 import com.aisecurityloganalyzer.detection.model.DetectionRule;
 import com.aisecurityloganalyzer.detection.repository.DetectionRepository;
-import com.aisecurityloganalyzer.log.model.SecurityEvent;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import java.sql.SQLException;
 
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
@@ -20,43 +23,31 @@ import java.util.concurrent.atomic.LongAdder;
 public class DetectionQueue {
     private static final Logger LOG = LoggerFactory.getLogger(DetectionQueue.class);
     private final LongAdder lost = new LongAdder();
-    private final JdbcTemplate db;
-    private final SqlLoader sql;
+    private final DetectionTaskRepository tasks;
     private final DetectionRepository alerts;
 
-    public DetectionQueue(JdbcTemplate db, SqlLoader sql, DetectionRepository alerts) {
-        this.db = db;
-        this.sql = sql;
+    public DetectionQueue(DetectionTaskRepository tasks, DetectionRepository alerts) {
+        this.tasks = tasks;
         this.alerts = alerts;
     }
 
-    public record Lease(UUID task, UUID source, UUID batch, UUID token, int attempt, String version, long waitMs) {}
-    private record State(long completed, OffsetDateTime watermark) {}
     private record Window(DetectionRule rule, String ip, OffsetDateTime start) {}
-    private record Event(UUID id, OffsetDateTime time, OffsetDateTime received, String ip,
-                         SecurityEvent.Type type, Integer status) {}
     public record Result(int counted, int late, int future, int alertsUpdated) {}
     public static final class LeaseLost extends RuntimeException {}
 
-    private String query(String name) { return sql.load("detection/" + name + ".sql"); }
 
     @Transactional(timeout=5)
     public Lease claim() {
-        var head = db.query(query("head"), (r,i) -> new Lease(r.getObject(1, UUID.class),
-                r.getObject(2, UUID.class), r.getObject(3, UUID.class), UUID.randomUUID(),
-                r.getInt(4)+1, r.getString(5), r.getLong(6)));
-        if (head.isEmpty()) return null;
-        var job = head.getFirst();
+        tasks.limits();
+        var job = tasks.lockHead().orElse(null);
+        if (job == null) return null;
         if (job.attempt() > 3) {
             // The third worker died. The locked, expired head cannot run a fourth time.
-            check(job, db.update("""
-                    UPDATE detection_task SET status='FAILED',error_code='LEASE_EXPIRED',completed_at=clock_timestamp(),
-                    lease_id=NULL,lease_until=NULL WHERE id=? AND lease_until<=clock_timestamp() AND attempt_count=3
-                    """, job.task()));
+            check(job, tasks.expire(job));
             block(job);
             return null;
         }
-        check(job, db.update(query("claim"), job.token(), job.task()));
+        check(job, tasks.claim(job));
         return job;
     }
 
@@ -69,30 +60,48 @@ public class DetectionQueue {
     }
 
     private State guard(Lease job) {
-        var state = db.query(query("lock"), (r,i) -> new State(r.getLong(1), r.getObject(2, OffsetDateTime.class)),
-                job.source());
-        check(job, state.size());
-        check(job, db.queryForList(query("guard"), UUID.class, job.task(), job.source(), job.batch(),
-                state.getFirst().completed()+1, job.version(), job.attempt(), job.token()).size());
-        return state.getFirst();
+        var state = tasks.lockState(job.source());
+        check(job, state.isPresent() ? 1 : 0);
+        check(job, tasks.guard(job,state.orElseThrow().completed()+1));
+        return state.orElseThrow();
     }
 
     // Called inside the completion transaction too. The row lock fences reclaim until commit or rollback.
     @Transactional(timeout=5)
     public void renew(Lease job) {
-        check(job, db.update(query("renew"), job.task(), job.token()));
+        check(job, tasks.renew(job));
     }
 
     @Transactional(timeout=60)
     public Result complete(Lease job) {
+        return complete(job,new Attempt());
+    }
+
+    public static final class Cancelled extends RuntimeException {}
+    public static final class Attempt implements TransactionSynchronization {
+        private UUID token;
+        private boolean rolledBack;
+        public boolean rolledBack() { return rolledBack; }
+        @Override public void afterCompletion(int status) { rolledBack = status == STATUS_ROLLED_BACK; }
+        @Override public void beforeCommit(boolean readOnly) { checkCancellation(); }
+    }
+
+    private static void checkCancellation() {
+        if (Thread.currentThread().isInterrupted()) throw new Cancelled();
+    }
+
+    @Transactional(timeout=60)
+    public Result complete(Lease job, Attempt attempt) {
+        if (attempt.token != null) throw new IllegalArgumentException();
+        attempt.token = job.token();
+        TransactionSynchronizationManager.registerSynchronization(attempt);
+        checkCancellation();
+        tasks.limits();
         var state = guard(job);
         renew(job);
         if (!DetectionRule.VERSION.equals(job.version())) throw new IllegalStateException("Unknown rule snapshot");
-        var events = db.query(query("events"), (r,i) -> new Event(r.getObject(1, UUID.class),
-                r.getObject(2, OffsetDateTime.class), r.getObject(3, OffsetDateTime.class), r.getString(4),
-                SecurityEvent.Type.valueOf(r.getString(5)), r.getObject(6, Integer.class)), job.batch(), job.source());
-        if (events.size() != db.queryForObject("SELECT accepted_count FROM ingest_batch WHERE id=?",
-                Integer.class, job.batch())) throw new IllegalStateException("Incomplete batch");
+        var events = tasks.events(job);
+        if (events.size() != tasks.accepted(job.batch())) throw new IllegalStateException("Incomplete batch");
         var changes = new ArrayList<Object[]>();
         var windows = new LinkedHashSet<Window>();
         var next = state.watermark();
@@ -104,7 +113,7 @@ public class DetectionQueue {
                 case TOO_LATE -> late++;
                 case FUTURE_EVENT_TIME -> future++;
                 case COUNTED -> {
-                    next = DetectionPolicy.advance(next, e.time());
+                    next = DetectionPolicy.advance(next, e.time(), e.received());
                     for (var rule : DetectionRule.values()) {
                         if (rule.matches(e.type(), e.status()))
                             windows.add(new Window(rule, e.ip(), rule.windowStart(e.time())));
@@ -113,38 +122,65 @@ public class DetectionQueue {
             }
         }
         if (!changes.isEmpty()) {
-            for (int rows : db.batchUpdate("UPDATE security_event SET detection_status=? WHERE id=? AND detection_status='PENDING'", changes))
+            for (int rows : tasks.classify(changes))
                 if (rows != 1) throw new IllegalStateException("Event changed");
         }
         int updated = 0, index = 0;
         for (var window : windows) {
-            if (Thread.currentThread().isInterrupted()) throw new IllegalStateException("Cancelled");
+            checkCancellation();
             if (++index % 16 == 0) renew(job);
             var change = alerts.upsert(job.source(), window.ip(), window.rule(), window.start());
             // AI-003: use AlertChange.id and previous/current counts to enqueue the outbox intent here.
             if (change.isPresent()) updated++;
         }
-        check(job, db.update("""
-                UPDATE source_detection_state SET last_completed_seq=last_completed_seq+1,
-                watermark=?,updated_at=clock_timestamp() WHERE source_id=? AND last_completed_seq=? AND NOT blocked
-                """, next, job.source(), state.completed()));
+        check(job, tasks.advance(job.source(),state,next));
         int counted = events.size()-late-future;
-        check(job, db.update(query("complete"), updated, counted, late, future, job.task(), job.token()));
+        checkCancellation();
+        check(job, tasks.complete(job,updated,counted,late,future));
         return new Result(counted, late, future, updated);
+    }
+
+    public enum Reason { SHUTDOWN_CANCELLED, LOCK_TIMEOUT, STATEMENT_TIMEOUT, DETECTION_ERROR }
+
+    public static Reason reason(Throwable error) {
+        for (Throwable e=error; e!=null; e=e.getCause()) {
+            if (e instanceof Cancelled) return Reason.SHUTDOWN_CANCELLED;
+            if (e instanceof SQLException sql) {
+                if ("55P03".equals(sql.getSQLState())) return Reason.LOCK_TIMEOUT;
+                if ("57014".equals(sql.getSQLState())) return Reason.STATEMENT_TIMEOUT;
+            }
+        }
+        return Reason.DETECTION_ERROR;
+    }
+
+    @Transactional(timeout=5)
+    public void recover(Lease job, Attempt attempt, Reason reason) {
+        if (!attempt.rolledBack() || !job.token().equals(attempt.token)) throw new IllegalArgumentException();
+        tasks.limits();
+        boolean shutdown = reason == Reason.SHUTDOWN_CANCELLED;
+        if ((shutdown || reason == Reason.LOCK_TIMEOUT) && !tasks.refunded(job, shutdown)) {
+            // This path locks only the task. Never acquire state after the task, even on CAS failure.
+            check(job, tasks.release(job, reason.name(), shutdown));
+        } else {
+            fail(job, reason);
+        }
     }
 
     @Transactional(timeout=5)
     public void fail(Lease job) {
+        tasks.limits();
+        fail(job,Reason.DETECTION_ERROR);
+    }
+
+    private void fail(Lease job, Reason reason) {
         guard(job);
         var failure = DetectionPolicy.failure(job.attempt());
-        check(job, db.update(query("fail"), failure.status(), "DETECTION_ERROR", failure.delaySeconds(),
-                job.task(), job.token()));
+        check(job, tasks.fail(job,failure.status(),reason.name(),failure.delaySeconds()));
         if ("FAILED".equals(failure.status())) block(job);
     }
 
     private void block(Lease job) {
-        check(job, db.update("UPDATE source_detection_state SET blocked=true,updated_at=clock_timestamp() WHERE source_id=?",
-                job.source()));
+        check(job, tasks.block(job.source()));
         LOG.warn("SOURCE_BLOCKED task={} source={}", job.task(), job.source());
     }
 }

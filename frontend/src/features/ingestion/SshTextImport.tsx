@@ -1,5 +1,5 @@
+import { useImport } from './useImport'
 import { Button, Spinner } from '@heroui/react'
-import { useMutation } from '@tanstack/react-query'
 import { type FormEvent, useState } from 'react'
 import { QueryFailure } from '../../shared/ui/page'
 import { submission } from './batch'
@@ -14,12 +14,12 @@ const syntheticSample = [
   'Dec  8 07:00:30 demo-host sshd[423]: unsupported sample line',
 ].join('\n')
 
-export function SshTextImport({ onImported }: { onImported: () => Promise<void> }) {
+export function SshTextImport() {
   const [text, setText] = useState('')
   const [sourceKey, setSourceKey] = useState('ssh-text-sample')
   const [year, setYear] = useState('')
   const [zone, setZone] = useState('UTC')
-  const mutation = useMutation({ mutationFn: (send: () => ReturnType<typeof importSshText>) => send(), retry: false, onSuccess: onImported })
+  const mutation = useImport<Awaited<ReturnType<typeof importSshText>>>()
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -48,7 +48,7 @@ export function SshTextImport({ onImported }: { onImported: () => Promise<void> 
       {mutation.isError && <QueryFailure error={mutation.error} retryLabel="重试原导入" retry={() => mutation.mutate(mutation.variables)} />}
       {mutation.isSuccess && (
         <div className="stack-sm">
-          <BatchStatus receipt={mutation.data} refresh={onImported} />
+          <BatchStatus id={mutation.data.batchId} />
           {mutation.data.errors.length > 0 && (
             <ul className="line-errors" aria-label="拒绝原因">
               {mutation.data.errors.map((item) => <li key={item.line}>第 {item.line} 行：{item.reason}</li>)}

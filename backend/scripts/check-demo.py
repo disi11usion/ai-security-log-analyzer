@@ -69,4 +69,12 @@ with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
 alerts = request('/alerts')
 concurrent = [alert for alert in alerts if alert['sourceKey'] == 'concurrent-source']
 assert len(concurrent) == 1 and concurrent[0]['hitCount'] == 6
+# An in-batch watermark advance would incorrectly reject the earlier window in reverse order.
+events = first_window + [dict(event(99), eventTime='2026-12-06T07:10:00Z')]
+for source, ordered in [('forward', events), ('reverse', events[::-1])]:
+    assert ingest(source, ordered) == {'accepted': 6, 'duplicate': 0, 'alertsUpdated': 1}
+pair = [a for a in request('/alerts') if a['sourceKey'] in ('forward','reverse')]
+assert len(pair) == 2 and {a['sourceKey'] for a in pair} == {'forward','reverse'}
+assert len({(a['ruleCode'],a['sourceIp'],a['windowStart'],a['hitCount']) for a in pair}) == 1
+assert pair[0]['hitCount'] == 5
 print('PASS: threshold, evidence, deduplication, window and source boundaries, invalid input rollback, request validation, and concurrent batches.')

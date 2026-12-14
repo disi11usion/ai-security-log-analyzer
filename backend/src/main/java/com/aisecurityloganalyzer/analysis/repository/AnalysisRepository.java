@@ -4,6 +4,7 @@ import com.aisecurityloganalyzer.analysis.model.Analysis.*;
 import com.aisecurityloganalyzer.common.SqlLoader;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.sql.ResultSet;
@@ -48,6 +49,7 @@ public class AnalysisRepository {
         }).optional();
     }
 
+    @Transactional(timeout=5)
     public Optional<Work> claim() {
         statement("expire").update();
         return statement("claim").query((row, index) -> new Work(row.getObject("id", UUID.class),
@@ -56,7 +58,24 @@ public class AnalysisRepository {
                 row.getString("prompt_version"))).optional();
     }
 
+    @Transactional(timeout=3)
+    public boolean renew(Work work) {
+        int rows = statement("renew").param("id",work.id()).param("lease",work.leaseId()).update();
+        if (rows != 1) org.slf4j.LoggerFactory.getLogger(AnalysisRepository.class)
+                .warn("Analysis renewal rejected id={} outcome=LEASE_LOST", work.id());
+        return rows == 1;
+    }
+
+    @Transactional(timeout=5)
     public void complete(Work work, Status status, String reason, Result result) {
+        if (status == Status.SUCCEEDED && jdbc.sql("""
+                SELECT id FROM app_user WHERE id=:actor AND enabled AND auth_version=:version FOR SHARE
+                """).param("actor",work.requestedBy()).param("version",work.authorizationVersion())
+                .query(UUID.class).optional().isEmpty()) {
+            status = Status.SKIPPED;
+            reason = "REQUESTER_REVOKED";
+            result = null;
+        }
         int changed = statement("complete").param("id", work.id()).param("lease", work.leaseId())
                 .param("status", status.name()).param("reason", reason)
                 .param("result", result == null ? null : json.writeValueAsString(result)).update();

@@ -11,8 +11,10 @@ final class DetectionPolicy {
         return Outcome.COUNTED;
     }
 
-    static OffsetDateTime advance(OffsetDateTime previous, OffsetDateTime counted) {
-        return previous == null || counted.isAfter(previous) ? counted : previous;
+    static OffsetDateTime advance(OffsetDateTime previous, OffsetDateTime counted, OffsetDateTime received) {
+        // Clock skew must not shorten the next batch's lateness allowance.
+        var candidate = counted.isAfter(received) ? received : counted;
+        return previous == null || candidate.isAfter(previous) ? candidate : previous;
     }
 
     record Failure(String status, int delaySeconds) {}

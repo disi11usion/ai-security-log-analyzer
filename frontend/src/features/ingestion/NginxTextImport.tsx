@@ -1,5 +1,5 @@
+import { useImport } from './useImport'
 import { Button, Spinner } from '@heroui/react'
-import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
 import { formatTime } from '../../shared/time/format-time'
 import { QueryFailure } from '../../shared/ui/page'
@@ -15,10 +15,10 @@ const sample = [
   '无效的合成示例',
 ].join('\n')
 
-export function NginxTextImport({ onImported }: { onImported: () => Promise<void> }) {
+export function NginxTextImport() {
   const [text, setText] = useState('')
   const [sourceKey, setSourceKey] = useState('nginx-sample')
-  const mutation = useMutation({ mutationFn: (send: () => ReturnType<typeof importNginxText>) => send(), retry: false, onSuccess: onImported })
+  const mutation = useImport<Awaited<ReturnType<typeof importNginxText>>>()
   const result = mutation.data
 
   return (
@@ -26,7 +26,7 @@ export function NginxTextImport({ onImported }: { onImported: () => Promise<void
       event.preventDefault()
       if (text.trim() && !mutation.isPending) mutation.mutate(submission(key => importNginxText({ text, sourceKey: sourceKey.trim() }, key)))
     }}>
-      <p className="muted">粘贴合成的 Combined 格式日志。入库前会移除查询串并脱敏路径。文本重放会重新计数。</p>
+      <p className="muted">粘贴合成的 Combined 格式日志。入库前会移除查询串并脱敏路径。文本没有稳定的外部事件 ID，作为新导入再次提交可能重复入库。</p>
       <div className="fields">
         <label className="field">来源<input required value={sourceKey} onChange={event => setSourceKey(event.target.value)} maxLength={80} /></label>
       </div>
@@ -42,7 +42,7 @@ export function NginxTextImport({ onImported }: { onImported: () => Promise<void
       {mutation.isError && <QueryFailure error={mutation.error} retryLabel="重试原导入" retry={() => mutation.mutate(mutation.variables)} />}
       {result && (
         <div className="stack">
-          <BatchStatus receipt={mutation.data} refresh={onImported} />
+          <BatchStatus id={mutation.data.batchId} />
           {result.errors.length > 0 && (
             <ul className="line-errors" aria-label="Nginx 拒绝原因">
               {result.errors.map(item => <li key={item.line}>第 {item.line} 行：{item.reason}</li>)}

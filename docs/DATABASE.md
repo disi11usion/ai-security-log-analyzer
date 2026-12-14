@@ -153,3 +153,35 @@ ANO-001B 先以合成覆盖标记验证完整、零事件和缺失窗口。LOG-0
 | security_event | batch_id 与 source_id 共同引用接收批次。保留原外部 ID 唯一约束。事件由 PENDING 转为 COUNTED、TOO_LATE 或 FUTURE_EVENT_TIME |
 
 锁顺序及成本见[学习笔记](learning/log-003a-detection-queue.md)。检测使用数据库时钟与 timestamptz。两个部分索引覆盖待执行和租约过期任务，按批次取事件使用 event_batch，窗口复用 security_event_rule_lookup_idx。管理员重试清零当前周期的尝试次数，审计记录保留。逐次尝试的完整历史、积压监控、采集位置和保留策略仍待实现。
+
+## REV-003 · V013–V014
+
+升级前停止旧写入端和消费者，保留备份。在隔离副本升级至 V012，使用只读事务执行 [impact.sql](../backend/src/main/resources/sql/detection/impact.sql)。仅汇总含非法历史记录的来源。分别查看非法历史 COUNTED、已隔离 FUTURE_EVENT_TIME、满足未来时间要求的 TOO_LATE 候选、来源相关告警和分析数。后两项只表示关联，候选迟到可能确实超时，需按原批次和原规则逐一校验。避免导出原始日志。
+
+[V013](../backend/src/main/resources/db/migration/V013__repair_historical_watermarks.sql) 核对当前 watermark 是否恰等于无批次、COUNTED 且超出自身 ingested_at 五分钟的旧事件。根据接收时刻判断能识别今天已不再超前的错误时间。重建取该来源全部合法 COUNTED 的最大时间，包含 V012 后的进度。仅在结果更小或为空时记录 detection_watermark_repair（来源主键、旧值、新值、纠正时间），按旧值条件更新水位和更新时间。空值表示尚无合法基准，下一批仍检查未来时间。正常来源、合法较新或相同水位不变。核对审计行及收发序号、阻塞状态、告警和快照，再恢复写入。
+
+[V014](../backend/src/main/resources/db/migration/V014__worker_recovery_bounds.sql) 为 detection_task 增加 shutdown_refunded 和 contention_refunded，默认 false，管理员新周期重置。alert_analysis 增加 attempt_deadline，历史运行中任务沿用原 lease_until 作为保守截止，重新领取才分配新期限。终态历史不要求补造尝试时间。
+
+本轮隔离样例及[影响报告](plans/REV-003-Reliability-Hardening.md)不能推断用户数据库规模。水位修复没有重分类事件、回放批次或更改告警及分析。旧 COUNTED 仍可能影响窗口和动态证据。若需纠正，先在副本按来源、批次和窗口生成差异清单，区分缺失历史顺序、外部 ID 缺失等不可确定项。经负责人批准后才可追加审计迁移、按版本重建受影响统计并关联旧结果，保留原日志和 AI 快照。
+
+## REV-003 R-2 · V015 接收时间封顶
+
+保持停写，先完成 V013 的非法时间修复。升级前可在 V014 副本中只读执行以下查询核对预计调整的来源。
+
+```sql
+WITH bounds AS (
+    SELECT source_id, max(event_time) AS original,
+           max(least(event_time, ingested_at)) AS capped
+    FROM security_event
+    WHERE detection_status = 'COUNTED'
+      AND event_time <= ingested_at + interval '5 minutes'
+    GROUP BY source_id
+)
+SELECT s.source_id, s.watermark, b.capped
+FROM bounds b JOIN source_detection_state s USING (source_id)
+WHERE s.watermark = b.original AND b.capped < s.watermark;
+```
+
+[V015](../backend/src/main/resources/db/migration/V015__cap_detection_watermarks_at_ingestion.sql) 在同一事务中修正匹配的来源，并把实际更新的来源、旧值、新值和时间写到 detection_watermark_cap。单次下调大于 0 且不超过 5 分钟。核对上述清单和审计行后再启用新 Worker。当前值与合法旧最大值不一致、无合法记录、空水位或另有准时事件支持同一最大值时均不改动。迁移需扫描历史事件，升级耗时随数据量增长。
+
+只改水位和更新时间，不修改批次进度、分类、规则时间窗、告警和分析快照。待执行批次在新版下使用已保存的接收时间，已完成的误迟到记录不会自动恢复。V013 与 V015 审计相互独立，便于区分非法数据修复和策略过渡。
