@@ -33,7 +33,9 @@ public final class AnalysisLeaseChecks {
                 } catch (Exception e) { throw new AssertionError(e); }
                 return claim;
             });
-            if (!tx.execute(status -> first.renew(work))) throw new AssertionError("renew");
+            if (tx.execute(status -> JdbcClient.create(db).sql(sql.load("analysis/renew.sql"))
+                    .param("id", work.id()).param("lease", work.leaseId()).update()) != 1)
+                throw new AssertionError("renew");
             db.update("""
                     INSERT INTO analysis_policy_revision(version,enabled,ssh,requests,errors,minimum_severity,
                         cooldown_seconds,min_hit_increase,per_minute,daily_limit,changed_by)

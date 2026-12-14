@@ -21,7 +21,7 @@ public class AutomationRepository {
         this.sql = sql;
     }
 
-    public record Intent(long id, UUID alertId, long hits, long policyVersion, String ruleCode, long hitCount) {}
+    public record Intent(long id, UUID alertId, long hits, long policyVersion, String ruleCode, long hitCount, int failures, long waitMs) {}
     public record Member(UUID id, String ruleCode, long hitCount) {}
     public record Previous(String groupRevision, String modelVersion, String promptVersion,
                            OffsetDateTime eligibleAt, boolean cooling, UUID alertId, long hitCount) {}

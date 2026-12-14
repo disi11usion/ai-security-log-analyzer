@@ -72,19 +72,11 @@ public class AnalysisRepository {
         return statement("claim").query((row, index) -> new Work(row.getObject("id", UUID.class),
                 row.getObject("lease_id", UUID.class), row.getObject("requested_by", UUID.class),
                 row.getLong("authorization_version"), snapshot(row), row.getString("model_version"),
-                row.getString("prompt_version"),row.getObject("policy_version",Long.class))).optional();
-    }
-
-    @Transactional(timeout=3)
-    public boolean renew(Work work) {
-        int rows = statement("renew").param("id",work.id()).param("lease",work.leaseId()).update();
-        if (rows != 1) org.slf4j.LoggerFactory.getLogger(AnalysisRepository.class)
-                .warn("Analysis renewal rejected id={} outcome=LEASE_LOST", work.id());
-        return rows == 1;
+                row.getString("prompt_version"),row.getObject("policy_version",Long.class), row.getLong("wait_ms"), row.getInt("attempt"))).optional();
     }
 
     @Transactional(timeout=5)
-    public void complete(Work work, Status status, String reason, Result result) {
+    public boolean complete(Work work, Status status, String reason, Result result) {
         if (status == Status.SUCCEEDED && work.automatic() && !policyActive(work)) {
             status = Status.SKIPPED;
             reason = "POLICY_CHANGED";
@@ -105,6 +97,7 @@ public class AnalysisRepository {
             org.slf4j.LoggerFactory.getLogger(AnalysisRepository.class)
                     .warn("Analysis completion rejected id={} outcome=LEASE_LOST", work.id());
         }
+        return changed == 1;
     }
 
     public boolean policyActive(Work work) {

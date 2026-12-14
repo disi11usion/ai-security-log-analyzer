@@ -432,21 +432,26 @@ INIT-005 仍作为历史数据库设计参考。REV-001 的新增决策及待审
 
 合成 SSH 试运行使用 CompatibleChatModel 提取最终内容，再依次经过 ModelAssessmentValidator、AnalysisAssembler 和原 AnalysisOutputValidator。外层回执先结算，模型契约与业务对象独立版本管理。Web、定时任务、历史记录、数据库和前端契约不变。仅独立评估进程可选择写入本地响应，ChatReplay 通过独立 main 读取，不启动应用。参阅 [ADR-004](adr/ADR-004-Cloud-AI-Egress-and-Usage-Ledger.md)。
 
-## REV-003 · 任务生命周期与数据访问
+## REV-003 / REV-004 · 任务生命周期与数据访问
 
-[WorkerPool](../backend/src/main/java/com/aisecurityloganalyzer/common/WorkerPool.java) 为每个 Web Worker 独立创建固定延迟消费者，ApplicationReadyEvent 仅启动一次。线程空闲才领取一条，工作完成后再等待，队列积压留在 PostgreSQL。单次 RuntimeException 记录受控类型并继续。非 Web 评估不启动消费者。
+[WorkerPool](../backend/src/main/java/com/aisecurityloganalyzer/common/WorkerPool.java) 为各组保留固定数量的调度槽。[WorkerLifecycle](../backend/src/main/java/com/aisecurityloganalyzer/common/WorkerLifecycle.java) 在 ApplicationReadyEvent 后启动一次。每槽用具名虚拟线程错峰等待，每轮再启动独立虚拟线程。通过统一准入检查后才执行 runOne，至多领取一条，等本轮退出后再计下次延迟。积压留在 PostgreSQL。拒绝启动不会领取，单次 RuntimeException 记录受控类型并继续。详见 [ADR-011](adr/ADR-011-Virtual-Thread-Execution.md)。
 
-| 配置前缀 | 默认及最大线程数 | 默认延迟 |
+Web 默认启用 Boot 虚拟线程和进程保活，HTTP 与默认执行器由框架管理。非 Web 入口在配置绑定后关闭保活，不启动消费者。后台轮次禁用线程变量继承，显式指定应用类加载器，事务与身份检查仍由各业务模块负责。
+
+| 配置前缀 | 默认及最大在途轮次 | 默认延迟 |
 |---|---:|---:|
 | detection.worker | 2 | 250 ms |
+| analysis-dispatch.worker | 1 | 250 ms |
 | analysis.worker | 1 | 500 ms |
 | vector-index.worker | 1 | 500 ms |
 
-各前缀支持 threads（至少 1）、delay-ms（100–10000）、grace-ms（100–30000，默认 10000）。按默认 Hikari 容量 10 预留请求及续租余量，限制模型并发。线程隔离无法保证连接池、数据库或模型供应商的资源隔离，容量须经 PERF-001 验证。
+各前缀支持 threads（至少 1）、delay-ms（100–10000）、grace-ms（100–30000，默认 10000）。Web 总连接预算默认 10。RenewalCapacity 在主池初始化前预留 1 个，AnalysisRenewal 使用独立 Hikari 池和事务，仅执行续租 SQL。默认普通池 9，专用池 1。线程隔离无法保证连接池、数据库或模型供应商的资源隔离，容量须经 PERF-001 验证。
 
-Spring 销毁依赖方早于被依赖方。Worker 构造依赖服务和 Repository，后者依赖 JDBC 与数据源。各自 @PreDestroy 先停接，再排空，超时请求中断，最多再等 12 秒。若调用无视中断，记录 DRAIN_TIMEOUT，不能保证退出前补偿，交由租约恢复。检测回滚后释放和锁顺序见 [ADR-003](adr/ADR-003-PostgreSQL-Jobs-and-Detection-Ordering.md)。[数据访问规范](engineering/DATA_ACCESS_GUIDELINES.md)与[前端规范](engineering/FRONTEND_SERVER_STATE_GUIDELINES.md)约束后续模块。
+ContextClosedEvent 统一关闭领取资格并唤醒空闲槽。SmartLifecycle 与 Tomcat 在同一优雅停机阶段排空，Spring 每阶段等待配置为 45 秒。后台按同一时间起点和各组宽限请求中断，再给每组最多 12 秒清理，销毁回调兜底。若调用无视中断，记录 DRAIN_TIMEOUT，不能保证退出前补偿，交由租约恢复。检测回滚后释放和锁顺序见 [ADR-003](adr/ADR-003-PostgreSQL-Jobs-and-Detection-Ordering.md)。[数据访问规范](engineering/DATA_ACCESS_GUIDELINES.md)与[前端规范](engineering/FRONTEND_SERVER_STATE_GUIDELINES.md)约束后续模块。
 
-分析在领取事务提交后执行检索与 Mock，运行期间独立续租，阶段间检查，丢失所有权停止后续工作。真实模型调用仍禁止进入普通任务。数据库拒写不保证外部请求只发生一次，取消或过期也可能已经计费。放行前须为每次逻辑调用定义跨重领稳定的身份，先核对预算预留、发送状态和供应商凭证，UNKNOWN 保留预留并人工对账，不得无条件重发。详见 ADR-004。
+分析在领取事务提交后执行检索与 Mock，运行期间独立续租，阶段间检查，丢失所有权停止后续工作。LeasePulse 用可中断锁串行化定时续租和阶段检查。关闭先标记，锁外中断并限时等待。未退出的心跳阻止该槽开始下一次分析。EmbeddingInvoker 先非阻塞取得许可，再用具名虚拟线程执行每个调用。超时会取消 Future，只有外层实际退出或提交被拒绝才归还许可。索引续租、READY 和失败更新先锁行，再校验状态、令牌及数据库实时时间。详见[运行验证与指标](evaluation/rev-004-runtime.md)。
+
+真实模型调用仍禁止进入普通任务。数据库拒写不保证外部请求只发生一次，取消或过期也可能已经计费。放行前须为每次逻辑调用定义跨重领稳定的身份，先核对预算预留、发送状态和供应商凭证，UNKNOWN 保留预留并人工对账，不得无条件重发。详见 ADR-004。
 
 ## REP-001 候选 · SSE 通知（仅设计）
 

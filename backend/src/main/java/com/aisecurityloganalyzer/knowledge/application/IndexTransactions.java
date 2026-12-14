@@ -32,16 +32,17 @@ class IndexTransactions {
         return true;
     }
 
+    enum Publication { READY, STALE, LOST }
+
     @Transactional
-    void publish(Claimed job) {
+    Publication publish(Claimed job) {
         indexes.lockCatalog();
         if (!isCurrent(job)) {
-            indexes.fail(job, "STALE_DOCUMENT", false);
-            return;
+            return indexes.fail(job, "STALE_DOCUMENT", false) ? Publication.STALE : Publication.LOST;
         }
-        if (indexes.ready(job)) {
-            indexes.publish(job);
-        }
+        if (!indexes.ready(job)) return Publication.LOST;
+        indexes.publish(job);
+        return Publication.READY;
     }
 
     boolean isCurrent(Claimed job) {

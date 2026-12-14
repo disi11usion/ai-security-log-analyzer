@@ -10,6 +10,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
 
+
 @Component
 @ConditionalOnWebApplication
 class IntentWorker extends WorkerPool {
@@ -28,14 +29,17 @@ class IntentWorker extends WorkerPool {
 
     @Override protected void runOne() {
         try {
-            tx.executeWithoutResult(status -> store.next().ifPresent(intent -> {
+            var dispatched = tx.execute(status -> store.next().map(intent -> {
                 try {
-                    automation.schedule(intent);
+                    claimed(intent.waitMs(), intent.failures() > 0, () -> automation.schedule(intent));
+                    return intent;
                 } catch (RuntimeException problem) {
                     throw new DispatchFailure(intent.id(), problem);
                 }
             }));
+            if (dispatched != null && dispatched.isPresent()) record(Outcome.COMPLETED);
         } catch (DispatchFailure failure) {
+            record(Outcome.FAILED);
             LoggerFactory.getLogger(getClass()).warn("DISPATCH_ERROR intent={} cause={}",
                     failure.id, failure.getCause().getClass().getSimpleName());
             if (!Thread.currentThread().isInterrupted()) tx.executeWithoutResult(status -> store.failed(failure.id));

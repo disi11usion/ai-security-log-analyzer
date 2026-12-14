@@ -51,7 +51,7 @@ public final class Analysis {
     public record Page(List<Summary> items, int page, int size, boolean hasNext, Decision automation) { }
 
     public record Work(UUID id, UUID leaseId, UUID requestedBy, long authorizationVersion, Snapshot snapshot,
-                       String modelVersion, String promptVersion, Long policyVersion) {
+                       String modelVersion, String promptVersion, Long policyVersion, long waitMs, int attempt) {
         public boolean automatic() { return policyVersion != null; }
     }
 }

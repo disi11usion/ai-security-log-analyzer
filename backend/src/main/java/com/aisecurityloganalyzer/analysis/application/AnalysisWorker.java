@@ -1,20 +1,24 @@
 package com.aisecurityloganalyzer.analysis.application;
 
 import com.aisecurityloganalyzer.analysis.model.Analysis.*;
+import com.aisecurityloganalyzer.analysis.repository.AnalysisRenewal;
 import com.aisecurityloganalyzer.analysis.repository.AnalysisRepository;
 import com.aisecurityloganalyzer.auth.repository.UserAccountRepository;
+import com.aisecurityloganalyzer.common.WorkerPool;
 import com.aisecurityloganalyzer.knowledge.application.KnowledgeRetrieval;
 import com.aisecurityloganalyzer.knowledge.model.Retrieval;
 import com.aisecurityloganalyzer.model.FixtureLedger;
+import io.micrometer.core.instrument.Gauge;
+import io.micrometer.core.instrument.MeterRegistry;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
-import com.aisecurityloganalyzer.common.WorkerPool;
 import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Component;
 
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 
 @Component
@@ -22,6 +26,8 @@ import java.util.stream.Collectors;
 class AnalysisWorker extends WorkerPool {
     private static final Logger LOGGER = LoggerFactory.getLogger(AnalysisWorker.class);
     private final AnalysisRepository jobs;
+    private final AnalysisRenewal renewal;
+    private LeasePulse previous;
     private final UserAccountRepository accounts;
     private final KnowledgeRetrieval retrieval;
     private final AnalysisContextBuilder contexts;
@@ -29,12 +35,15 @@ class AnalysisWorker extends WorkerPool {
     private final AnalysisModel model;
     private final AnalysisOutputValidator validator;
     private final boolean enabled;
+    private final AtomicInteger activeCalls = new AtomicInteger();
 
-    AnalysisWorker(AnalysisRepository jobs, UserAccountRepository accounts, KnowledgeRetrieval retrieval,
+    AnalysisWorker(AnalysisRepository jobs, AnalysisRenewal renewal, UserAccountRepository accounts, KnowledgeRetrieval retrieval,
                    AnalysisContextBuilder contexts, SecurityQueryBuilder queries, AnalysisModel model, AnalysisOutputValidator validator,
+                   MeterRegistry registry,
                    @Value("${analysis.mock.enabled:true}") boolean enabled, Environment env) {
         super("analysis",1,500,env);
         this.jobs = jobs;
+        this.renewal = renewal;
         this.accounts = accounts;
         this.retrieval = retrieval;
         this.contexts = contexts;
@@ -42,14 +51,20 @@ class AnalysisWorker extends WorkerPool {
         this.model = model;
         this.validator = validator;
         this.enabled = enabled;
+        Gauge.builder("provider.active", activeCalls, AtomicInteger::get).tag("kind", "chat").register(registry);
     }
 
     @Override protected void runOne() {
-        jobs.claim().ifPresent(this::analyze);
+        // One analysis slot. Never replace a heartbeat which ignored cancellation.
+        if (previous != null && previous.alive()) return;
+        previous = null;
+        jobs.claim().ifPresent(work -> claimed(work.waitMs(), work.attempt() > 1, () -> analyze(work)));
     }
 
     private void analyze(Work work) {
-        try (var pulse = new LeasePulse(() -> jobs.renew(work))) {
+        var pulse = new LeasePulse(() -> renewal.renew(work.id(), work.leaseId()));
+        previous = pulse;
+        try (pulse) {
             if (!authorized(work)) {
                 skip(work, work.automatic() ? "POLICY_CHANGED" : "REQUESTER_REVOKED");
                 return;
@@ -99,7 +114,14 @@ class AnalysisWorker extends WorkerPool {
                 skip(work, work.automatic() ? "POLICY_CHANGED" : "REQUESTER_REVOKED");
                 return;
             }
-            String raw = model.analyze(context.input());
+            if (Thread.currentThread().isInterrupted()) throw new LeasePulse.Lost();
+            String raw;
+            activeCalls.incrementAndGet();
+            try {
+                raw = model.analyze(context.input());
+            } finally {
+                activeCalls.decrementAndGet();
+            }
             pulse.checkpoint();
             Output output = validator.validate(raw, snapshot, context.input());
             Set<String> usedAliases = output.knowledgeReferences().stream().map(Reference::alias).collect(Collectors.toSet());
@@ -110,9 +132,10 @@ class AnalysisWorker extends WorkerPool {
                 return;
             }
             pulse.finish();
-            jobs.complete(work, Status.SUCCEEDED, null, new Result(matches.outcome().name(),
+            complete(work, Status.SUCCEEDED, null, new Result(matches.outcome().name(),
                     matches.space() == null ? null : matches.space().id(), used, output, context.citations(), context.input().limitations()));
         } catch (LeasePulse.Lost lost) {
+            record(Outcome.LOST);
             LOGGER.warn("Analysis id={} LEASE_LOST",work.id());
         } catch (FixtureLedger.BudgetDenied denied) {
             skip(work, "BUDGET_DENIED");
@@ -122,6 +145,8 @@ class AnalysisWorker extends WorkerPool {
             if (Thread.currentThread().isInterrupted()) return;
             LOGGER.warn("Analysis failed for {} ({})", work.id(), unavailable.getClass().getSimpleName());
             fail(work, "ANALYSIS_FAILED");
+        } finally {
+            if (!pulse.alive()) previous = null;
         }
     }
 
@@ -130,11 +155,16 @@ class AnalysisWorker extends WorkerPool {
                 : accounts.isSessionCurrent(work.requestedBy(),work.authorizationVersion());
     }
 
+    private void complete(Work work, Status status, String reason, Result result) {
+        boolean updated = jobs.complete(work, status, reason, result);
+        record(!updated ? Outcome.LOST : status == Status.FAILED ? Outcome.FAILED : Outcome.COMPLETED);
+    }
+
     private void skip(Work work, String reason) {
-        jobs.complete(work, Status.SKIPPED, reason, null);
+        complete(work, Status.SKIPPED, reason, null);
     }
 
     private void fail(Work work, String reason) {
-        jobs.complete(work, Status.FAILED, reason, null);
+        complete(work, Status.FAILED, reason, null);
     }
 }

@@ -124,10 +124,16 @@ def check_suite(env, jar, suite, work, server_port):
         finally:
             app.terminate()
             try:
-                app.wait(15)
+                app.wait(50)
             except subprocess.TimeoutExpired:
                 app.kill()
                 app.wait()
+                raise
+            if os.name == 'posix' and sys.exc_info()[0] is None:
+                diagnostics = log.read_text()
+                assert 'WORKERS_STOPPED' in diagnostics
+                assert not any(marker in diagnostics for marker in
+                               ('DRAIN_TIMEOUT', 'WORKER_SLOT_LOST', 'POLL_START_FAILED'))
 
 
 @contextmanager
@@ -147,6 +153,22 @@ def postgres(env, work, service):
         yield env['PGPORT']
     finally:
         run(env, 'pg_ctl', '-m', 'fast', '-w', 'stop')
+
+
+def check_runtime(env, jar):
+    database = 'auth_test_rev004'
+    run(env, 'createdb', database)
+    local = dict(env, SERVER_ADDRESS='127.0.0.1',
+                 DATABASE_URL=f"jdbc:postgresql://127.0.0.1:{env['PGPORT']}/{database}",
+                 DATABASE_USERNAME=env['PGUSER'], DATABASE_PASSWORD=env['PGPASSWORD'])
+    web = run(local, 'java', f'-Dloader.path={TARGET / "test-classes"}',
+              '-Dloader.main=com.aisecurityloganalyzer.common.RuntimeChecks',
+              '-cp', jar, 'org.springframework.boot.loader.launch.PropertiesLauncher', timeout=60)
+    assert 'REV004_WEB_PASS' in web and 'WORKERS_STOPPED slots=5' in web
+    assert not any(marker in web for marker in ('DRAIN_TIMEOUT', 'WORKER_SLOT_LOST', 'POLL_ERROR',
+                                                 'POLL_START_FAILED'))
+    cli = run(local, 'java', '-jar', jar, '--spring.main.web-application-type=none', timeout=40)
+    assert 'Started SecurityLogAnalyzerApplication' in cli and 'WORKERS_STOPPED' not in cli
 
 
 def check_cloudflare(env, jar):
@@ -214,6 +236,11 @@ def main():
                    NO_PROXY='127.0.0.1', LANG='C')
         with postgres(env, work, args.ci_service) as server_port:
             run_suites(env, jar, work, server_port, report)
+            assert run(env, sys.executable, BACKEND / 'scripts/check-index-fence.py') == 'INDEX_FENCE_PASS'
+            print('REV004 locked index renew, publish and failure fencing PASS', file=report)
+            check_runtime(env, jar)
+            print('REV004 virtual HTTP, executor, shutdown and CLI exit PASS')
+            print('REV004 virtual HTTP, executor, shutdown and CLI exit PASS', file=report)
             run(env, 'createdb', 'auth_test_rev003')
             result = run(env, 'java', f'-Dloader.path={TARGET / "test-classes"}',
                          '-Dloader.main=com.aisecurityloganalyzer.detection.repository.ReliabilityChecks',

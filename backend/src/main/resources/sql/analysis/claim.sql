@@ -10,4 +10,5 @@ SET status = 'RUNNING', lease_id = gen_random_uuid(), lease_until = clock_timest
     attempt = attempt + 1
 FROM candidate WHERE job.id = candidate.id
 RETURNING job.id, job.lease_id, job.requested_by, job.authorization_version, job.evidence_snapshot,
-          job.model_version, job.prompt_version, job.policy_version
+          job.model_version, job.prompt_version, job.policy_version, job.attempt,
+          extract(epoch FROM clock_timestamp()-job.created_at)*1000 AS wait_ms
