@@ -50,8 +50,8 @@ class AnalysisWorker extends WorkerPool {
 
     private void analyze(Work work) {
         try (var pulse = new LeasePulse(() -> jobs.renew(work))) {
-            if (!accounts.isSessionCurrent(work.requestedBy(), work.authorizationVersion())) {
-                skip(work, "REQUESTER_REVOKED");
+            if (!authorized(work)) {
+                skip(work, work.automatic() ? "POLICY_CHANGED" : "REQUESTER_REVOKED");
                 return;
             }
             if (!enabled) {
@@ -65,6 +65,16 @@ class AnalysisWorker extends WorkerPool {
             Snapshot snapshot = work.snapshot();
             if (snapshot.events().isEmpty()) {
                 skip(work, "NO_EVIDENCE");
+                return;
+            }
+            if (work.automatic() && !(model instanceof MockAnalysisModel)) {
+                skip(work, "MOCK_REQUIRED");
+                return;
+            }
+            String verdict = jobs.admit(work);
+            if ("LEASE_LOST".equals(verdict)) throw new LeasePulse.Lost();
+            if (!"ALLOWED".equals(verdict)) {
+                skip(work,verdict);
                 return;
             }
             var query = queries.build(snapshot);
@@ -84,19 +94,19 @@ class AnalysisWorker extends WorkerPool {
                 default -> { }
             }
             var context = contexts.build(snapshot, matches.items());
-            if (!accounts.isSessionCurrent(work.requestedBy(), work.authorizationVersion())) {
-                skip(work, "REQUESTER_REVOKED");
+            pulse.checkpoint();
+            if (!authorized(work)) {
+                skip(work, work.automatic() ? "POLICY_CHANGED" : "REQUESTER_REVOKED");
                 return;
             }
-            pulse.checkpoint();
             String raw = model.analyze(context.input());
             pulse.checkpoint();
             Output output = validator.validate(raw, snapshot, context.input());
             Set<String> usedAliases = output.knowledgeReferences().stream().map(Reference::alias).collect(Collectors.toSet());
             var used = context.citations().stream().map(ContextCitation::citation)
                     .filter(c -> usedAliases.contains(c.alias())).toList();
-            if (!accounts.isSessionCurrent(work.requestedBy(), work.authorizationVersion())) {
-                skip(work, "REQUESTER_REVOKED");
+            if (!authorized(work)) {
+                skip(work, work.automatic() ? "POLICY_CHANGED" : "REQUESTER_REVOKED");
                 return;
             }
             pulse.finish();
@@ -113,6 +123,11 @@ class AnalysisWorker extends WorkerPool {
             LOGGER.warn("Analysis failed for {} ({})", work.id(), unavailable.getClass().getSimpleName());
             fail(work, "ANALYSIS_FAILED");
         }
+    }
+
+    private boolean authorized(Work work) {
+        return work.automatic() ? jobs.policyActive(work)
+                : accounts.isSessionCurrent(work.requestedBy(),work.authorizationVersion());
     }
 
     private void skip(Work work, String reason) {

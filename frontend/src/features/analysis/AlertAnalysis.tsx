@@ -11,8 +11,12 @@ const statusLabels: Record<AnalysisStatus, string> = {
   PENDING: '等待分析', RUNNING: '分析中', SUCCEEDED: '已完成', FAILED: '分析失败', SKIPPED: '已跳过',
 }
 const reasons: Record<string, string> = {
+  POLICY_CHANGED: '策略已更新或关闭，旧任务已跳过。', RATE_LIMITED: '已达到每分钟分析上限。',
+  MOCK_REQUIRED: '自动分析仅支持本地 Mock。', FILTERED: '当前规则或严重度不在自动分析范围内。',
+  BELOW_DELTA: '新增命中未达到再次分析的门槛。', DISPATCH_ERROR: '调度暂时失败。',
+  DUPLICATE: '相同证据已有分析记录。', SUPERSEDED: '证据已更新，由最新修订处理。',
   REQUESTER_REVOKED: '发起者权限已变更。', MODEL_DISABLED: 'Mock 分析已停用。', NO_EVIDENCE: '该告警没有可用的日志证据。',
-  BUDGET_DENIED: '检索未取得调用预算。', RETRIEVAL_UNAVAILABLE: '知识检索暂不可用。',
+  BUDGET_DENIED: '本次分析未取得调用预算。', RETRIEVAL_UNAVAILABLE: '知识检索暂不可用。',
   INVALID_MODEL_OUTPUT: '分析结果未通过结构或引用校验。', LEASE_EXHAUSTED: '任务恢复次数已达上限。',
   CONFIG_VERSION_UNAVAILABLE: '该任务所用的模型或上下文版本已不可用。', ANALYSIS_FAILED: '分析暂不可用。',
 }
@@ -21,17 +25,23 @@ const active = (status: AnalysisStatus) => status === 'PENDING' || status === 'R
 export function AlertAnalysis({ alertId }: { alertId: string }) {
   const [page, setPage] = useState(0)
   const [selected, setSelected] = useState('')
-  const request = useRef<string | null>(null)
+  const request = useRef<{ key: string; parentId?: string } | null>(null)
   const client = useQueryClient()
   const history = useQuery({
     queryKey: [...analysisKey, alertId, 'history', page],
     queryFn: ({ signal }) => listAnalyses(alertId, page, signal),
-    refetchInterval: query => query.state.status !== 'error' && query.state.data?.items.some(row => active(row.status)) ? 1000 : false,
+    refetchInterval: query => {
+      const page = query.state.data
+      if (!page || query.state.error) return false
+      if (page.items.some(row => active(row.status))) return 1000
+      if (page.automation?.state !== 'PENDING') return false
+      return page.automation.reason === 'COOLDOWN' ? 15000 : 1500
+    },
   })
   const start = useMutation({
     mutationFn: () => {
-      request.current ??= crypto.randomUUID()
-      return startAnalysis(alertId, request.current)
+      request.current ??= { key: crypto.randomUUID(), parentId: id || undefined }
+      return startAnalysis(alertId, request.current.key, request.current.parentId)
     },
     onSuccess: row => {
       request.current = null
@@ -53,6 +63,7 @@ export function AlertAnalysis({ alertId }: { alertId: string }) {
     setSelected('')
     setPage(next)
   }
+  const decision = history.data?.automation
   const hasHistory = !!history.data?.items.length
   const running = history.data?.items.some(row => active(row.status)) ||
     (detail.data && active(detail.data.summary.status))
@@ -61,10 +72,15 @@ export function AlertAnalysis({ alertId }: { alertId: string }) {
       <div className="sub-head">
         <h3 id="analysis-title">分析记录</h3>
         <Button isDisabled={running || history.isPending} onPress={() => start.mutate()} isPending={start.isPending}>
-          <Sparkles size={15} aria-hidden />{running ? '分析中' : hasHistory ? '重新分析' : '开始分析'}
+          <Sparkles size={15} aria-hidden />{running ? '分析中' : start.isError ? '重试原请求' : hasHistory ? '重新分析' : '开始分析'}
         </Button>
       </div>
       <p className="muted">默认使用本地 Mock。分析建议需人工复核，不会自动执行处置。</p>
+      {decision && decision.state !== 'QUEUED' && decision.reason !== 'POLICY_DISABLED' &&
+        <Notice tone={decision.state === 'FAILED' ? 'error' : 'info'}>
+          自动分析 · {decision.reason === 'COOLDOWN' ? '冷却至 ' + formatTime(decision.availableAt) + ' UTC'
+            : decision.state === 'PENDING' ? '等待调度' : reasons[decision.reason ?? ''] ?? '本次未触发'}
+        </Notice>}
       {start.isError && <Notice tone="error">{start.error.message}</Notice>}
       {history.isPending && <Loading label="正在加载分析历史" />}
       {history.isError && <QueryFailure error={history.error} retry={history.refetch} />}
@@ -74,7 +90,7 @@ export function AlertAnalysis({ alertId }: { alertId: string }) {
           <label className="field" style={{ flex: '1 1 14rem' }}>发起时间（UTC）
             <select value={history.data.items.some(row => row.id === id) ? id : ''} onChange={event => setSelected(event.target.value)}>
               {!history.data.items.some(row => row.id === id) && <option value="">正在更新历史</option>}
-              {history.data.items.map(row => <option key={row.id} value={row.id}>{formatTime(row.createdAt)} · {statusLabels[row.status]}</option>)}
+              {history.data.items.map(row => <option key={row.id} value={row.id}>{formatTime(row.createdAt)} · {row.triggerKind === 'AUTO' ? '自动' : '人工'} · {statusLabels[row.status]}</option>)}
             </select>
           </label>
           {page > 0 || history.data.hasNext ? <div className="row" style={{ alignSelf: 'end' }}>
@@ -108,6 +124,9 @@ function AnalysisResult({ detail }: { detail: AnalysisDetail }) {
         </span>
         <span className="provenance">规则命中 {evidence.hitCount} 条 · 样本 {evidence.events.length} 条</span>
       </div>
+      <p className="muted">{summary.triggerKind === 'AUTO'
+        ? `自动分析 · 策略 v${summary.policyVersion} · 关联 ${summary.memberCount} 条告警 · 主规则 ${evidence.ruleCode}`
+        : summary.parentId ? '人工重分析 · 原记录 ' + summary.parentId : '人工分析'}</p>
       <div className="run-meta">
         <span><Cpu size={15} aria-hidden />模型 {summary.modelVersion}</span>
         <span><FileText size={15} aria-hidden />提示词 {summary.promptVersion}</span>

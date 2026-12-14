@@ -103,6 +103,7 @@ public class ReliabilityChecks {
             WHERE source_key IN ('skew','tie') AND watermark='2020-01-01 00:05Z'
             """,Integer.class)==2);
         migrate("015");
+        migrate("016");
         check(db.queryForObject("SELECT count(*) FROM detection_watermark_cap",Integer.class)==1);
         check(db.queryForObject("""
             SELECT count(*) FROM source_detection_state s JOIN log_source l ON l.id=s.source_id

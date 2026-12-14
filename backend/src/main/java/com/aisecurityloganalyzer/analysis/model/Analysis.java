@@ -42,12 +42,16 @@ public final class Analysis {
     public record ContextCitation(Citation citation, int originalEnd, boolean truncated) { }
 
     public record Summary(UUID id, UUID alertId, Status status, String reasonCode, String evidenceFingerprint,
-                          String modelVersion, String promptVersion, OffsetDateTime createdAt, OffsetDateTime completedAt) { }
+                          String modelVersion, String promptVersion, OffsetDateTime createdAt, OffsetDateTime completedAt,
+                          String triggerKind, Long policyVersion, UUID parentId, UUID groupId, int memberCount) { }
 
     public record Detail(Summary summary, Snapshot evidence, Result result, List<String> unavailableKnowledgeAliases) { }
 
-    public record Page(List<Summary> items, int page, int size, boolean hasNext) { }
+    public record Decision(String state, String reason, long policyVersion, UUID analysisId, OffsetDateTime availableAt) { }
+    public record Page(List<Summary> items, int page, int size, boolean hasNext, Decision automation) { }
 
     public record Work(UUID id, UUID leaseId, UUID requestedBy, long authorizationVersion, Snapshot snapshot,
-                       String modelVersion, String promptVersion) { }
+                       String modelVersion, String promptVersion, Long policyVersion) {
+        public boolean automatic() { return policyVersion != null; }
+    }
 }

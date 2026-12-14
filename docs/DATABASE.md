@@ -185,3 +185,19 @@ WHERE s.watermark = b.original AND b.capped < s.watermark;
 [V015](../backend/src/main/resources/db/migration/V015__cap_detection_watermarks_at_ingestion.sql) 在同一事务中修正匹配的来源，并把实际更新的来源、旧值、新值和时间写到 detection_watermark_cap。单次下调大于 0 且不超过 5 分钟。核对上述清单和审计行后再启用新 Worker。当前值与合法旧最大值不一致、无合法记录、空水位或另有准时事件支持同一最大值时均不改动。迁移需扫描历史事件，升级耗时随数据量增长。
 
 只改水位和更新时间，不修改批次进度、分类、规则时间窗、告警和分析快照。待执行批次在新版下使用已保存的接收时间，已完成的误迟到记录不会自动恢复。V013 与 V015 审计相互独立，便于区分非法数据修复和策略过渡。
+
+## AI-003 · V016 自动分析
+
+[V016](../backend/src/main/resources/db/migration/V016__automatic_analysis.sql) 只追加迁移。升级前停止旧版消费者与写入端，旧版分析 Worker 无法处理没有请求账号的自动任务。历史记录默认 MANUAL，不回填自动意图。
+
+| 表 | 约束与用途 |
+|---|---|
+| analysis_policy_revision / analysis_policy | 初始 v1 关闭。单组织指针 id=1，变更锁定账号和策略版本，追加修订与更新指针同事务完成 |
+| analysis_intent | 批次与告警唯一，保留原始计数变化、策略版本、任务 ID 或跳过原因。按可用时间、ID 取队首，按告警查询最近决策 |
+| alert_analysis | MANUAL 必须有账号及权限版本，可引用父记录。AUTO 禁止携带账号、权限和父记录，必须有关联组、修订指纹和策略版本。组、修订、模型和提示版本部分唯一 |
+| analysis_member | 每次自动任务保存成员告警 ID 与当时命中数，按成员查询可定位同一任务。主告警完整证据快照另存于 alert_analysis |
+| analysis_admission | 租约 UUID 唯一。每次通过配额检查的分析尝试计一次，人工使用账号 ID，自动主体为 NULL。独立于模型供应商账本 |
+
+自动与人工合计最多同时持有 1 个有效分析租约，每分钟 120 次、UTC 日 20000 次、月 200000 次。每个人工账号每分钟 60 次。自动主体按管理员设定的分钟和 UTC 日上限，日上限允许为零。领取和准入使用不同的 PostgreSQL 事务级建议锁 1003001、1003002。准入在获得锁后以新的语句读取已提交用量。一次准入覆盖本地检索和最多一次 Mock 推理，失败不退还。操作次数不能用于估算供应商 Token 或费用。
+
+已有证据只追加的前提使规则版本固定时的成员命中数可用于识别更新。未来引入删除、等量替换或统计信号时，应引入显式证据修订号。来源、窗口、触发结果与任务保留见 [AI-003](learning/ai-003-automatic-analysis.md)。

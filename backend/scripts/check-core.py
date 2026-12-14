@@ -181,7 +181,7 @@ def check_cloudflare(env, jar):
 def run_suites(env, jar, work, server_port, report):
     started = time.monotonic()
     # Use isolated databases and at most two concurrent application JVMs.
-    suites = ('detection', 'vector-retrieval', 'chat-analysis', 'mock-analysis', 'demo', 'nginx', 'ssh-text', 'log-explorer', 'auth')
+    suites = ('automation', 'detection', 'vector-retrieval', 'chat-analysis', 'mock-analysis', 'demo', 'nginx', 'ssh-text', 'log-explorer', 'auth')
     failures = []
     with ThreadPoolExecutor(max_workers=2) as pool:
         tasks = {pool.submit(check_suite, env, jar, suite, work / suite, server_port): suite for suite in suites}

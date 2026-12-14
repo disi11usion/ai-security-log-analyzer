@@ -130,8 +130,11 @@ public class DetectionQueue {
             checkCancellation();
             if (++index % 16 == 0) renew(job);
             var change = alerts.upsert(job.source(), window.ip(), window.rule(), window.start());
-            // AI-003: use AlertChange.id and previous/current counts to enqueue the outbox intent here.
-            if (change.isPresent()) updated++;
+            if (change.isPresent()) {
+                if (tasks.recordIntent(job.batch(),change.get()) != 1)
+                    throw new IllegalStateException("Missing analysis intent");
+                updated++;
+            }
         }
         check(job, tasks.advance(job.source(),state,next));
         int counted = events.size()-late-future;

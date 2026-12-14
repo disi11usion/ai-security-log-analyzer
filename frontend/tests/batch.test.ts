@@ -59,7 +59,7 @@ test('cached receipt prevents immediate duplicate GET and admin retry resets tra
   client.clear()
 })
 
-test('read failure only retries GET, shared transition refreshes two prefixes once', async () => {
+test('read failure only retries GET, shared transition refreshes catalogs and analysis histories once', async () => {
   const client = new QueryClient()
   const calls: string[] = []
   const original = globalThis.fetch
@@ -69,6 +69,8 @@ test('read failure only retries GET, shared transition refreshes two prefixes on
       return calls.length<=3 ? new Response(null,{status:503}) : Response.json({...pending,detectionStatus:'SUCCEEDED'})
     }) as typeof fetch
     for (const k of ['alerts','log-explorer','knowledge']) client.setQueryData([k,'item'],1)
+    client.setQueryData(['alert-analysis','a','history',0],1)
+    client.setQueryData(['alert-analysis','a','detail','b'],1)
     saveReceipt(client,pending)
     const options = {...batchOptions(client,pending.batchId),staleTime:0,retryDelay:0}
     await expect(client.fetchQuery(options)).rejects.toThrow()
@@ -78,6 +80,8 @@ test('read failure only retries GET, shared transition refreshes two prefixes on
     expect(client.getQueryState(['alerts','item'])?.isInvalidated).toBeTrue()
     expect(client.getQueryState(['log-explorer','item'])?.isInvalidated).toBeTrue()
     expect(client.getQueryState(['knowledge','item'])?.isInvalidated).toBeFalse()
+    expect(client.getQueryState(['alert-analysis','a','history',0])?.isInvalidated).toBeTrue()
+    expect(client.getQueryState(['alert-analysis','a','detail','b'])?.isInvalidated).toBeFalse()
     client.setQueryData(['alerts','item'],2)
     await client.fetchQuery(options)
     expect(client.getQueryState(['alerts','item'])?.isInvalidated).toBeFalse()
