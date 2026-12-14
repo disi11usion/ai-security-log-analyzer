@@ -21,7 +21,7 @@ headers = {'Content-Type': 'text/plain'}
 
 def request(path, status=200, **kwargs):
     _, response = client.expect(base + path, status, **kwargs)
-    return json.loads(response) if response and status == 200 else None
+    return client.detected(json.loads(response)) if response and status == 200 else None
 
 
 def line(status=404, minute=1, second=1, address=ip, target='/api/v1/users/sample-private-id?token=query-secret',
@@ -114,7 +114,7 @@ invalid = ingest([
     'broken raw text', line(method='OPTIONS', target='*', status=204, address='2001:db8::90'),
     line(target='/private-secret%3Fsecret', status=200),
 ], 'nginx-parser')
-assert (invalid['total'], invalid['accepted'], invalid['rejected'], invalid['duplicate']) == (8, 2, 6, 0)
+assert (invalid['received'], invalid['accepted'], invalid['rejected'], invalid['duplicate']) == (8, 2, 6, 0)
 assert [error['line'] for error in invalid['errors']] == [1, 2, 3, 4, 5, 6]
 assert [entry['http']['path'] for entry in invalid['preview']] == ['*', '/:redacted']
 assert ingest(['bad'], 'all-invalid')['accepted'] == 0

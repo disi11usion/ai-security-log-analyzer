@@ -12,6 +12,7 @@ public enum DetectionRule {
     HTTP_REQUESTS("RULE-HTTP-001", "HTTP 请求频率", "MEDIUM", 1, 120, Type.HTTP_REQUEST, null),
     HTTP_CLIENT_ERRORS("RULE-HTTP-002", "HTTP 4xx 响应", "MEDIUM", 5, 20, Type.HTTP_REQUEST, new StatusRange(400, 499));
 
+    public static final String VERSION = "fixed-v1";
     private final Definition definition;
     private final Type eventType;
     private final StatusRange statusRange;
@@ -36,8 +37,11 @@ public enum DetectionRule {
     }
 
     public boolean matches(SecurityEvent event) {
-        return event.type() == eventType
-                && (statusRange == null || statusRange.contains(event.http().status()));
+        return matches(event.type(), event.http() == null ? null : event.http().status());
+    }
+
+    public boolean matches(Type type, Integer status) {
+        return type == eventType && (statusRange == null || status != null && statusRange.contains(status));
     }
 
     public OffsetDateTime windowStart(OffsetDateTime eventTime) {

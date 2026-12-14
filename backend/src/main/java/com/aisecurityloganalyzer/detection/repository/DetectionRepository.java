@@ -57,11 +57,16 @@ public class DetectionRepository {
         analysisSample = sql.load("event/window-analysis-sample.sql");
     }
 
-    public int upsert(UUID sourceId, String sourceIp, DetectionRule rule, OffsetDateTime start) {
+    public record AlertChange(UUID id, Long previousCount, long currentCount) {
+        public boolean created() { return previousCount == null; }
+    }
+
+    public Optional<AlertChange> upsert(UUID sourceId, String sourceIp, DetectionRule rule, OffsetDateTime start) {
         return inWindow(upsertStart, upsertEnd, sourceId, sourceIp, rule, start)
                 .param("ruleCode", rule.definition().code())
                 .param("threshold", rule.definition().threshold())
-                .update();
+                .query((r,i) -> new AlertChange(r.getObject(1, UUID.class), r.getObject(2, Long.class), r.getLong(3)))
+                .optional();
     }
 
     public List<SecurityAlert> listRecent() {

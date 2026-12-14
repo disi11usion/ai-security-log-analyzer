@@ -13,6 +13,8 @@
 | 目标版本 | MVP v1.0（项目骨架 v0.1.0 不代表 MVP 完成） |
 | 维护位置 | `docs/REQUIREMENTS.md` |
 
+**LOG-003A 实施状态（2026-12-14）**。FR-LOG-02/05 与 FR-DET-02/04/05 的演示导入路径已实现[批次回执、请求幂等和异步检测](plans/LOG-003-Detection-Queue-and-Ingestion-Idempotency.md)。FR-LOG-08 的机器身份、断点和覆盖证明留给 LOG-003B。SRS 整体验收状态不变。
+
 ## 1. 项目背景与目标
 
 ### 1.1 背景

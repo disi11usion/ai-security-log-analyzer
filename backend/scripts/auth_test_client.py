@@ -40,3 +40,22 @@ class TestSession:
 
     def session_cookie(self):
         return next(cookie.value for cookie in self.cookies if cookie.name == 'SESSION')
+
+    def detected(self, receipt):
+        """Await only batch receipts. Never resend an import while polling."""
+        import time
+        if not isinstance(receipt, dict) or 'batchId' not in receipt:
+            return receipt
+        assert receipt['received'] == sum(receipt[k] for k in ('accepted','rejected','duplicate'))
+        path = '/api/v1/demo/batches/' + receipt['batchId']
+        deadline = time.monotonic() + 10
+        while time.monotonic() < deadline:
+            result = json.loads(self.expect(path, 200)[1])
+            for k in ('batchId','received','accepted','duplicate','rejected'):
+                assert receipt[k] == result[k]
+            if result['detectionStatus'] == 'SUCCEEDED':
+                assert result['completedAt'] and result['alertsUpdated'] is not None
+                return {**receipt, **result}
+            assert result['detectionStatus'] in ('PENDING','RUNNING')
+            time.sleep(.08)
+        raise TimeoutError('Detection did not finish')

@@ -11,11 +11,13 @@ const noFilters: LogFilters = { sourceKey: '', sourceIp: '', eventType: '', http
 const noEntries: LogEntry[] = []
 const compactColumns = new Set(['sourceKey', 'sourceIp', 'http'])
 
+const detection = { PENDING: '待检测', COUNTED: '已计入', TOO_LATE: '迟到未计入', FUTURE_EVENT_TIME: '未来时间未计入' }
 const typeTones: Record<LogEntry['eventType'], string | undefined> = { AUTH_FAILURE: 'danger', AUTH_SUCCESS: 'ok', HTTP_REQUEST: undefined }
 
 const columns: ColumnDef<LogEntry>[] = [
   { accessorKey: 'eventTime', header: '事件时间（UTC）',
     cell: ({ row }) => <time dateTime={row.original.eventTime}>{formatTime(row.original.eventTime)}</time> },
+  { accessorKey: 'detectionStatus', header: '检测状态', cell: ({ row }) => detection[row.original.detectionStatus] },
   { accessorKey: 'eventType', header: '类型',
     cell: ({ row }) => <span className="tag" data-tone={typeTones[row.original.eventType]}>{eventTypes[row.original.eventType]}</span> },
   { accessorKey: 'sourceIp', header: '源 IP', cell: ({ row }) => <code>{row.original.sourceIp}</code> },
@@ -225,6 +227,7 @@ function LogDetails({ id }: { id: string }) {
         <div><dt>源 IP</dt><dd><code>{log.sourceIp}</code></dd></div>
         <div><dt>来源</dt><dd><code>{log.sourceKey}</code></dd></div>
         <div><dt>外部事件 ID</dt><dd>{log.externalEventId ?? '无'}</dd></div>
+        <div><dt>检测状态</dt><dd>{detection[log.detectionStatus]}</dd></div>
         <div><dt>接收时间（UTC）</dt><dd>{formatTime(log.ingestedAt)}</dd></div>
         <div className="wide"><dt>日志 ID</dt><dd><code>{log.id}</code></dd></div>
       </dl>

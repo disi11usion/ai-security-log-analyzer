@@ -30,7 +30,7 @@ assert verified.strip() == 't'
 
 def get(path, status=200, **kwargs):
     _, raw = client.expect('/api/v1' + path, status, **kwargs)
-    return json.loads(raw)
+    return client.detected(json.loads(raw))
 
 
 def wait(alert_id):

@@ -68,6 +68,7 @@ final class CloudflareSmoke implements ApplicationRunner {
         var transport = new CloudflareTransport(System.getenv("CLOUDFLARE_ACCOUNT_ID"), System.getenv("CLOUDFLARE_API_TOKEN"));
         var space = indexes.spaces().stream().filter(s -> "cloudflare".equals(s.provider())
                 && Scenario.BGE.equals(s.model()) && !s.active()).findFirst().orElseThrow();
-        new ProbeExecutor(ledger, transport::send, capture).run(approval, trial, space);
+        var review = new ProbeExecutor(ledger, transport::send, capture).run(approval, trial, space);
+        if (review != null && trial != Scenario.ANALYSIS) System.console().printf("%s%n", review);
     }
 }

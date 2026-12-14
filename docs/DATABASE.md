@@ -139,3 +139,17 @@ ORDER BY u.created_at DESC LIMIT 10;
 ANO-001B 先以合成覆盖标记验证完整、零事件和缺失窗口。LOG-003 实现采集覆盖证明后才用于实际采集来源；Cloudflare 采样数据与手动导入数据不作为完整窗口证明。统计读取只采用当前窗之前、计算时可用的合格历史修订。后来的数据修订产生新记录，原基线证据及已经生成的分析不被静默替换。冷启动、零方差或低分母用空分数及原因表示。ANO-001 实施时根据时序查询、迟到重算与留存需求验证索引和物理结构。[统计设计](ARCHITECTURE.md#33-z-score-统计检测ano-001规划)
 
 [ADR-003](adr/ADR-003-PostgreSQL-Jobs-and-Detection-Ordering.md) 的来源队首和恢复、[ADR-004](adr/ADR-004-Cloud-AI-Egress-and-Usage-Ledger.md) 的计费预留、[ADR-005](adr/ADR-005-Knowledge-Version-And-Chunk-Identity.md) 的块身份继续作为约束。[ADR-006](adr/ADR-006-Automated-Security-Analysis-and-Statistical-Anomaly-Detection.md) 记录自动分析与统计检测的关联。
+
+## LOG-003A · V012 检测批次
+
+[迁移](../backend/src/main/resources/db/migration/V012__ordered_detection.sql) 保留 V001–V011。已有事件回填 COUNTED 且 batch_id 为空，按来源取已有 event_time 最大值。新来源初始水位为空。已有告警和分析 JSON 不更新。部署升级需要停止旧版写入端，防止旧代码继续同步检测或写出无任务的事件。
+
+| 数据 | 约束与用途 |
+|---|---|
+| ingest_batch | 来源内唯一 batch_seq。非空请求键在 actor_id、route、source_id 内唯一。SHA-256 只校验同一键重放。received = accepted + rejected + duplicate |
+| source_detection_state | 来源主键，0 ≤ last_completed_seq ≤ last_received_seq。完成事务持行锁推进序号和水位。blocked 仅限制检测 |
+| detection_task | batch_id 唯一，复合外键绑定批次、来源、序号。按来源序号唯一。状态只存在任务表。RUNNING 持有租约，终态带完成时间。成功时 accepted = counted + too_late + future_events |
+| detection_retry_audit | 记录原任务、管理员、失败码和数据库重试时间，与解锁同事务 |
+| security_event | batch_id 与 source_id 共同引用接收批次。保留原外部 ID 唯一约束。事件由 PENDING 转为 COUNTED、TOO_LATE 或 FUTURE_EVENT_TIME |
+
+锁顺序及成本见[学习笔记](learning/log-003a-detection-queue.md)。检测使用数据库时钟与 timestamptz。两个部分索引覆盖待执行和租约过期任务，按批次取事件使用 event_batch，窗口复用 security_event_rule_lookup_idx。管理员重试清零当前周期的尝试次数，审计记录保留。逐次尝试的完整历史、积压监控、采集位置和保留策略仍待实现。

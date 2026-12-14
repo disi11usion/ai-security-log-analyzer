@@ -19,14 +19,16 @@ def request(path, body=None, status=200):
     try:
         with client.open(query, timeout=6) as response:
             assert response.status == status, (path, response.status, status)
-            return json.load(response)
+            return client.detected(json.load(response))
     except urllib.error.HTTPError as error:
         if error.code != status:
             raise AssertionError((path, error.code, error.read().decode())) from error
 
 
 def ingest(source, events, status=200):
-    return request(f'/sources/{source}/ssh-failures', {'events': events}, status)
+    result = request(f'/sources/{source}/ssh-failures', {'events': events}, status)
+    if result:
+        return {k: result[k] for k in ('accepted','duplicate','alertsUpdated')}
 
 
 def event(sequence, seconds='00', ip='192.0.2.44'):

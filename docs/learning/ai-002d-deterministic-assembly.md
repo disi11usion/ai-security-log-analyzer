@@ -32,6 +32,19 @@ v2 的返回内容能解析为 JSON，却未通过顶层字段校验。原始正
 
 本地 Maven verify 53 项通过，四套集成和 Cloudflare 专项通过，前端 4 项及构建通过。请求 1458 字节加 64 小于 2048。按原费率预留 2048 × 0.0055 + 640 × 0.0364 = 34.56 Neurons。字节量、预留和真实用量分开记录。[一次真实 v3 请求](../evaluation/ai-002d-stage-b.md)使用输入 273、输出 113 Token，耗时 2.153 秒，账本估算 5.6147 Neurons。断开数据库并清空凭据环境后用同版本回放，仍通过全部结构校验。回放属于同一份证据，不能重复计入样本量。后续分别统计模型结构通过率、组装通过率、业务通过率和人工认可率。每次有效分析消耗按全部尝试的总消耗除以人工认可的次数，分母为零时不可计算。
 
+## Stage C · 用少量请求检查判断质量
+
+1. [Scenario](../../backend/src/main/java/com/aisecurityloganalyzer/model/cloudflare/Scenario.java) 用枚举固定六个窗口。v3 后缀用来选择原始证据范围。回放 C4 时只能引用 E1 至 E5，即使总数为 20，也不能接受 E20。
+2. [CloudflareLedger](../../backend/src/main/java/com/aisecurityloganalyzer/evaluation/cloudflare/CloudflareLedger.java) 把所有案例映射到同一 ANALYSIS 用途，继续利用数据库唯一约束防止换案例重复使用审批。版本只负责区分样本与核对结算。
+3. [SshReview](../../backend/src/main/java/com/aisecurityloganalyzer/analysis/application/SshReview.java) 在验证后提取固定信号，不保留自由文本。代价是无法判断否定语境。例如“无法确认成功”也包含“成功”。命中只提示复核。
+4. [本轮结果](../evaluation/ai-002d-stage-c.md)中，C2 和 C3 只改变窗口，C2 和 C4 只改变样本数。三次等级分别为 MEDIUM、LOW、HIGH。每组各一次无法隔离生成随机性，后续应保持规则优先级独立。六例结构都通过，平均每次结构通过消耗 5.9194 Neurons，人工认可率未知。
+
+Stage C 本地 Maven verify 54 项、四套集成和 Cloudflare 专项通过。新增断言逐例比对整个用户 JSON 和序列化长度，检查同一审批不可跨案例使用。复用 C1 后新增五次，平台统计 29.9017 Neurons。后五例未保存原文，真实回放只覆盖 C1，其余用本机替身验证回放路径。
+
+**练习**。离线分别写出一条肯定句和一条否定句，使两者触发相同的 successPhrase，再解释为什么不能把该标记计为入侵成功断言率。
+
+建议提交信息为 `feat(ai): evaluate six synthetic SSH cases with scoped replay and usage checks`。
+
 ## 独立练习
 
 在本机替身构造命中 12 次、可读事件 9 条、样本 5 条的快照，分别断言三个计数字段。再用未提供的 E9 替换一个合法引用，验证它在模型校验阶段被拒绝且不会再次发送。

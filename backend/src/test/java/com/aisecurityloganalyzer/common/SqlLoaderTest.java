@@ -28,7 +28,7 @@ class SqlLoaderTest {
         var loader = new SqlLoader(new DefaultResourceLoader());
         String sql = loader.load("source/lock-by-key.sql");
         assertTrue(sql.contains(":key"));
-        assertTrue(sql.contains("FOR UPDATE"));
+        assertTrue(sql.contains("FOR NO KEY UPDATE"));
     }
 
     @Test

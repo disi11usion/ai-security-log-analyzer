@@ -1,12 +1,16 @@
 # LOG-003 · 检测队列、迟到策略与接收幂等
 
-- 状态：负责人已批准（2026-12-11）。本文只定契约，不含实现。
+- 状态：负责人已批准（2026-12-11）。LOG-003A 本地 IMPLEMENTED，待独立评审和负责人验收。LOG-003B TODO。
 - 来源：ONBOARD-CLAUDE-001 审查发现 F2（无 ID 日志重放重复计数）与 F3（[ADR-003](../adr/ADR-003-PostgreSQL-Jobs-and-Detection-Ordering.md) 未实现）。
 - 基线：`dev` 的 `b795c1a`。
 - 负责人决定（2026-12-11）：在 LOG-003 实现 ADR-003 的检测队列，相关文档直接在 `dev` 修改。
 - 追踪：FR-LOG-02/05/08、FR-DET-02/04/05、DR-02/03、NFR-REL-01、AT-02/03/10。
 
-## 现状（源码事实）
+## 2026-12-14 · LOG-003A 交付
+
+基于 dev@df88b17。Stage A 新增 V012、批次与幂等接收。Stage B 完成双消费者、租约、延迟重试、阻塞恢复、水位与计数。Stage C 调整三种回执、批次查询、日志状态、管理员重试和默认回归。源端机器凭据、稳定位置列和覆盖证明归 LOG-003B。核验入口和边界见[学习笔记](../learning/log-003a-detection-queue.md)。
+
+## 实施前现状（历史基线）
 
 - [`DemoIngestionService.importEvents()`](../../backend/src/main/java/com/aisecurityloganalyzer/demo/application/DemoIngestionService.java) 在一个事务内锁定来源、写事件，并同步重算告警窗口。仓库内没有批次表、检测任务、来源水位和迟到截止线。
 - 告警唯一键为 `(source_id, source_ip, rule_code, window_start)`，不含规则版本。窗口计数对窗口内的全部事件执行 `count(*)`，见 [`event/in-rule-window.sql`](../../backend/src/main/resources/sql/event/in-rule-window.sql)。
@@ -45,7 +49,7 @@
 - `detection_task`：批次、规则快照版本、状态、尝试次数、租约、错误码。
 - `source_detection_state`：来源、水位、已完成序号、阻塞状态。
 - `security_event` 新增列：`batch_id`、`detection_status`（`PENDING`、`COUNTED`、`TOO_LATE`、`FUTURE_EVENT_TIME`），可选新增 `stream_key`、`stream_offset`。
-- 不修改 V001–V009。新迁移需要在空库和 V009 旧库上分别验证，回填既有数据。
+- 未修改 V001–V011。空库应用全部迁移，升级测试按 V009 → V011 → V012 执行，V011 填入合成事件、告警和分析。
 
 ## 拆分（2026-12-11 负责人批准）
 
@@ -66,7 +70,7 @@
 - 同一来源的并发批次按序号串行检测。
 - 迁移：空库可以应用全部迁移；含告警和证据的 V009 库升级后，回填正确，原告警计数不变。
 
-## 风险
+## 原计划风险
 
 - 导入响应从同步告警数改为批次与检测状态（负责人已批准），前端和 9 个 `check-*.py` 脚本需要随 LOG-003A 同步更新。
 - 告警出现会延迟一个调度周期，前端需要轮询或刷新。

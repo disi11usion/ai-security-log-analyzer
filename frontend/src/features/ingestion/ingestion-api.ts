@@ -1,10 +1,6 @@
 import { request } from '../../shared/api/demo-client'
 
-interface ImportResult {
-  accepted: number
-  duplicate: number
-  alertsUpdated: number
-}
+import type { Receipt } from './batch'
 
 // Fixed IDs make repeated imports of the same demonstration batch idempotent.
 const sampleStart = Date.UTC(2026, 11, 6, 7)
@@ -14,10 +10,10 @@ const sampleEvents = Array.from({ length: 5 }, (_, index) => ({
   sourceIp: '192.0.2.44',
 }))
 
-export const importSample = () =>
-  request<ImportResult>('/sources/ssh-sample/ssh-failures', {
+export const importSample = (key: string) =>
+  request<Receipt>('/sources/ssh-sample/ssh-failures', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Idempotency-Key': key, 'Content-Type': 'application/json' },
     body: JSON.stringify({ events: sampleEvents }),
   })
 
@@ -28,22 +24,18 @@ export interface SshTextInput {
   text: string
 }
 
-interface TextImportResult {
-  total: number
-  accepted: number
-  rejected: number
-  alertsUpdated: number
+interface TextImportResult extends Receipt {
   errors: { line: number; reason: string }[]
 }
 
-export function importSshText(input: SshTextInput) {
+export function importSshText(input: SshTextInput, key: string) {
   const parameters = new URLSearchParams()
   if (input.year) parameters.set('year', input.year)
   if (input.zone) parameters.set('zone', input.zone)
 
   return request<TextImportResult>(
     `/sources/${encodeURIComponent(input.sourceKey)}/ssh-text?${parameters}`,
-    { method: 'POST', headers: { 'Content-Type': 'text/plain; charset=UTF-8' }, body: input.text },
+    { method: 'POST', headers: { 'Idempotency-Key': key, 'Content-Type': 'text/plain; charset=UTF-8' }, body: input.text },
   )
 }
 
@@ -56,9 +48,9 @@ export interface NginxImportResult extends TextImportResult {
   }[]
 }
 
-export function importNginxText({ sourceKey, text }: { sourceKey: string; text: string }) {
+export function importNginxText({ sourceKey, text }: { sourceKey: string; text: string }, key: string) {
   return request<NginxImportResult>(
     `/sources/${encodeURIComponent(sourceKey)}/nginx-text`,
-    { method: 'POST', headers: { 'Content-Type': 'text/plain; charset=UTF-8' }, body: text },
+    { method: 'POST', headers: { 'Idempotency-Key': key, 'Content-Type': 'text/plain; charset=UTF-8' }, body: text },
   )
 }

@@ -25,7 +25,7 @@ public class LogRepository {
             row.getObject("event_time", OffsetDateTime.class).withOffsetSameInstant(ZoneOffset.UTC),
             row.getObject("ingested_at", OffsetDateTime.class).withOffsetSameInstant(ZoneOffset.UTC),
             row.getString("external_event_id"), row.getString("http_method"), row.getString("request_path"),
-            row.getObject("http_status", Integer.class));
+            row.getObject("http_status", Integer.class), row.getString("detection_status"));
 
     private final JdbcClient jdbc;
     private final String selectEvents;
@@ -99,6 +99,6 @@ public class LogRepository {
                     OffsetDateTime ingestedAt, String externalEventId,
                            @JsonInclude(JsonInclude.Include.NON_NULL) String httpMethod,
                            @JsonInclude(JsonInclude.Include.NON_NULL) String requestPath,
-                           @JsonInclude(JsonInclude.Include.NON_NULL) Integer httpStatus) { }
+                           @JsonInclude(JsonInclude.Include.NON_NULL) Integer httpStatus, String detectionStatus) { }
     public record LogSource(UUID id, String sourceKey) { }
 }

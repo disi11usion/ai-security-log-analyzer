@@ -19,7 +19,7 @@ def request(path, body=None, status=200):
     try:
         with client.open(req, timeout=6) as response:
             assert response.status == status, (path, response.status, status)
-            return json.load(response)
+            return client.detected(json.load(response))
     except urllib.error.HTTPError as error:
         if error.code != status:
             raise AssertionError((path, error.code, error.read().decode())) from error
@@ -36,7 +36,7 @@ success = 'host sshd[422]: Accepted publickey for sample from 192.0.2.45 port 53
 failures = [f'Dec  8 18:00:{index * 5:02d} {failure}' for index in range(5)]
 body = [*failures[:4], '', f'2026-12-08T07:00:25Z {success}', 'unrecognized line']
 result = ingest('ssh-text', body, year=2026, zone='Australia/Sydney')
-assert (result['total'], result['accepted'], result['rejected'], result['alertsUpdated']) == (6, 5, 1, 0)
+assert (result['received'], result['accepted'], result['rejected'], result['alertsUpdated']) == (6, 5, 1, 0)
 assert [error['line'] for error in result['errors']] == [7]
 assert request('/alerts') == [], 'Successful login must not contribute to the threshold.'
 assert ingest('ssh-text', failures[4:], year=2026, zone='Australia/Sydney')['alertsUpdated'] == 1

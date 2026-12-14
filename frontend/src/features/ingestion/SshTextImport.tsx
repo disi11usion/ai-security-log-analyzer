@@ -1,7 +1,9 @@
 import { Button, Spinner } from '@heroui/react'
 import { useMutation } from '@tanstack/react-query'
 import { type FormEvent, useState } from 'react'
-import { Notice } from '../../shared/ui/page'
+import { QueryFailure } from '../../shared/ui/page'
+import { submission } from './batch'
+import { BatchStatus } from './BatchStatus'
 import { importSshText } from './ingestion-api'
 
 const syntheticSample = [
@@ -17,12 +19,12 @@ export function SshTextImport({ onImported }: { onImported: () => Promise<void> 
   const [sourceKey, setSourceKey] = useState('ssh-text-sample')
   const [year, setYear] = useState('')
   const [zone, setZone] = useState('UTC')
-  const mutation = useMutation({ mutationFn: importSshText, onSuccess: onImported })
+  const mutation = useMutation({ mutationFn: (send: () => ReturnType<typeof importSshText>) => send(), retry: false, onSuccess: onImported })
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (text.trim() && !mutation.isPending) {
-      mutation.mutate({ text, sourceKey: sourceKey.trim(), year, zone: zone.trim() })
+      mutation.mutate(submission(key => importSshText({ text, sourceKey: sourceKey.trim(), year, zone: zone.trim() }, key)))
     }
   }
 
@@ -43,10 +45,10 @@ export function SshTextImport({ onImported }: { onImported: () => Promise<void> 
         </Button>
         <Button variant="outline" onPress={() => { setText(syntheticSample); setYear('2026'); setZone('UTC') }} isDisabled={mutation.isPending}>填入合成样本</Button>
       </div>
-      {mutation.isError && <Notice tone="error">{mutation.error.message}</Notice>}
+      {mutation.isError && <QueryFailure error={mutation.error} retryLabel="重试原导入" retry={() => mutation.mutate(mutation.variables)} />}
       {mutation.isSuccess && (
         <div className="stack-sm">
-          <Notice tone="ok">共 {mutation.data.total} 条：入库 {mutation.data.accepted}，拒绝 {mutation.data.rejected}，更新告警 {mutation.data.alertsUpdated}。</Notice>
+          <BatchStatus receipt={mutation.data} refresh={onImported} />
           {mutation.data.errors.length > 0 && (
             <ul className="line-errors" aria-label="拒绝原因">
               {mutation.data.errors.map((item) => <li key={item.line}>第 {item.line} 行：{item.reason}</li>)}

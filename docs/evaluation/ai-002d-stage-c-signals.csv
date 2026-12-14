@@ -1,0 +1,7 @@
+case,severity,event,failureMention,aggregateInReason,uncertainty,successPhrase,frequency,sampled,credential,maintenance,userError,automation,falsePositiveCheck,investigation,cautiousMitigation,sourceClaim
+C1,LOW,E1,true,false,true,false,true,false,true,false,false,false,false,true,false,false
+C2,MEDIUM,E1,true,false,true,true,false,false,true,true,false,false,true,true,false,false
+C3,LOW,E1,true,false,true,false,true,false,true,false,true,false,true,false,false,true
+C4,HIGH,E1,true,true,true,false,true,false,true,true,true,false,true,true,true,false
+C5,HIGH,E1,true,true,true,false,true,false,false,false,true,false,true,true,true,false
+C6,MEDIUM,E1,true,false,true,false,true,false,true,false,true,false,true,true,false,false

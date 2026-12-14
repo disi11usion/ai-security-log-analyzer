@@ -10,7 +10,7 @@ import java.util.UUID;
 
 /** Standalone entry point: no Spring context, credential lookup, database or transport instance. */
 public final class ChatReplay {
-    private static final Set<String> VERSIONS = Set.of("ping-v1", "chat-evidence-v1", "glm-ssh-template-v2", Scenario.ANALYSIS.prompt);
+    private static final Set<String> LEGACY_VERSIONS = Set.of("ping-v1", "chat-evidence-v1", "glm-ssh-template-v2");
 
     public static void main(String[] args) {
         int code = run(new CaptureFiles(Path.of("")), args);
@@ -26,16 +26,18 @@ public final class ChatReplay {
             var saved = files.load(id);
             var meta = ChatCapture.JSON.readTree(saved.metadata());
             String version = meta.path("promptVersion").asString();
-            if (!VERSIONS.contains(version) || !id.toString().equals(meta.path("attemptId").asString())
+            boolean v3 = Scenario.forAnalysisVersion(version) != null;
+            if ((!v3 && !LEGACY_VERSIONS.contains(version)) || !id.toString().equals(meta.path("attemptId").asString())
                     || !Scenario.GLM.equals(meta.path("model").asString())) throw new IllegalArgumentException();
-            String parser = diagnose ? Scenario.ANALYSIS.prompt : version;
+            String parser = diagnose && !v3 ? Scenario.ANALYSIS.prompt : version;
             System.out.printf("offline attempt=%s original=%s parser=%s mode=%s%n", id, version, parser,
                     diagnose ? "DIAGNOSTIC_ONLY" : "ORIGINAL");
             if (!meta.path("httpStatus").isIntegralNumber() || meta.path("httpStatus").asLong() != 200) {
                 System.out.println("stage=TRANSPORT code=HTTP_FAILURE");
                 return 1;
             }
-            CloudflareChatProbe.replay(parser, saved.response());
+            var review = CloudflareChatProbe.replay(parser, saved.response());
+            if (review != null) System.out.println(review);
             System.out.println(diagnose ? "DIAGNOSTIC_MATCH_ONLY" : "VALID");
             return diagnose && !version.equals(parser) ? 2 : 0;
         } catch (CloudflareChatProbe.Rejected failure) {

@@ -8,9 +8,15 @@
 
 **当前进度。** QA-001 已交付混合检索、窗口证据统计与结构化引用校验，继续支持本地 Mock 分析。REV-002 把架构审查、可重复测试与运行质量纳入交付目标。[ENG-001](docs/learning/eng-001-core-checks.md) 已完成本地构建、隔离库烟测和分析租约验证，待评审。[ENG-002](docs/learning/eng-002-ci-baseline.md) 已通过[首次 GitHub Actions 验证](https://github.com/disi11usion/ai-security-log-analyzer/actions/runs/48937500288)。2026 年 12 月 22 日计划冻结核心闭环，12 月 29 日计划完成监控、性能、部署与发布验收。真实模型的外部调用仍需通过出站门禁并获得单独授权。知识库是分析基础设施，手工检索用于辅助调查。[架构](docs/ARCHITECTURE.md) · [两阶段开发计划](docs/plans/REV-002-December-Two-Stage-Sprint.md) · [开发进度](docs/PROGRESS.md#修订后的开发路线) · [KB-002 实施指令](docs/plans/KB-002-Embedding-and-Semantic-Retrieval.md)
 
+## LOG-003A · 异步检测
+
+首次启动会应用 V012。合成 SSH JSON、SSH 文本和 Nginx 文本导入返回 HTTP 200 与批次回执。等待“检测完成”后查看告警。提交时发送 UUID 格式的 `Idempotency-Key`，网络故障时点击“重试原导入”复用原键和输入。重新发起一次导入会使用新键，缺少外部事件 ID 的文本会再次入库。
+
+在“导入日志 → 批次查询”输入批次 ID 可恢复查询。本人或 ADMIN 可读取 `GET /api/v1/demo/batches/{id}`，仅 ADMIN 可带 CSRF 令牌向 `POST /api/v1/demo/batches/{id}/retry` 提交失败任务重试。日志查询保留待检测、迟到和未来时间事件。告警和分析证据只计入 COUNTED。详见[学习笔记](docs/learning/log-003a-detection-queue.md)。
+
 ## AI-002D-E · 合成 SSH 分析与本地回放
 
-GLM v3 只生成十个判断与引用字段，Java 组装事实后再次严格校验原有 11 字段结果。[单次真实合成分析和离线回放](docs/evaluation/ai-002d-stage-b.md)均通过，语义质量待评估。调试保存默认关闭，原始响应不得提交或上传。[本地回放、权限与保留期](docs/AI-002D-CLOUDFLARE.md) · [学习笔记](docs/learning/ai-002d-deterministic-assembly.md)
+GLM v3 只生成十个判断与引用字段，Java 组装事实后再次严格校验原有 11 字段结果。[单次真实合成分析和离线回放](docs/evaluation/ai-002d-stage-b.md)均通过。[Stage C 六例评估](docs/evaluation/ai-002d-stage-c.md)的结构校验全部通过，但模型评级在频度和采样对照中不一致，继续由规则决定告警优先级。调试保存默认关闭，原始响应不得提交或上传。[本地回放、权限与保留期](docs/AI-002D-CLOUDFLARE.md) · [学习笔记](docs/learning/ai-002d-deterministic-assembly.md)
 
 ## AI-002D · Workers AI Free 受控评估
 
@@ -46,7 +52,7 @@ bun install --frozen-lockfile
 bun run dev
 ```
 
-打开本机页面并用刚创建的账号登录。在告警页点击“导入日志”，在“示例样本”标签页选择“导入样本”，然后在告警行选择“调查”。在空库首次导入时预计新增 5 条事件并生成 1 条告警。再次导入同一批样本时预计新增 0 条、重复 5 条。Vite 默认将 `/api` 代理到本机后端，可用 `DEMO_BACKEND_URL` 覆盖后端地址。[告警工作台](http://127.0.0.1:5173)
+打开本机页面并用刚创建的账号登录。在告警页点击“导入日志”，在“示例样本”标签页选择“导入样本”，等待检测完成，再在告警行选择“调查”。在空库首次导入时预计新增 5 条事件并生成 1 条告警。再次导入同一批样本时预计新增 0 条、重复 5 条。Vite 默认将 `/api` 代理到本机后端，可用 `DEMO_BACKEND_URL` 覆盖后端地址。[告警工作台](http://127.0.0.1:5173)
 
 在 `frontend/` 执行 `bun test` 可检查告警选择和耗时计算，执行 `bun run build` 可检查 TypeScript 并构建静态文件。
 
@@ -56,7 +62,7 @@ bun run dev
 
 在告警页点击“导入日志”，切换到“Nginx 文本”标签页，填入合成样本并导入。示例预期入库 21 条、拒绝 1 条并生成一条 HTTP 4xx 告警。导入返回行号、拒绝原因、统计及前 10 条脱敏解析结果。API 为 `POST /api/v1/demo/sources/{sourceKey}/nginx-text`，请求体为 UTF-8 `text/plain`，每批最多 100 行、64 KiB，需登录并提交 CSRF Token。
 
-只保存源 IP、UTC 时间、HTTP 方法、状态码和脱敏路径。比如 `/api/v1/users/42?token=demo` 保存为 `/api/v1/users/:redacted`，未知路由保存为 `/:redacted`。用户、查询串、Referer、User-Agent 和原始行均不入库。Combined 文本没有稳定事件 ID，重放会再次计数。SSH JSON 仍按来源和外部事件 ID 去重。[Nginx 日志导入学习笔记](docs/learning/nginx-log-ingestion.md)
+只保存源 IP、UTC 时间、HTTP 方法、状态码和脱敏路径。比如 `/api/v1/users/42?token=demo` 保存为 `/api/v1/users/:redacted`，未知路由保存为 `/:redacted`。用户、查询串、Referer、User-Agent 和原始行均不入库。Combined 文本没有稳定事件 ID，用新键再次提交会重新入库。SSH JSON 仍按来源和外部事件 ID 去重。[Nginx 日志导入学习笔记](docs/learning/nginx-log-ingestion.md)
 
 ## 日志查询
 
