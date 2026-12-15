@@ -422,6 +422,13 @@ UI-002 已推送 `dev@0264db4`，[Core CI #7](https://github.com/disi11usion/ai-
 - **限制** 统计检测需要 LOG-003B 的覆盖证明，样本只验证固定规则。Loghub 许可限研究或学术用途，商业化前需复核。SecRepo、Zenodo 数据因网络不可达未纳入。
 - **后续** 负责人评审许可与脱敏后决定是否合入；可考虑将 check-public-samples.py 接入 check-core.py。[学习笔记](learning/data-001-public-log-samples.md)
 
+## KB-003 · DRAFT DELIVERED · 2026-12-14
+
+- **范围** 基于 dev 的 `27f9284`，分支 `kb/kb-003-attack-owasp-expansion`。新增 7 个可导入文件（185,916 字节）：MITRE ATT&CK v20.1 的 5 组技术（T1110、T1078、T1021.004/T1133、T1595/T1190、T1498/T1499，对应 RULE-SSH-001、RULE-HTTP-001/002 和 Z-score），以及 OWASP Logging Vocabulary 和 Multifactor Authentication 两份速查表。新增 `tools/convert_attack.py`、`tools/convert_owasp.py`，从固定提交和 SHA-256 确定性生成。manifest 用 `batch: KB-003` 标记，`check-knowledge-corpus.py` 增加 `--phase kb003`，原有 41 文件基线和 QA 消融保持不变。
+- **许可** ATT&CK 按 MITRE 使用条款复制，每个文件保留版权声明并附许可原文，校验器新增 `MITRE-ATTACK-TERMS` 并检查声明存在。OWASP 为 CC BY-SA 4.0。OWASP Top 10:2025（仓库 LICENSE 与站点声明不一致）和 NIST SP 800-61r3/800-92（境外再分发未确认）未导入。[筛选记录](../datasets/knowledge/QUALITY_REVIEW.md)
+- **验证** `python3 datasets/knowledge/tools/validate_corpus.py` 通过：50 个导入文件，其中 7 个未计数。两个转换脚本重跑后哈希一致。删除 MITRE 声明的负例按预期失败。未运行 Java HTTP 导入（准备环境只有 Java 21，无 pgvector 库），分块数和检索效果未测。
+- **后续** 负责人用隔离库运行 `check-knowledge-corpus.py --phase kb003 --record-counts` 回填分块数，再用冻结评估集对比 KB-003 前后的检索指标。
+
 ## 修订后的开发路线
 
 以下基线已经交付本地路径，历史任务保留：
