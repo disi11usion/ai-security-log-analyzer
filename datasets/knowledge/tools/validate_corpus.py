@@ -17,6 +17,10 @@ REQUIRED = set('source_id title authors year publication publication_type peer_r
                'research_limitations content_sha256 original_file_sha256 extraction_method conversion_notes import_files'.split())
 SOURCE_TAG = r'\[((?:STD|PAPER|PROJECT)-[A-Z0-9-]+)'
 SHA = re.compile(r'[a-f0-9]{64}')
+# MITRE-ATTACK-TERMS: royalty-free copy/distribution grant that requires MITRE's copyright
+# designation and license in every copy (standards/mitre-attack/LICENSE.txt).
+REDISTRIBUTABLE_LICENSES = {'CC-BY-4.0', 'CC-BY-SA-4.0', 'CC0-1.0', 'MITRE-ATTACK-TERMS'}
+ATTACK_NOTICE = 'This work is reproduced and distributed with the permission of The MITRE Corporation.'
 
 
 def require(condition, message):
@@ -55,7 +59,7 @@ def validate():
             continue
         require(entry['publication_type'] in IMPORT_TYPES and entry['redistribution_allowed'] is True,
                 f'{source_id}: license or import eligibility missing')
-        require(entry['license'] in ('CC-BY-4.0','CC-BY-SA-4.0','CC0-1.0') and
+        require(entry['license'] in REDISTRIBUTABLE_LICENSES and
                 all(entry[field] for field in ('license_url','license_verified_at','publication_version')),
                 f'{source_id}: incomplete licensing record')
         if entry['publication_type'] == 'academic_article':
@@ -93,6 +97,9 @@ def validate():
                     f'{name}: replacement, mojibake, or noncanonical text')
             require(not re.search(r'<(?:script|iframe|object|embed|img)\b|!\[[^\]]*\]\((?:[^)]*)\)', content, re.I),
                     f'{name}: active embed or unexpected image markup')
+            if entry['license'] == 'MITRE-ATTACK-TERMS':
+                require(ATTACK_NOTICE in content and (path.parent / 'LICENSE.txt').is_file(),
+                        f'{name}: MITRE copyright designation or license copy missing')
             require(0 < len(data) <= limits['max_bytes'] and 0 < len(content) <= limits['max_unicode_code_points'],
                     f'{name}: document exceeds parser limits')
             fingerprint = sha256(data).hexdigest()

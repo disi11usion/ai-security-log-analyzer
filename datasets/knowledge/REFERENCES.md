@@ -69,6 +69,27 @@ OWASP Cheat Sheet Series contributors. [Denial of Service Cheat Sheet](https://c
 ### STD-OWASP-005
 OWASP Cheat Sheet Series contributors. [Authorization Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html). OWASP Cheat Sheet Series .
 
+### STD-OWASP-006
+OWASP Cheat Sheet Series contributors. [Application Logging Vocabulary Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Vocabulary_Cheat_Sheet.html). OWASP Cheat Sheet Series .
+
+### STD-OWASP-007
+OWASP Cheat Sheet Series contributors. [Multifactor Authentication Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Multifactor_Authentication_Cheat_Sheet.html). OWASP Cheat Sheet Series .
+
+### STD-ATTACK-001
+The MITRE Corporation. [MITRE ATT&CK T1110: Brute Force and sub-techniques](https://attack.mitre.org/techniques/T1110/). MITRE ATT&CK Enterprise v20.1.
+
+### STD-ATTACK-002
+The MITRE Corporation. [MITRE ATT&CK T1078: Valid Accounts and related sub-techniques](https://attack.mitre.org/techniques/T1078/). MITRE ATT&CK Enterprise v20.1.
+
+### STD-ATTACK-003
+The MITRE Corporation. [MITRE ATT&CK remote access: SSH and External Remote Services](https://attack.mitre.org/techniques/T1021/004/). MITRE ATT&CK Enterprise v20.1.
+
+### STD-ATTACK-004
+The MITRE Corporation. [MITRE ATT&CK web reconnaissance and public-facing application exploitation](https://attack.mitre.org/techniques/T1595/). MITRE ATT&CK Enterprise v20.1.
+
+### STD-ATTACK-005
+The MITRE Corporation. [MITRE ATT&CK network and endpoint denial of service](https://attack.mitre.org/techniques/T1499/). MITRE ATT&CK Enterprise v20.1.
+
 ## Linked academic and technical references
 
 ### STD-NIST-001
