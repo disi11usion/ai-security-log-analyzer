@@ -1,0 +1,2 @@
+# Committed test samples; the root .gitignore ignores *.log elsewhere.
+!*.log
