@@ -24,6 +24,7 @@ const levelOf = (row: AlertRow): Level => row.rule?.severity ?? 'UNKNOWN'
 const THRESHOLD_POSITION = 1 / 3
 
 function HitMeter({ row }: { row: AlertRow }) {
+  if (row.signal) return <strong className="num">Z {row.signal.score.toFixed(2)} / {row.signal.threshold}</strong>
   const threshold = row.rule?.threshold
   if (!threshold) return <strong className="num">{row.hitCount}</strong>
   const fill = Math.min(row.hitCount / threshold * THRESHOLD_POSITION, 1)
@@ -44,7 +45,7 @@ const columns: ColumnDef<AlertRow>[] = [
   ) },
   { id: 'severity', header: '严重度', accessorFn: row => row.rule?.severity,
     cell: ({ row }) => <span className="severity" data-level={levelOf(row.original)}>{severityLabels[levelOf(row.original)]}</span> },
-  { accessorKey: 'sourceIp', header: '源 IP', cell: ({ row }) => <code>{row.original.sourceIp}</code> },
+  { accessorKey: 'sourceIp', header: '源 IP', cell: ({ row }) => <code>{row.original.sourceIp ?? '全部 IP'}</code> },
   { accessorKey: 'sourceKey', header: '来源', cell: ({ row }) => <code>{row.original.sourceKey}</code> },
   { id: 'windowStart', header: '窗口起点（UTC）',
     accessorFn: ({ windowStart }) => Date.parse(windowStart),
@@ -66,7 +67,7 @@ export function AlertWorkspace() {
   const tally = useMemo(() => ({
     high: data.filter(row => row.rule?.severity === 'HIGH').length,
     medium: data.filter(row => row.rule?.severity === 'MEDIUM').length,
-    sources: new Set(data.map(row => row.sourceIp)).size,
+    sources: new Set(data.map(row => row.sourceIp).filter(Boolean)).size,
   }), [data])
   const selectedAlert = data.find(alert => alert.id === selected)
   const sort = sorting[0]
@@ -104,7 +105,7 @@ export function AlertWorkspace() {
                     <h2>{latest.rule?.name ?? latest.ruleCode}</h2>
                     <span className="severity" data-level={levelOf(latest)}>{severityLabels[levelOf(latest)]}</span>
                   </div>
-                  <p>最新告警 · {latest.sourceIp} · 命中 {latest.hitCount} 次</p>
+                  <p>最新告警 · {latest.sourceIp ?? latest.sourceKey} · 命中 {latest.hitCount} 次</p>
                 </div>
                 <div className="row">
                   <Button variant="outline" onPress={() => setSelected(latest.id)}>查看证据</Button>
@@ -158,7 +159,7 @@ export function AlertWorkspace() {
                           <Table.Cell key={cell.id} className={compactHiddenColumns.has(cell.column.id) ? 'compact-hidden' : undefined}>
                             {cell.column.id === 'details'
                               ? <Button variant="outline" size="sm" onPress={() => setSelected(row.original.id)}
-                                  aria-label={`调查告警 ${row.original.rule?.name ?? row.original.ruleCode} ${row.original.sourceIp}`}>调查</Button>
+                                  aria-label={`调查告警 ${row.original.rule?.name ?? row.original.ruleCode} ${row.original.sourceIp ?? '全部 IP'}`}>调查</Button>
                               : flexRender(cell.column.columnDef.cell, cell.getContext())}
                           </Table.Cell>
                         ))}
@@ -235,10 +236,17 @@ function Evidence({ alert }: { alert: AlertRow }) {
         <span className="rule-code">{current.ruleCode}</span>
       </div>
       <dl className="facts">
-        <div><dt>源 IP</dt><dd><code>{current.sourceIp}</code></dd></div>
+        <div><dt>源 IP</dt><dd><code>{current.sourceIp ?? '全部 IP'}</code></dd></div>
         <div><dt>来源</dt><dd><code>{current.sourceKey}</code></dd></div>
-        <div><dt>命中次数</dt><dd>{current.hitCount}{alert.rule && ` 次（阈值 ${alert.rule.threshold}）`}</dd></div>
+        <div><dt>命中次数</dt><dd>{current.hitCount}{!current.signal && alert.rule && ` 次（阈值 ${alert.rule.threshold}）`}</dd></div>
         <div><dt>检测窗口</dt><dd>{alert.rule ? `${alert.rule.windowMinutes} 分钟` : '—'}</dd></div>
+        {current.signal && <>
+          <div><dt>Z-Score / 阈值</dt><dd>{current.signal.score.toFixed(3)} / {current.signal.threshold}</dd></div>
+          <div><dt>历史窗口</dt><dd>{current.signal.samples} 个</dd></div>
+          <div><dt>历史均值</dt><dd>{current.signal.mean.toFixed(3)}</dd></div>
+          <div><dt>样本标准差</dt><dd>{current.signal.deviation.toFixed(3)}</dd></div>
+          <div className="wide"><dt>统计依据</dt><dd>{current.signal.algorithm} · {current.signal.policyVersion} · 修订 {current.signal.revision}</dd></div>
+        </>}
         <div className="wide"><dt>窗口起点（UTC）</dt><dd>{formatTime(current.windowStart)}</dd></div>
       </dl>
 

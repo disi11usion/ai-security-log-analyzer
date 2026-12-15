@@ -1,0 +1,10 @@
+This directory contains a modified excerpt of "nginx_logs" from the Elastic examples
+repository (https://github.com/elastic/examples), commit
+6d86454ebb7a850bcd7e80abe86fe683370018a6, path "Common Data Formats/nginx_logs/nginx_logs".
+
+Copyright Elasticsearch B.V. and contributors. Licensed under the Apache License,
+Version 2.0 (see LICENSE in this directory).
+
+Modifications by AI Security Log Analyzer contributors (2026-12-14):
+- kept only lines 36,001-37,200 of the original 51,462-line file;
+- replaced every IPv4 address with a stable RFC 5737 documentation address.

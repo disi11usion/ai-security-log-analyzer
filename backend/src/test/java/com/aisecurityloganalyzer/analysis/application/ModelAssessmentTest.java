@@ -40,6 +40,23 @@ class ModelAssessmentTest {
     }
 
     @Test
+    void webPromptOmitsDocumentMetadataAndRejectsUntrustedEventFields() {
+        var excerpt = new AnalysisModel.KnowledgeExcerpt("K1",
+                com.aisecurityloganalyzer.knowledge.model.Retrieval.Category.STANDARD,
+                "private-title",List.of("private-heading"),"Review sign-in patterns");
+        var context = new AnalysisModel.Input(input.rule(),5,5,input.events(),List.of(excerpt),false,null,input.limitations());
+        String payload = CloudAnalysis.prompt(context).getUserMessage().getText();
+        assertFalse(payload.contains("private-"));
+        assertFalse(payload.contains("logId"));
+        assertTrue(payload.contains("Review sign-in patterns"));
+        var invalid = new AnalysisModel.Input(input.rule(),5,5,List.of(new AnalysisModel.ObservedEvent(
+                "private-address",null)),List.of(),false,null,input.limitations());
+        assertThrows(com.aisecurityloganalyzer.evaluation.cloudflare.WebCloud.Denied.class, () -> CloudAnalysis.prompt(invalid));
+        assertThrows(AnalysisOutputValidator.InvalidOutput.class, () -> CloudAnalysis.assemble(VALID,snapshot,context));
+        assertThrows(AnalysisOutputValidator.InvalidOutput.class, () -> CloudAnalysis.assemble(VALID.replace("E2","E99"),snapshot,input));
+    }
+
+    @Test
     void rejectsFaultyModelData() {
         reject(VALID.replace("\"summary\":\"多次失败\",",""), "INVALID_FIELDS");
         reject(VALID.replace("\"summary\"", "\"knowledgeReferences\""), "INVALID_FIELDS");

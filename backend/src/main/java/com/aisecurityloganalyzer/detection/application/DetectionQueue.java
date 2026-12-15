@@ -1,5 +1,6 @@
 package com.aisecurityloganalyzer.detection.application;
 
+import com.aisecurityloganalyzer.anomaly.AnomalyDetector;
 import com.aisecurityloganalyzer.detection.repository.DetectionTaskRepository;
 import com.aisecurityloganalyzer.detection.repository.DetectionTaskRepository.Lease;
 import com.aisecurityloganalyzer.detection.repository.DetectionTaskRepository.State;
@@ -26,7 +27,10 @@ public class DetectionQueue {
     private final DetectionTaskRepository tasks;
     private final DetectionRepository alerts;
 
-    public DetectionQueue(DetectionTaskRepository tasks, DetectionRepository alerts) {
+    private final AnomalyDetector anomalies;
+
+    public DetectionQueue(DetectionTaskRepository tasks, DetectionRepository alerts, AnomalyDetector anomalies) {
+        this.anomalies = anomalies;
         this.tasks = tasks;
         this.alerts = alerts;
     }
@@ -114,7 +118,7 @@ public class DetectionQueue {
                 case FUTURE_EVENT_TIME -> future++;
                 case COUNTED -> {
                     next = DetectionPolicy.advance(next, e.time(), e.received());
-                    for (var rule : DetectionRule.values()) {
+                    for (var rule : DetectionRule.FIXED) {
                         if (rule.matches(e.type(), e.status()))
                             windows.add(new Window(rule, e.ip(), rule.windowStart(e.time())));
                     }
@@ -136,8 +140,21 @@ public class DetectionQueue {
                 updated++;
             }
         }
-        check(job, tasks.advance(job.source(),state,next));
         int counted = events.size()-late-future;
+        // A duplicate-only or rejected batch cannot advance the watermark or revise evidence.
+        if (counted > 0) {
+            var signals = anomalies.detect(job.source(), job.batch(), next, () -> {
+                checkCancellation();
+                renew(job);
+            });
+            for (var signal : signals) {
+                var change = new DetectionRepository.AlertChange(signal.alert(),signal.previous(),signal.hits());
+                if (tasks.recordIntent(job.batch(),change) != 1)
+                    throw new IllegalStateException("Missing statistical analysis intent");
+                updated++;
+            }
+        }
+        check(job, tasks.advance(job.source(),state,next));
         checkCancellation();
         check(job, tasks.complete(job,updated,counted,late,future));
         return new Result(counted, late, future, updated);

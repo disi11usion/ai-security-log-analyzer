@@ -23,6 +23,8 @@ export async function requestApi<T>(path: string, init?: RequestInit): Promise<T
   }
   if (!response.ok) {
     let detail: string | undefined
+    if (path.startsWith('/alerts/') && response.status === 429)
+      detail = '今日云端额度已用完或已暂停，可切换到本地 Mock。'
     if (path.startsWith('/demo/sources/') && response.status === 409)
       detail = '原导入键与请求内容冲突，请检查输入后发起新导入。'
     if (path.startsWith('/knowledge/')) {

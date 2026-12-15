@@ -9,14 +9,14 @@ class SecurityQueryBuilder {
     Query build(Snapshot snapshot) {
         DetectionRule rule = DetectionRule.fromCode(snapshot.ruleCode());
         String threat = switch (rule) {
-            case SSH_FAILURES -> "SSH repeated authentication failure brute force login";
-            case HTTP_REQUESTS -> "HTTP high request rate request flood traffic baseline rate limiting";
-            case HTTP_CLIENT_ERRORS -> "HTTP repeated 4xx client error status response";
+            case SSH_FAILURES, SSH_SPIKE -> "SSH repeated authentication failure brute force login";
+            case HTTP_REQUESTS, REQUEST_SPIKE -> "HTTP high request rate request flood traffic baseline rate limiting";
+            case HTTP_CLIENT_ERRORS, ERROR_SPIKE -> "HTTP repeated 4xx client error status response";
         };
         String investigation = switch (rule) {
-            case SSH_FAILURES -> "SSH authentication failure authorized maintenance expired credential investigation false positive";
-            case HTTP_REQUESTS -> "HTTP traffic spike capacity business activity caching rate investigation false positive";
-            case HTTP_CLIENT_ERRORS -> "HTTP client error routing deployment configuration investigation false positive";
+            case SSH_FAILURES, SSH_SPIKE -> "SSH authentication failure authorized maintenance expired credential investigation false positive";
+            case HTTP_REQUESTS, REQUEST_SPIKE -> "HTTP traffic spike capacity business activity caching rate investigation false positive";
+            case HTTP_CLIENT_ERRORS, ERROR_SPIKE -> "HTTP client error routing deployment configuration investigation false positive";
         };
         if (snapshot.statistics() != null && snapshot.statistics().statusClasses().containsKey(5)) {
             threat += " server errors service availability";

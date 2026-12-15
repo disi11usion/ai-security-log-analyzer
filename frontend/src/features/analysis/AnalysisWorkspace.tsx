@@ -22,8 +22,8 @@ export function AnalysisWorkspace({ alertId }: { alertId?: string }) {
 
   return (
     <main className="page">
-      <PageHeader title="AI 分析" description="选择一条告警，使用本地 Mock 验证分析流程。每次重新分析都会保留历史记录。" />
-      <AutomationPanel />
+      <PageHeader title="AI 分析" description="选择告警和分析模型，默认使用本地 Mock。每次重新分析都会保留历史记录。" />
+      <AutomationPanel alertId={current?.id} />
       <section className="panel" aria-label="分析对象">
         {alerts.isPending && <Loading label="正在加载告警" />}
         {alerts.isError && <QueryFailure error={alerts.error} retry={alerts.refetch} />}
@@ -37,7 +37,7 @@ export function AnalysisWorkspace({ alertId }: { alertId?: string }) {
                 {!current && <option value="" disabled>原告警不可用，请重新选择</option>}
                 {rows.map(row => (
                   <option key={row.id} value={row.id}>
-                    {row.rule?.name ?? row.ruleCode} · {row.sourceIp} · {row.sourceKey} · {formatTime(row.windowStart)}
+                    {row.rule?.name ?? row.ruleCode} · {row.sourceIp ?? '全部 IP'} · {row.sourceKey} · {formatTime(row.windowStart)}
                   </option>
                 ))}
               </select>

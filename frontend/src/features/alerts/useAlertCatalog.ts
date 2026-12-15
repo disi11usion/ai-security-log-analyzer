@@ -14,7 +14,7 @@ export function useAlertCatalog() {
   })
   const rows = useMemo(() => {
     const byCode = new Map(rules.data?.map(rule => [rule.code, rule]))
-    return (alerts.data ?? []).map(alert => ({ ...alert, rule: byCode.get(alert.ruleCode) }))
+    return (alerts.data ?? []).map(alert => ({ ...alert, rule: alert.signal?.rule ?? byCode.get(alert.ruleCode) }))
       .sort((a, b) => Date.parse(b.windowStart) - Date.parse(a.windowStart))
   }, [alerts.data, rules.data])
   return { alerts, rules, rows }

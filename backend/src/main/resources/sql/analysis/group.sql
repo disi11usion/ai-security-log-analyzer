@@ -4,7 +4,7 @@ WITH origin AS (
     SELECT * FROM security_alert WHERE id=:alert
 ), related AS (
     SELECT a.* FROM security_alert a JOIN origin o
-      ON a.source_id=o.source_id AND a.source_ip=o.source_ip
+      ON a.source_id=o.source_id AND a.source_ip IS NOT DISTINCT FROM o.source_ip
      AND a.window_start >= date_bin(interval '5 minutes',o.window_start,timestamptz '2000-01-01Z')
      AND a.window_start < date_bin(interval '5 minutes',o.window_start,timestamptz '2000-01-01Z') + interval '5 minutes'
     WHERE a.id=o.id OR (:combine AND o.rule_code IN ('RULE-HTTP-001','RULE-HTTP-002')

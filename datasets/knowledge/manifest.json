@@ -2320,6 +2320,425 @@
       "license_evidence_url": "https://github.com/OWASP/CheatSheetSeries/blob/560f4909c65fd272ee04b6c4e4b4c0c94e87f108/LICENSE.md"
     },
     {
+      "source_id": "STD-ATTACK-001",
+      "title": "MITRE ATT&CK T1110: Brute Force and sub-techniques",
+      "authors": [
+        "The MITRE Corporation"
+      ],
+      "year": null,
+      "publication": "MITRE ATT&CK Enterprise v20.1",
+      "publication_type": "technical_guideline",
+      "peer_reviewed": false,
+      "doi": null,
+      "source_url": "https://attack.mitre.org/techniques/T1110/",
+      "full_text_url": "https://raw.githubusercontent.com/mitre-attack/attack-stix-data/a8db2f52eb933c9c99060c123e088b3326d3a607/enterprise-attack/enterprise-attack-20.1.json",
+      "language": "en",
+      "license": "MITRE-ATTACK-TERMS",
+      "license_url": "https://attack.mitre.org/resources/legal-and-branding/terms-of-use/",
+      "license_verified_at": "2026-12-14",
+      "redistribution_allowed": true,
+      "retrieved_at": "2026-12-14",
+      "publication_version": "ATT&CK v20.1 STIX bundle at attack-stix-data a8db2f52eb933c9c99060c123e088b3326d3a607",
+      "retraction_status": "not_applicable",
+      "topics": [
+        "brute force",
+        "password guessing",
+        "password spraying",
+        "credential stuffing"
+      ],
+      "quality_score": null,
+      "quality_assessment": null,
+      "relevance": "RULE-SSH-001 and HTTP 401/403 bursts: technique definitions, mitigations and Linux/IdP authentication-failure analytics",
+      "research_limitations": "Adversary behaviour taxonomy and vendor-neutral analytic sketches; not a validated detector, benchmark or threshold recommendation for this project.",
+      "content_sha256": "07434496abe075d775aef21339ff671455d73eb9c7ee54bf5f1ca4000dee0c1a",
+      "original_file_sha256": "539a843a7b53ed9749740b2123dddae3726b1a4831841c32aca740b011b910b5",
+      "extraction_method": "Deterministic STIX 2.1 to Markdown conversion with tools/convert_attack.py",
+      "conversion_notes": {
+        "description": "Technique descriptions, mitigation relationship text, detection strategies, analytics, log-source references and tunable elements reproduced verbatim. Procedure examples and Windows/macOS/SaaS/Office-only analytics omitted. (Citation: X) markers renumbered to a per-document reference list. MITRE copyright designation and license reproduced in the file and in standards/mitre-attack/LICENSE.txt.",
+        "procedure_examples_omitted": true
+      },
+      "import_files": [
+        {
+          "path": "standards/mitre-attack/t1110-brute-force.md",
+          "title": "MITRE ATT&CK T1110: Brute Force and sub-techniques",
+          "source": "https://attack.mitre.org/techniques/T1110/",
+          "license": "MITRE-ATTACK-TERMS",
+          "byte_count": 25051,
+          "unicode_code_points": 25001,
+          "sha256": "07434496abe075d775aef21339ff671455d73eb9c7ee54bf5f1ca4000dee0c1a",
+          "sequence": 1,
+          "sections": [
+            "T1110 Brute Force",
+            "T1110.001 Password Guessing",
+            "T1110.002 Password Cracking",
+            "T1110.003 Password Spraying",
+            "T1110.004 Credential Stuffing"
+          ],
+          "visibility": "SHARED",
+          "chunk_count": 69,
+          "chunk_count_method": "java_http_import"
+        }
+      ],
+      "license_evidence_url": "https://github.com/mitre-attack/attack-stix-data/blob/a8db2f52eb933c9c99060c123e088b3326d3a607/LICENSE.txt",
+      "batch": "KB-003"
+    },
+    {
+      "source_id": "STD-ATTACK-002",
+      "title": "MITRE ATT&CK T1078: Valid Accounts and related sub-techniques",
+      "authors": [
+        "The MITRE Corporation"
+      ],
+      "year": null,
+      "publication": "MITRE ATT&CK Enterprise v20.1",
+      "publication_type": "technical_guideline",
+      "peer_reviewed": false,
+      "doi": null,
+      "source_url": "https://attack.mitre.org/techniques/T1078/",
+      "full_text_url": "https://raw.githubusercontent.com/mitre-attack/attack-stix-data/a8db2f52eb933c9c99060c123e088b3326d3a607/enterprise-attack/enterprise-attack-20.1.json",
+      "language": "en",
+      "license": "MITRE-ATTACK-TERMS",
+      "license_url": "https://attack.mitre.org/resources/legal-and-branding/terms-of-use/",
+      "license_verified_at": "2026-12-14",
+      "redistribution_allowed": true,
+      "retrieved_at": "2026-12-14",
+      "publication_version": "ATT&CK v20.1 STIX bundle at attack-stix-data a8db2f52eb933c9c99060c123e088b3326d3a607",
+      "retraction_status": "not_applicable",
+      "topics": [
+        "valid accounts",
+        "successful login after failures"
+      ],
+      "quality_score": null,
+      "quality_assessment": null,
+      "relevance": "Interpreting a successful SSH login that follows a failure burst",
+      "research_limitations": "Adversary behaviour taxonomy and vendor-neutral analytic sketches; not a validated detector, benchmark or threshold recommendation for this project.",
+      "content_sha256": "abb85c3af4383a7960e118774d26b8878581907a54cdd1d8957a7a99bf3edc63",
+      "original_file_sha256": "539a843a7b53ed9749740b2123dddae3726b1a4831841c32aca740b011b910b5",
+      "extraction_method": "Deterministic STIX 2.1 to Markdown conversion with tools/convert_attack.py",
+      "conversion_notes": {
+        "description": "Technique descriptions, mitigation relationship text, detection strategies, analytics, log-source references and tunable elements reproduced verbatim. Procedure examples and Windows/macOS/SaaS/Office-only analytics omitted. (Citation: X) markers renumbered to a per-document reference list. MITRE copyright designation and license reproduced in the file and in standards/mitre-attack/LICENSE.txt.",
+        "procedure_examples_omitted": true
+      },
+      "import_files": [
+        {
+          "path": "standards/mitre-attack/t1078-valid-accounts.md",
+          "title": "MITRE ATT&CK T1078: Valid Accounts and related sub-techniques",
+          "source": "https://attack.mitre.org/techniques/T1078/",
+          "license": "MITRE-ATTACK-TERMS",
+          "byte_count": 18175,
+          "unicode_code_points": 18141,
+          "sha256": "abb85c3af4383a7960e118774d26b8878581907a54cdd1d8957a7a99bf3edc63",
+          "sequence": 1,
+          "sections": [
+            "T1078 Valid Accounts",
+            "T1078.001 Default Accounts",
+            "T1078.003 Local Accounts"
+          ],
+          "visibility": "SHARED",
+          "chunk_count": 45,
+          "chunk_count_method": "java_http_import"
+        }
+      ],
+      "license_evidence_url": "https://github.com/mitre-attack/attack-stix-data/blob/a8db2f52eb933c9c99060c123e088b3326d3a607/LICENSE.txt",
+      "batch": "KB-003"
+    },
+    {
+      "source_id": "STD-ATTACK-003",
+      "title": "MITRE ATT&CK remote access: SSH and External Remote Services",
+      "authors": [
+        "The MITRE Corporation"
+      ],
+      "year": null,
+      "publication": "MITRE ATT&CK Enterprise v20.1",
+      "publication_type": "technical_guideline",
+      "peer_reviewed": false,
+      "doi": null,
+      "source_url": "https://attack.mitre.org/techniques/T1021/004/",
+      "full_text_url": "https://raw.githubusercontent.com/mitre-attack/attack-stix-data/a8db2f52eb933c9c99060c123e088b3326d3a607/enterprise-attack/enterprise-attack-20.1.json",
+      "language": "en",
+      "license": "MITRE-ATTACK-TERMS",
+      "license_url": "https://attack.mitre.org/resources/legal-and-branding/terms-of-use/",
+      "license_verified_at": "2026-12-14",
+      "redistribution_allowed": true,
+      "retrieved_at": "2026-12-14",
+      "publication_version": "ATT&CK v20.1 STIX bundle at attack-stix-data a8db2f52eb933c9c99060c123e088b3326d3a607",
+      "retraction_status": "not_applicable",
+      "topics": [
+        "SSH remote access",
+        "external remote services"
+      ],
+      "quality_score": null,
+      "quality_assessment": null,
+      "relevance": "Separating legitimate SSH administration from suspicious remote access",
+      "research_limitations": "Adversary behaviour taxonomy and vendor-neutral analytic sketches; not a validated detector, benchmark or threshold recommendation for this project.",
+      "content_sha256": "61665a98a8250b32136340a576f62a3d34af9daa11a9940638764ab7ea09da20",
+      "original_file_sha256": "539a843a7b53ed9749740b2123dddae3726b1a4831841c32aca740b011b910b5",
+      "extraction_method": "Deterministic STIX 2.1 to Markdown conversion with tools/convert_attack.py",
+      "conversion_notes": {
+        "description": "Technique descriptions, mitigation relationship text, detection strategies, analytics, log-source references and tunable elements reproduced verbatim. Procedure examples and Windows/macOS/SaaS/Office-only analytics omitted. (Citation: X) markers renumbered to a per-document reference list. MITRE copyright designation and license reproduced in the file and in standards/mitre-attack/LICENSE.txt.",
+        "procedure_examples_omitted": true
+      },
+      "import_files": [
+        {
+          "path": "standards/mitre-attack/remote-access-ssh.md",
+          "title": "MITRE ATT&CK remote access: SSH and External Remote Services",
+          "source": "https://attack.mitre.org/techniques/T1021/004/",
+          "license": "MITRE-ATTACK-TERMS",
+          "byte_count": 18730,
+          "unicode_code_points": 18670,
+          "sha256": "61665a98a8250b32136340a576f62a3d34af9daa11a9940638764ab7ea09da20",
+          "sequence": 1,
+          "sections": [
+            "T1021 Remote Services",
+            "T1021.004 SSH",
+            "T1133 External Remote Services"
+          ],
+          "visibility": "SHARED",
+          "chunk_count": 51,
+          "chunk_count_method": "java_http_import"
+        }
+      ],
+      "license_evidence_url": "https://github.com/mitre-attack/attack-stix-data/blob/a8db2f52eb933c9c99060c123e088b3326d3a607/LICENSE.txt",
+      "batch": "KB-003"
+    },
+    {
+      "source_id": "STD-ATTACK-004",
+      "title": "MITRE ATT&CK web reconnaissance and public-facing application exploitation",
+      "authors": [
+        "The MITRE Corporation"
+      ],
+      "year": null,
+      "publication": "MITRE ATT&CK Enterprise v20.1",
+      "publication_type": "technical_guideline",
+      "peer_reviewed": false,
+      "doi": null,
+      "source_url": "https://attack.mitre.org/techniques/T1595/",
+      "full_text_url": "https://raw.githubusercontent.com/mitre-attack/attack-stix-data/a8db2f52eb933c9c99060c123e088b3326d3a607/enterprise-attack/enterprise-attack-20.1.json",
+      "language": "en",
+      "license": "MITRE-ATTACK-TERMS",
+      "license_url": "https://attack.mitre.org/resources/legal-and-branding/terms-of-use/",
+      "license_verified_at": "2026-12-14",
+      "redistribution_allowed": true,
+      "retrieved_at": "2026-12-14",
+      "publication_version": "ATT&CK v20.1 STIX bundle at attack-stix-data a8db2f52eb933c9c99060c123e088b3326d3a607",
+      "retraction_status": "not_applicable",
+      "topics": [
+        "scanning",
+        "wordlist scanning",
+        "web exploitation",
+        "HTTP 4xx"
+      ],
+      "quality_score": null,
+      "quality_assessment": null,
+      "relevance": "RULE-HTTP-002 4xx spikes from directory/wordlist scanning and probing of public web applications",
+      "research_limitations": "Adversary behaviour taxonomy and vendor-neutral analytic sketches; not a validated detector, benchmark or threshold recommendation for this project.",
+      "content_sha256": "2d47802715c305be6d2864a77d1da6d93173a00c66d59030c6745458b939f89b",
+      "original_file_sha256": "539a843a7b53ed9749740b2123dddae3726b1a4831841c32aca740b011b910b5",
+      "extraction_method": "Deterministic STIX 2.1 to Markdown conversion with tools/convert_attack.py",
+      "conversion_notes": {
+        "description": "Technique descriptions, mitigation relationship text, detection strategies, analytics, log-source references and tunable elements reproduced verbatim. Procedure examples and Windows/macOS/SaaS/Office-only analytics omitted. (Citation: X) markers renumbered to a per-document reference list. MITRE copyright designation and license reproduced in the file and in standards/mitre-attack/LICENSE.txt.",
+        "procedure_examples_omitted": true
+      },
+      "import_files": [
+        {
+          "path": "standards/mitre-attack/web-scanning-and-exploitation.md",
+          "title": "MITRE ATT&CK web reconnaissance and public-facing application exploitation",
+          "source": "https://attack.mitre.org/techniques/T1595/",
+          "license": "MITRE-ATTACK-TERMS",
+          "byte_count": 20502,
+          "unicode_code_points": 20415,
+          "sha256": "2d47802715c305be6d2864a77d1da6d93173a00c66d59030c6745458b939f89b",
+          "sequence": 1,
+          "sections": [
+            "T1595 Active Scanning",
+            "T1595.002 Vulnerability Scanning",
+            "T1595.003 Wordlist Scanning",
+            "T1190 Exploit Public-Facing Application"
+          ],
+          "visibility": "SHARED",
+          "chunk_count": 58,
+          "chunk_count_method": "java_http_import"
+        }
+      ],
+      "license_evidence_url": "https://github.com/mitre-attack/attack-stix-data/blob/a8db2f52eb933c9c99060c123e088b3326d3a607/LICENSE.txt",
+      "batch": "KB-003"
+    },
+    {
+      "source_id": "STD-ATTACK-005",
+      "title": "MITRE ATT&CK network and endpoint denial of service",
+      "authors": [
+        "The MITRE Corporation"
+      ],
+      "year": null,
+      "publication": "MITRE ATT&CK Enterprise v20.1",
+      "publication_type": "technical_guideline",
+      "peer_reviewed": false,
+      "doi": null,
+      "source_url": "https://attack.mitre.org/techniques/T1499/",
+      "full_text_url": "https://raw.githubusercontent.com/mitre-attack/attack-stix-data/a8db2f52eb933c9c99060c123e088b3326d3a607/enterprise-attack/enterprise-attack-20.1.json",
+      "language": "en",
+      "license": "MITRE-ATTACK-TERMS",
+      "license_url": "https://attack.mitre.org/resources/legal-and-branding/terms-of-use/",
+      "license_verified_at": "2026-12-14",
+      "redistribution_allowed": true,
+      "retrieved_at": "2026-12-14",
+      "publication_version": "ATT&CK v20.1 STIX bundle at attack-stix-data a8db2f52eb933c9c99060c123e088b3326d3a607",
+      "retraction_status": "not_applicable",
+      "topics": [
+        "denial of service",
+        "HTTP flood",
+        "application exhaustion"
+      ],
+      "quality_score": null,
+      "quality_assessment": null,
+      "relevance": "RULE-HTTP-001 request-rate alerts and Z-score volume anomalies",
+      "research_limitations": "Adversary behaviour taxonomy and vendor-neutral analytic sketches; not a validated detector, benchmark or threshold recommendation for this project.",
+      "content_sha256": "95bafaad0b06233f6394a5536156ef5016fa0ad08b623093557995e17cd636ec",
+      "original_file_sha256": "539a843a7b53ed9749740b2123dddae3726b1a4831841c32aca740b011b910b5",
+      "extraction_method": "Deterministic STIX 2.1 to Markdown conversion with tools/convert_attack.py",
+      "conversion_notes": {
+        "description": "Technique descriptions, mitigation relationship text, detection strategies, analytics, log-source references and tunable elements reproduced verbatim. Procedure examples and Windows/macOS/SaaS/Office-only analytics omitted. (Citation: X) markers renumbered to a per-document reference list. MITRE copyright designation and license reproduced in the file and in standards/mitre-attack/LICENSE.txt.",
+        "procedure_examples_omitted": true
+      },
+      "import_files": [
+        {
+          "path": "standards/mitre-attack/denial-of-service.md",
+          "title": "MITRE ATT&CK network and endpoint denial of service",
+          "source": "https://attack.mitre.org/techniques/T1499/",
+          "license": "MITRE-ATTACK-TERMS",
+          "byte_count": 23122,
+          "unicode_code_points": 23054,
+          "sha256": "95bafaad0b06233f6394a5536156ef5016fa0ad08b623093557995e17cd636ec",
+          "sequence": 1,
+          "sections": [
+            "T1498 Network Denial of Service",
+            "T1498.001 Direct Network Flood",
+            "T1499 Endpoint Denial of Service",
+            "T1499.002 Service Exhaustion Flood",
+            "T1499.003 Application Exhaustion Flood"
+          ],
+          "visibility": "SHARED",
+          "chunk_count": 56,
+          "chunk_count_method": "java_http_import"
+        }
+      ],
+      "license_evidence_url": "https://github.com/mitre-attack/attack-stix-data/blob/a8db2f52eb933c9c99060c123e088b3326d3a607/LICENSE.txt",
+      "batch": "KB-003"
+    },
+    {
+      "source_id": "STD-OWASP-006",
+      "title": "Application Logging Vocabulary Cheat Sheet",
+      "authors": [
+        "OWASP Cheat Sheet Series contributors"
+      ],
+      "year": null,
+      "publication": "OWASP Cheat Sheet Series",
+      "publication_type": "technical_guideline",
+      "peer_reviewed": false,
+      "doi": null,
+      "source_url": "https://cheatsheetseries.owasp.org/cheatsheets/Logging_Vocabulary_Cheat_Sheet.html",
+      "full_text_url": "https://raw.githubusercontent.com/OWASP/CheatSheetSeries/28f30c5c8134247c19ae4a0e7c7826365ceb92d7/cheatsheets/Logging_Vocabulary_Cheat_Sheet.md",
+      "language": "en",
+      "license": "CC-BY-SA-4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "license_verified_at": "2026-12-14",
+      "redistribution_allowed": true,
+      "retrieved_at": "2026-12-14",
+      "publication_version": "28f30c5c8134247c19ae4a0e7c7826365ceb92d7",
+      "retraction_status": "not_applicable",
+      "topics": [
+        "security event vocabulary",
+        "authentication logging"
+      ],
+      "quality_score": null,
+      "quality_assessment": null,
+      "relevance": "Standard event names (authn_login_fail, authn_login_fail_max, authz_fail, malicious_*) that map to normalized event types and alert explanations",
+      "research_limitations": null,
+      "content_sha256": "0843d623e50ee429a278b817550c135909f35d894f4b5b47a660d3d1818609ba",
+      "original_file_sha256": "f1d3f01ecb410576637b00ffddb1a6c76b10611796d010cf88e34b54394dfcf9",
+      "extraction_method": "Upstream UTF-8 Markdown with attribution and link/asset adjustments (tools/convert_owasp.py)",
+      "conversion_notes": {
+        "images_omitted": 1,
+        "description": "Original prose preserved; removed image embeds, resolved relative paths against the pinned upstream source, appended provenance."
+      },
+      "import_files": [
+        {
+          "path": "standards/owasp/logging-vocabulary.md",
+          "title": "Application Logging Vocabulary Cheat Sheet",
+          "source": "https://cheatsheetseries.owasp.org/cheatsheets/Logging_Vocabulary_Cheat_Sheet.html",
+          "license": "CC-BY-SA-4.0",
+          "byte_count": 41020,
+          "unicode_code_points": 41015,
+          "sha256": "0843d623e50ee429a278b817550c135909f35d894f4b5b47a660d3d1818609ba",
+          "sequence": 1,
+          "sections": [
+            "Complete textual guide; image assets omitted"
+          ],
+          "visibility": "SHARED",
+          "chunk_count": 93,
+          "chunk_count_method": "java_http_import"
+        }
+      ],
+      "license_evidence_url": "https://github.com/OWASP/CheatSheetSeries/blob/28f30c5c8134247c19ae4a0e7c7826365ceb92d7/LICENSE.md",
+      "batch": "KB-003"
+    },
+    {
+      "source_id": "STD-OWASP-007",
+      "title": "Multifactor Authentication Cheat Sheet",
+      "authors": [
+        "OWASP Cheat Sheet Series contributors"
+      ],
+      "year": null,
+      "publication": "OWASP Cheat Sheet Series",
+      "publication_type": "technical_guideline",
+      "peer_reviewed": false,
+      "doi": null,
+      "source_url": "https://cheatsheetseries.owasp.org/cheatsheets/Multifactor_Authentication_Cheat_Sheet.html",
+      "full_text_url": "https://raw.githubusercontent.com/OWASP/CheatSheetSeries/28f30c5c8134247c19ae4a0e7c7826365ceb92d7/cheatsheets/Multifactor_Authentication_Cheat_Sheet.md",
+      "language": "en",
+      "license": "CC-BY-SA-4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "license_verified_at": "2026-12-14",
+      "redistribution_allowed": true,
+      "retrieved_at": "2026-12-14",
+      "publication_version": "28f30c5c8134247c19ae4a0e7c7826365ceb92d7",
+      "retraction_status": "not_applicable",
+      "topics": [
+        "multifactor authentication",
+        "brute-force mitigation"
+      ],
+      "quality_score": null,
+      "quality_assessment": null,
+      "relevance": "Mitigation guidance cited by brute-force and credential-stuffing analysis recommendations",
+      "research_limitations": null,
+      "content_sha256": "5c76a1782f797832aa6fa68010ba2f8b0cc6723697274191d2f4f76688d14fad",
+      "original_file_sha256": "7b3e8393cf7ab18f4ff16d6c429bd83a3748d2f0caa79a3a81b0e2df98a2731c",
+      "extraction_method": "Upstream UTF-8 Markdown with attribution and link/asset adjustments (tools/convert_owasp.py)",
+      "conversion_notes": {
+        "images_omitted": 0,
+        "description": "Original prose preserved; removed image embeds, resolved relative paths against the pinned upstream source, appended provenance."
+      },
+      "import_files": [
+        {
+          "path": "standards/owasp/multifactor-authentication.md",
+          "title": "Multifactor Authentication Cheat Sheet",
+          "source": "https://cheatsheetseries.owasp.org/cheatsheets/Multifactor_Authentication_Cheat_Sheet.html",
+          "license": "CC-BY-SA-4.0",
+          "byte_count": 39316,
+          "unicode_code_points": 39303,
+          "sha256": "5c76a1782f797832aa6fa68010ba2f8b0cc6723697274191d2f4f76688d14fad",
+          "sequence": 1,
+          "sections": [
+            "Complete textual guide"
+          ],
+          "visibility": "SHARED",
+          "chunk_count": 105,
+          "chunk_count_method": "java_http_import"
+        }
+      ],
+      "license_evidence_url": "https://github.com/OWASP/CheatSheetSeries/blob/28f30c5c8134247c19ae4a0e7c7826365ceb92d7/LICENSE.md",
+      "batch": "KB-003"
+    },
+    {
       "source_id": "STD-NIST-001",
       "title": "NIST SP 800-92: Guide to Computer Security Log Management",
       "authors": [

@@ -11,6 +11,8 @@
 
 ## 当前本地版本
 
+AI-004 复用分析队列和租约，将模型与提示词版本固化在任务内。WebCloud 在网络前由 CloudBudget 短事务检查来源、角色、策略、日/月用量，提交后才发出单次请求。可选的 BGE-M3 对本地候选按需向量化，结果只用于当前任务重排，现有 pgvector 发布空间不变。详见[业务云端分析](learning/ai-004-cloud-analysis.md)。
+
 当前交付合成 SSH JSON、SSH 认证文本和 Nginx Combined 导入，三条内置固定窗口规则，告警证据分页、日志探索、基础用户认证和知识文档版本与分块。后端仅监听本机，接收和检测在一个事务内处理小批量输入。当前迁移、接口限制和运行方式见 [数据库设计](DATABASE.md) 与 [README](../README.md)。
 
 ### 源码目录
@@ -79,7 +81,7 @@ Layer 1、Layer 2 不依赖模型。规则严重度、统计分数、AI 风险�
 | `log` | 日志源、解析器、导入批次、事件和受权限保护的证据查询 | `audit` |
 | `ingestion` | 导入请求编排和接收事务，对 UI 上传与机器采集复用入库用例 | `auth`、`log`、`detection`、`audit` |
 | `detection` | 规则和版本、来源处理进度、窗口计数、检测任务与重试 | `log` 事件读取、`alert` 告警与证据写入、`jobs`、`audit` |
-| `anomaly`（规划） | 特征聚合、完整窗口判定、历史基线、Z-Score、参数/算法版本、证据及效果评估 | `log` 只读投影、来源覆盖、`alert` 写入用例 |
+| `anomaly` | 三项计数、合成覆盖、历史基线、Z-Score、修订、证据和查询 | `detection` 在来源锁下调用。通过共享事务写入统计告警和分析意图，真实覆盖待 LOG-003B |
 | `alert` | 统一告警、证据及关联组、调查状态与历史。当前固定规则告警由 `detection` 实现 | `log` 证据投影、`audit` |
 | `knowledge` | 文档、版本、分块、向量空间、发布与检索 | `model`、`jobs`、`audit` |
 | `ai`（规划） | 自动策略、分析调度、证据与引用快照、结果和尝试历史 | `alert`、`knowledge`、`auth`、`model`、`jobs`、`audit` |
@@ -117,6 +119,10 @@ HTTP、调度和技术配置是入口与装配层。业务模块在当前事务�
 
 ### 3.3 Z-Score 统计检测（ANO-001，规划）
 
+**已实现范围** 见 [ANO-001A](learning/ano-001a-z-score.md) 和 [ANO-001B](learning/ano-001b-statistical-detection.md)。Java 入口 `ZScore.evaluate` 使用显式计算时点、同源窗口和版本化参数。三项整数计数使用精确整数求和、平方和与差值分子，最后转浮点求样本标准差和分数。下表后两项为冲刺 P2，持续来源覆盖待 LOG-003B。
+
+异步检测在分类和固定规则写入后，按起点升序处理同时满足合成覆盖、水位和数据库当前时间的窗口。每次读 64 个，跨页继续，使用原检测租约及事务。完整窗口收到允许迟到的 COUNTED 事件后追加修订。历史引用只指向此前合格窗口。事务失败时分类、统计、告警、分析意图及水位一起回滚。仅产生跳过记录或正常结果时不发出分析意图。分析调度的共享证据策略见 [ADR-006](adr/ADR-006-Automated-Security-Analysis-and-Statistical-Anomaly-Detection.md)。
+
 每一指标独立分组，键为来源 ID、指标、UTC 窗口长度和统计策略版本。可按独立来源比较自身历史。首版使用事件时间的 UTC 半开窗 `[start, end)`，来源窗口内对成功入库、合格且去重的日志计算：
 
 | 指标 | 窗内定义 |
@@ -127,7 +133,7 @@ HTTP、调度和技术配置是入口与装配层。业务模块在当前事务�
 | HTTP 4xx 比例 | 4xx 数 / 全部合格 HTTP 请求数，保存分子及分母并以 0–1 表示 |
 | 不同来源 IP 数量 | 同一日志来源下，合格事件的规范化、非空源 IP 去重数，保留参与事件类型口径 |
 
-首版候选参数为 5 分钟窗、前 7 天、至少 30 个合格完整历史窗、单侧上升 `Z ≥ 3`。Java 使用稳定顺序和数值稳定的均值/方差算法（候选为 Welford）。设当前观测为 x，历史均值为 μ，使用样本标准差 σ（方差分母 n−1），计算 `Z = (x − μ) / σ`。阈值为启发式偏离信号，偏态、稀疏和相关样本可能使误报率变化。[NIST 样本标准差与监控基线](https://itl.nist.gov/div898/handbook/pmc/section3/pmc32.htm)
+首版候选参数为 5 分钟窗、前 7 天、至少 30 个合格完整历史窗、单侧上升 `Z ≥ 3`。三项计数以固定顺序读取合格历史，用精确整数中间量计算均值与方差。设当前观测为 x，历史均值为 μ，使用样本标准差 σ（方差分母 n−1），计算 `Z = (x − μ) / σ`。阈值为启发式偏离信号，偏态、稀疏和相关样本可能使误报率变化。[NIST 样本标准差与监控基线](https://itl.nist.gov/div898/handbook/pmc/section3/pmc32.htm)
 
 - **完整性与低流量。** 仅有来源确认的覆盖与水位/检查点才能把零条事件判为 `COMPLETE_ZERO`。采集中断、缺少覆盖元数据、未闭窗用 `MISSING / INCOMPLETE`，不会补零。ANO-001 先用合成覆盖标记验收，LOG-003 再提供持续来源的覆盖证据。比例在分母为零或低于可配置最小支持量时不可评分，基线按相同口径筛选。计数小样本可加最小绝对偏离门槛，阈值留待评估。
 - **冷启动与数值边界。** 历史窗少于 30 时记录 `INSUFFICIENT_HISTORY`。标准差为零或低于可配置数值容差时记录 `ZERO_VARIANCE` 并保留观测差值，首版不给分或触发统计告警，即使常数基线出现跳升。记录分数为空及原因。用有界聚合与有限值校验处理极端值与计算溢出。不把无效输入改成零分或无穷大。
@@ -305,7 +311,7 @@ AI-001 格式仍可读取。新聚合以同一 UTC 窗口内可读事件计数�
 | `POST /knowledge/documents/{id}/versions/{versionId}/reindex`，`POST /knowledge/documents/{id}/withdraw`，`DELETE /knowledge/documents/{id}` | 202 / 204 | ADMIN，重建通过独立索引任务返回 202，撤回和删除沿用 204 |
 | `POST /knowledge/search` | 200 | ADMIN、ANALYST。JSON 包含 `query`、可选 `category`、`topK` 和 `mode`（VECTOR／LEXICAL／HYBRID）。返回 `outcome`、空间、使用模式和可追溯片段。内部 AI 使用 Java 服务 |
 | `GET /knowledge/index-jobs/{id}`、`GET /knowledge/index-spaces`、`POST /knowledge/index-spaces/{id}/activate` | 200 / 204 | ADMIN。查询任务、查看空间和激活满足发布覆盖的空间 |
-| `GET /anomalies`、`GET /anomalies/{id}` | 200 | ANO-001 规划，返回观测、基线、评分或跳过原因及证据 |
+| `GET /anomalies`、`GET /anomalies/{id}` | 200 | ADMIN、ANALYST。列表含全部结果及修订，按窗口记录 ID 降序及指标排序。详情含历史计数、关联固定告警 ID 及证据事件 ID。两者 page 从 0 开始，size 默认 50、最多 200，详情只分页证据。ID 不存在返回 404 |
 | `GET /analysis-policies`、`PATCH /analysis-policies/1` | 200 | ADMIN 读取单组织策略或提交完整配置与预期版本。保存后生成新修订，记录操作者，版本冲突 409 |
 | `POST /alerts/{id}/analyses` | 202 | ADMIN、ANALYST，UUID 格式 `Idempotency-Key`，可选 parentId 必须属于当前告警或关联组，同操作者同告警重放返回原任务，同键改变 parentId 返回 409。`Location` 指向详情 |
 | `GET /alerts/{id}/analyses`，`GET /analyses/{id}` | 200 | ADMIN、ANALYST。历史从零分页，默认 20、最多 50，详情返回状态、脱敏证据和已验证输出 |

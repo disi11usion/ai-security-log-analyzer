@@ -30,3 +30,13 @@
 2. 从 4xx 手册选一句事实。追踪它对应的 source ID、原始章节和代码版本。再找出同段中的调查假设。
 3. 一篇论文分成四个文件并返回三个相邻分块。计算来源级 Hit@5 时该论文应该算几条？
 4. 两组英文查询都命中了，中文只命中一组。除了 Embedding 模型，还应核查哪些语料与标注因素？
+
+## KB-003 和 DATA-001 · 2026-12-15 的联调
+
+- [语料导入器](../../backend/scripts/check-knowledge-corpus.py) 校验登录会话所在的隔离库。全量导入使用 `--index --record-counts`，已包含原始 41 份、QA 追加 2 份和 KB-003 追加 7 份。只有完成内容回切和索引检查后才写入清单。
+- [清单](../../datasets/knowledge/manifest.json)中的文件哈希负责匹配来源。用 Java 实测 7 份新文档共 477 块，全部 50 份共 3,623 块。Chrome 搜索 `T1110 Brute Force` 命中 STD-ATTACK-001。单次命中只能确认检索可用，不能推断整体召回率。
+- [日志回放](../../backend/scripts/check-public-samples.py) 按每批最多 100 行和稳定的请求键导入。三份样本共生成 13 个 SSH、4 个 HTTP 4xx 和 1 个 HTTP 请求量告警。项目库与演示库分离，来源水位和登录会话也各自独立。
+
+独立练习：用相同查询分别在标准指南和调查手册中检索，检查命中来源和分块位置，解释为何相似内容的排序会变化。
+
+建议提交信息 `docs(knowledge): record KB-003 chunk counts and sample replay verification`

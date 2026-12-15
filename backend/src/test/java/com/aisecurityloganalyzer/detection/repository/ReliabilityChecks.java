@@ -1,5 +1,6 @@
 package com.aisecurityloganalyzer.detection.repository;
 
+import com.aisecurityloganalyzer.anomaly.AnomalyDetector;
 import com.aisecurityloganalyzer.common.SqlLoader;
 import com.aisecurityloganalyzer.detection.application.DetectionQueue;
 import org.flywaydb.core.Flyway;
@@ -20,7 +21,7 @@ public class ReliabilityChecks {
     final JdbcTemplate db = new JdbcTemplate(ds);
     final TransactionTemplate tx = new TransactionTemplate(new DataSourceTransactionManager(ds));
     final SqlLoader sql = new SqlLoader(new DefaultResourceLoader());
-    final DetectionQueue q = new DetectionQueue(new DetectionTaskRepository(db,sql),new DetectionRepository(JdbcClient.create(ds),sql));
+    final DetectionQueue q = new DetectionQueue(new DetectionTaskRepository(db,sql),new DetectionRepository(JdbcClient.create(ds),sql),new AnomalyDetector(db,sql));
     static void check(boolean ok) { if (!ok) throw new AssertionError(); }
     void migrate(String version) { Flyway.configure().dataSource(ds).target(version).load().migrate(); }
     public static void main(String[] args) throws Exception { new ReliabilityChecks().run(); }
@@ -103,7 +104,7 @@ public class ReliabilityChecks {
             WHERE source_key IN ('skew','tie') AND watermark='2020-01-01 00:05Z'
             """,Integer.class)==2);
         migrate("015");
-        migrate("016");
+        migrate("017");
         check(db.queryForObject("SELECT count(*) FROM detection_watermark_cap",Integer.class)==1);
         check(db.queryForObject("""
             SELECT count(*) FROM source_detection_state s JOIN log_source l ON l.id=s.source_id
@@ -167,7 +168,7 @@ public class ReliabilityChecks {
             }
         };
         var disconnected = new DetectionQueue(new DetectionTaskRepository(new JdbcTemplate(offline),sql),
-                new DetectionRepository(JdbcClient.create(offline),sql));
+                new DetectionRepository(JdbcClient.create(offline),sql),new AnomalyDetector(new JdbcTemplate(offline),sql));
         try {
             disconnected.recover(third,cancelled,DetectionQueue.Reason.SHUTDOWN_CANCELLED);
             throw new AssertionError();

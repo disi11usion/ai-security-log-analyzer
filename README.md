@@ -8,6 +8,14 @@
 
 **当前进度。** QA-001 已交付混合检索、窗口证据统计与结构化引用校验，继续支持本地 Mock 分析。REV-002 把架构审查、可重复测试与运行质量纳入交付目标。[ENG-001](docs/learning/eng-001-core-checks.md) 已完成本地构建、隔离库烟测和分析租约验证，待评审。[ENG-002](docs/learning/eng-002-ci-baseline.md) 已通过[首次 GitHub Actions 验证](https://github.com/disi11usion/ai-security-log-analyzer/actions/runs/48937500288)。2026 年 12 月 22 日计划冻结核心闭环，12 月 29 日计划完成监控、性能、部署与发布验收。真实模型的外部调用仍需通过出站门禁并获得单独授权。知识库是分析基础设施，手工检索用于辅助调查。[架构](docs/ARCHITECTURE.md) · [两阶段开发计划](docs/plans/REV-002-December-Two-Stage-Sprint.md) · [开发进度](docs/PROGRESS.md#修订后的开发路线) · [KB-002 实施指令](docs/plans/KB-002-Embedding-and-Semantic-Retrieval.md)
 
+## ANO-001 · 来源级统计检测
+
+在 `backend` 目录运行 `./mvnw -Dtest=AnomalyReplayTest test`，用 30 个合成历史窗和 1 个当前窗复现 SSH 失败量、HTTP 请求量和 HTTP 4xx 量的评分。示例只需要 Java 25 和 Maven 依赖，无需数据库或模型凭据。[算法、结果与边界](docs/learning/ano-001a-z-score.md)
+
+运行 `./mvnw verify` 后回到根目录，执行 `python3 backend/scripts/check-core.py`。其中 anomaly 套件在临时库写入合成覆盖证明，走真实的接收、异步检测、统计告警、证据和自动 Mock 分析路径。查看 `backend/target/core.txt` 的 ANO 行核对[留出评估](docs/evaluation/ano-001b.md)。告警中心会显示来源级告警的 Z 值、历史均值、样本标准差和修订号。
+
+普通手动导入不会声明采集覆盖，因此默认只触发固定规则。ADMIN 和 ANALYST 可以读取 `GET /api/v1/anomalies` 和 `GET /api/v1/anomalies/{id}`。持续采集覆盖留给 LOG-003B。[集成与复现说明](docs/learning/ano-001b-statistical-detection.md)
+
 ## REV-004 · Java 25 并发运行
 
 Web 默认开启虚拟线程和进程保活，非 Web 评估执行完自动退出。检测、自动调度、分析和向量索引每轮使用独立虚拟线程，并发上限仍为 2 / 1 / 1 / 1。Web 的 `spring.datasource.hikari.maximum-pool-size` 为总连接预算，默认 10，至少 2。启动前从中为分析续租保留 1 个，其余供普通业务使用。Embedding 在同一实例最多 4 个在途调用。
@@ -20,7 +28,7 @@ Web 默认开启虚拟线程和进程保活，非 Web 评估执行完自动退�
 2. 在「告警中心 → 导入日志」使用 SSH 合成文本，换用新的来源名以便与旧数据隔离。等待检测完成后打开对应告警的 AI 分析。无需手动发起，页面会显示调度原因、自动任务、证据、摘要和有效引用。
 3. 点击「重新分析」可生成保留原记录关联的人工分析。关闭策略后，原版本的待执行任务会失效，已完成历史仍可查看。不会追溯补跑关闭期间的告警。
 
-固定规则自动任务只使用本地 Mock，不能启用真实云端调用。默认每组冷却 300 秒，既有成员新增 5 次命中触发修订，自动尝试上限每分钟 10 次、UTC 每日 100 次。详见[设计和验证](docs/learning/ai-003-automatic-analysis.md)。
+自动任务默认使用本地 Mock。AI-004 新增独立的云端授权开关和共享日限额。默认每组冷却 300 秒，既有成员新增 5 次命中触发修订，自动尝试上限每分钟 10 次、UTC 每日 100 次。详见[设计和验证](docs/learning/ai-003-automatic-analysis.md)。
 
 ## REV-003 · 可靠性加固
 
@@ -28,7 +36,7 @@ Web 默认开启虚拟线程和进程保活，非 Web 评估执行完自动退�
 
 ## LOG-003A · 异步检测
 
-首次启动会应用至 V016。已有数据库请先停写，在副本进行[水位影响分析与升级检查](docs/DATABASE.md)。合成 SSH JSON、SSH 文本和 Nginx 文本导入返回 HTTP 200 与批次回执。等待“检测完成”后查看告警。提交时发送 UUID 格式的 `Idempotency-Key`，网络故障时点击“重试原导入”复用原键和输入。重新发起一次导入会使用新键，缺少外部事件 ID 的文本会再次入库。
+首次启动会应用至 V017。已有数据库请先停写，在副本进行[水位影响分析与升级检查](docs/DATABASE.md)。合成 SSH JSON、SSH 文本和 Nginx 文本导入返回 HTTP 200 与批次回执。等待“检测完成”后查看告警。提交时发送 UUID 格式的 `Idempotency-Key`，网络故障时点击“重试原导入”复用原键和输入。重新发起一次导入会使用新键，缺少外部事件 ID 的文本会再次入库。
 
 在“导入日志 → 批次查询”输入批次 ID 可恢复查询。本人或 ADMIN 可读取 `GET /api/v1/demo/batches/{id}`，仅 ADMIN 可带 CSRF 令牌向 `POST /api/v1/demo/batches/{id}/retry` 提交失败任务重试。日志查询保留待检测、迟到和未来时间事件。告警和分析证据只计入 COUNTED。详见[学习笔记](docs/learning/log-003a-detection-queue.md)。
 
@@ -38,7 +46,7 @@ GLM v3 只生成十个判断与引用字段，Java 组装事实后再次严格�
 
 ## AI-002D · Workers AI Free 受控评估
 
-首选 Cloudflare Workers AI 的 BGE-M3 和 GLM-4.7-Flash。默认 Web 应用和异步任务仍使用本机 Mock。V011 增加未激活的 1024 维空间和独立额度账本。真实适配器只用于另行授权的非 Web 合成试运行。普通开发和 CI 无需 Cloudflare 凭据。
+首选 Cloudflare Workers AI 的 BGE-M3 和 GLM-4.7-Flash。默认 Web 应用和异步任务仍使用本机 Mock。V011 增加未激活的 1024 维空间和独立额度账本。[AI-004 操作说明](docs/learning/ai-004-cloud-analysis.md)介绍管理员如何选择 GLM、按需 BGE-M3 和自动策略。V018 将业务云端分析限制为每个 UTC 日手动与自动合计 10 次。独立评估沿用 V011，凭据本身不会开启业务出站。普通开发和 CI 无需 Cloudflare 凭据。
 
 在 backend 执行 `./mvnw -B -ntp -Pcoverage verify`，随后在仓库根目录执行 `python3 backend/scripts/check-core.py`。后者使用打包的 JAR 和同次编译的测试类，自动验证本机 HTTP 合同、升级与跨进程预留。禁止把 API Token 写入项目配置、前端或报告。
 

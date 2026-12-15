@@ -10,7 +10,14 @@ import java.util.Arrays;
 public enum DetectionRule {
     SSH_FAILURES("RULE-SSH-001", "SSH 登录失败", "HIGH", 5, 5, Type.AUTH_FAILURE, null),
     HTTP_REQUESTS("RULE-HTTP-001", "HTTP 请求频率", "MEDIUM", 1, 120, Type.HTTP_REQUEST, null),
-    HTTP_CLIENT_ERRORS("RULE-HTTP-002", "HTTP 4xx 响应", "MEDIUM", 5, 20, Type.HTTP_REQUEST, new StatusRange(400, 499));
+    HTTP_CLIENT_ERRORS("RULE-HTTP-002", "HTTP 4xx 响应", "MEDIUM", 5, 20, Type.HTTP_REQUEST, new StatusRange(400, 499)),
+    SSH_SPIKE("ANO-SSH-001", "SSH 失败量异常", "HIGH", 5, 3, Type.AUTH_FAILURE, null),
+    REQUEST_SPIKE("ANO-HTTP-001", "HTTP 请求量异常", "MEDIUM", 5, 3, Type.HTTP_REQUEST, null),
+    ERROR_SPIKE("ANO-HTTP-002", "HTTP 4xx 量异常", "MEDIUM", 5, 3, Type.HTTP_REQUEST, new StatusRange(400, 499));
+
+    public static final java.util.List<DetectionRule> FIXED = java.util.List.of(SSH_FAILURES, HTTP_REQUESTS, HTTP_CLIENT_ERRORS);
+
+    public boolean statistical() { return !FIXED.contains(this); }
 
     public static final String VERSION = "fixed-v1";
     private final Definition definition;

@@ -13,6 +13,8 @@
 | 目标版本 | MVP v1.0（项目骨架 v0.1.0 不代表 MVP 完成） |
 | 维护位置 | `docs/REQUIREMENTS.md` |
 
+**AI-004 实施状态（2026-12-15）**　FR-AI-01～07/09、FR-KB-03、NFR-COST-01 增加[可选 Workers AI 路径](learning/ai-004-cloud-analysis.md)。业务真实分析的人工和自动调用共享 UTC 日上限 10 次。AT-06 的真实业务出站验收待另行授权。
+
 **AI-003 实施状态（2026-12-14）**。UC-05、FR-AI-01/09、DR-09、AT-12 的固定规则与本地 Mock 路径见[自动分析说明](learning/ai-003-automatic-analysis.md)。统计信号、真实云端费用和出站验收仍未完成。
 
 **LOG-003A 实施状态（2026-12-14）**。FR-LOG-02/05 与 FR-DET-02/04/05 的演示导入路径已实现[批次回执、请求幂等和异步检测](plans/LOG-003-Detection-Queue-and-Ingestion-Idempotency.md)。FR-LOG-08 的机器身份、断点和覆盖证明留给 LOG-003B。SRS 整体验收状态不变。

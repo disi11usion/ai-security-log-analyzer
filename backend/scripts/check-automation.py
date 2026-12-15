@@ -78,6 +78,10 @@ p = call(endpoint)
 assert not p['enabled'] and p['version'] == 1
 ssh('disabled')
 disabled = alert('disabled')
+assert not call('/alerts/'+disabled+'/cloud-status')['enabled']
+call('/alerts/'+disabled+'/analyses?provider=CLOUDFLARE', 403, method='POST',
+     headers={'Idempotency-Key': str(uuid4())})
+patch(dict(p, enabled=True, provider='CLOUDFLARE'), 403)
 assert not history(disabled)['items'] and history(disabled)['automation']['reason'] == 'POLICY_DISABLED'
 sql("""
 INSERT INTO app_user(username,password_hash) SELECT 'observer',password_hash FROM app_user WHERE username='testadmin';
