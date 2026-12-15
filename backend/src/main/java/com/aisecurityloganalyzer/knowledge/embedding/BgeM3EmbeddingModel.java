@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 
-/** Workers AI OpenAI-compatible contract. Only a loopback fixture is wired in AI-002A. */
+/** Workers AI OpenAI-compatible contract. Shared by isolated evaluation and approved reranking. */
 final class BgeM3EmbeddingModel implements EmbeddingModel {
     static final String MODEL = "@cf/baai/bge-m3";
     static final int DIMENSIONS = 1024;

@@ -4,6 +4,20 @@
 
 ## 当前交付
 
+**AI-004 · 单次真实 GLM 业务验证 DONE · 2026-12-15**　原库备份已在隔离库还原预演。IDEA 启动后确认 security_log_analyzer 的 18 个迁移均成功，原有 2,159 条事件、21 条告警、50 份文档保留。WebCloud 兼容本地配置值外围成对引号，未修改凭据文件。backend 下 `./mvnw -o -B -ntp package` 101 项通过，隔离 web-cloud 通过。
+
+经负责人授权，管理员从页面对 synthetic-nginx-flood 发起一次 GLM-4.7-Flash 分析。数据库核对 CHAT 共 1 条，SETTLED，输入 414、输出 193 Token，业务 SUCCEEDED，耗时 3.63 秒。无重试，无 Embedding。知识增强、自动云端及其他样本未验证。已恢复默认 Mock。下一步复核[模型判断及证据引用质量](learning/ai-004-cloud-analysis.md)，进一步真实调用需单独授权。
+
+**AI-004 A/B/C · DRAFT DELIVERED · 2026-12-15**　dev 基线 `799c1a4`，对应 FR-AI-01～07/09、FR-KB-03、NFR-COST-01。实现管理员手动 GLM、获准片段的 BGE-M3 按需向量化与重排、可选自动策略。默认 Mock，手动与自动业务云端分析共用每个 UTC 日 10 次硬上限。详见[操作说明、接口与设计](learning/ai-004-cloud-analysis.md)。
+
+- 变更涉及 analysis、evaluation/cloudflare、knowledge、鉴权、V018、frontend/src/features/analysis、测试脚本及文档。持久化请求用途、预留与回执，独立检查来源、权限和知识可见性，租约恢复不重复发送。观察入口为 cloud-status、分析详情和 analysis_cloud_call。
+- 本地 `./mvnw -o -B -ntp -Pcoverage verify` 100 项通过，`python3 backend/scripts/check-core.py` 12 套通过（60.8 秒），含隔离替身 web-cloud、跨角色拒绝、撤回隐藏、同键重放、失败保留额度、共享上限和并发提交。最终调整业务提示词、网络调试及替身互斥保护后，重复运行 100 项及 web-cloud 通过。前端 `bun test` 13 项及 `bun run build` 通过，Vite 有大包提示。`python3 backend/scripts/check-browser.py` 桌面和移动回归通过。
+- 仅自审，未启用真实出站或自动化，未改动原项目库，未运行远端 CI。未建全库云端索引。下一步独立评审和另行批准的一条合成告警实测，核对输出、回执与实际额度。
+
+**KB-003 / DATA-001 · DONE · 2026-12-15 原库导入**　完成本地备份和隔离还原预演，IDEA 后端切回 `security_log_analyzer`，Flyway 从 V009 升至 V017。V013 修复两个来源的检测水位，未重放历史事件。按清单校验文件哈希和批次键后，以原库管理员为导入人，单事务补入 7 份文档、477 个分块及 3 组测试数据。原库后台任务完成 Mock 索引和全部 37 批检测，2,127 条事件入库，1,482 行格式不支持，新增 18 条告警与 `datasets/logs/manifest.json` 逐项一致。通过 `pg_restore` 和只读 SQL 对比，原有事件、告警、分析及知识版本内容不变。总计 50 份已发布文档、3,623 个已索引分块、2,159 条事件、21 条告警、3 份分析。已删除本次预览库和临时账号配置。前端首页 HTTP 200，未登录访问 `/api/v1/auth/me` 返回 401。未验证个人密码，未调用云模型。后续主线为 LOG-003B。
+
+**KB-003 / DATA-001 · 本地导入验证通过 · 2026-12-15**　同步 dev 至 `799c1a4`。通过 IDEA 的 SecurityLogAnalyzerApplication 和 dev 启动本地预览，使用独立 PostgreSQL 19.0 / pgvector 1.0.0 库。执行 `check-knowledge-corpus.py --index --record-counts`，50 份文档全部发布，3,623 块。更新语料 manifest、README 与[学习记录](learning/knowledge-corpus.md)。`python3 datasets/knowledge/tools/validate_corpus.py` 通过。backend 下 `./mvnw -o -B -ntp -Dtest=PublicLogSamplesTest test` 通过 3 项，`check-public-samples.py` 核对 37 个成功批次、2,127 条事件、18 条固定规则告警，1,482 行非支持格式按预期拒绝。Chrome 实测证据分页与 T1110 检索。只用本地 Mock，无真实云调用，未运行全量回归或检索对比评估。后续主线仍为 LOG-003B。
+
 **最新** · [ANO-001A](learning/ano-001a-z-score.md) 和 [ANO-001B](learning/ano-001b-statistical-detection.md) 已在本地完成离线评分和合成覆盖集成验证，待评审。下一项为 LOG-003B，接入持续采集及真实覆盖证明。
 
 开发按个人项目节奏推进。已跑通本机合成 SSH JSON 导入、阈值告警和证据查询，并提供单页前端。已增加 SSH 认证文本导入。已增加日志列表、筛选与详情并交付本地基础认证。LOG-002 新增 Nginx Combined 导入和三条规则检测。KB-001 增加知识文档导入、版本与分块。环境继续限于本机合成数据。

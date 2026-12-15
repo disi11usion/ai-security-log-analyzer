@@ -28,7 +28,7 @@ Web 默认开启虚拟线程和进程保活，非 Web 评估执行完自动退�
 2. 在「告警中心 → 导入日志」使用 SSH 合成文本，换用新的来源名以便与旧数据隔离。等待检测完成后打开对应告警的 AI 分析。无需手动发起，页面会显示调度原因、自动任务、证据、摘要和有效引用。
 3. 点击「重新分析」可生成保留原记录关联的人工分析。关闭策略后，原版本的待执行任务会失效，已完成历史仍可查看。不会追溯补跑关闭期间的告警。
 
-固定规则自动任务只使用本地 Mock，不能启用真实云端调用。默认每组冷却 300 秒，既有成员新增 5 次命中触发修订，自动尝试上限每分钟 10 次、UTC 每日 100 次。详见[设计和验证](docs/learning/ai-003-automatic-analysis.md)。
+自动任务默认使用本地 Mock。AI-004 新增独立的云端授权开关和共享日限额。默认每组冷却 300 秒，既有成员新增 5 次命中触发修订，自动尝试上限每分钟 10 次、UTC 每日 100 次。详见[设计和验证](docs/learning/ai-003-automatic-analysis.md)。
 
 ## REV-003 · 可靠性加固
 
@@ -46,7 +46,7 @@ GLM v3 只生成十个判断与引用字段，Java 组装事实后再次严格�
 
 ## AI-002D · Workers AI Free 受控评估
 
-首选 Cloudflare Workers AI 的 BGE-M3 和 GLM-4.7-Flash。默认 Web 应用和异步任务仍使用本机 Mock。V011 增加未激活的 1024 维空间和独立额度账本。真实适配器只用于另行授权的非 Web 合成试运行。普通开发和 CI 无需 Cloudflare 凭据。
+首选 Cloudflare Workers AI 的 BGE-M3 和 GLM-4.7-Flash。默认 Web 应用和异步任务仍使用本机 Mock。V011 增加未激活的 1024 维空间和独立额度账本。[AI-004 操作说明](docs/learning/ai-004-cloud-analysis.md)介绍管理员如何选择 GLM、按需 BGE-M3 和自动策略。V018 将业务云端分析限制为每个 UTC 日手动与自动合计 10 次。独立评估沿用 V011，凭据本身不会开启业务出站。普通开发和 CI 无需 Cloudflare 凭据。
 
 在 backend 执行 `./mvnw -B -ntp -Pcoverage verify`，随后在仓库根目录执行 `python3 backend/scripts/check-core.py`。后者使用打包的 JAR 和同次编译的测试类，自动验证本机 HTTP 合同、升级与跨进程预留。禁止把 API Token 写入项目配置、前端或报告。
 

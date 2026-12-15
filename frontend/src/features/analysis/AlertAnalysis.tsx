@@ -1,16 +1,18 @@
 import { Button } from '@heroui/react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Clock3, Cpu, FileText, Sparkles } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { formatTime } from '../../shared/time/format-time'
 import { Loading, Notice, QueryFailure } from '../../shared/ui/page'
 import { elapsedMilliseconds } from './analysis-display'
-import { analysisKey, getAnalysis, listAnalyses, startAnalysis, type AnalysisDetail, type AnalysisStatus } from './analysis-api'
+import { useCloudStatus, type Provider, analysisKey, getAnalysis, listAnalyses, startAnalysis, type AnalysisDetail, type AnalysisStatus } from './analysis-api'
 
 const statusLabels: Record<AnalysisStatus, string> = {
   PENDING: '等待分析', RUNNING: '分析中', SUCCEEDED: '已完成', FAILED: '分析失败', SKIPPED: '已跳过',
 }
 const reasons: Record<string, string> = {
+  CLOUD_NOT_ALLOWED: '未满足云端授权条件，已停止发送。', CLOUD_NO_RETRY: '任务已中断，为避免重复计费没有重发。',
+  CLOUD_FAILED: '云端调用或用量核对失败，已保留额度。', NO_APPROVED_KNOWLEDGE: '没有可发送的已授权知识片段，已停止分析。',
   POLICY_CHANGED: '策略已更新或关闭，旧任务已跳过。', RATE_LIMITED: '已达到每分钟分析上限。',
   MOCK_REQUIRED: '自动分析仅支持本地 Mock。', FILTERED: '当前规则或严重度不在自动分析范围内。',
   BELOW_DELTA: '新增命中未达到再次分析的门槛。', DISPATCH_ERROR: '调度暂时失败。',
@@ -23,6 +25,11 @@ const reasons: Record<string, string> = {
 const active = (status: AnalysisStatus) => status === 'PENDING' || status === 'RUNNING'
 
 export function AlertAnalysis({ alertId }: { alertId: string }) {
+  const cloud = useCloudStatus(alertId)
+  const quota = cloud.data
+  const [provider, setProvider] = useState<Provider>('MOCK')
+  const live = provider !== 'MOCK'
+  const unavailable = !quota?.eligible || quota.blocked || quota.used >= quota.limit
   const [page, setPage] = useState(0)
   const [selected, setSelected] = useState('')
   const request = useRef<{ key: string; parentId?: string } | null>(null)
@@ -39,9 +46,10 @@ export function AlertAnalysis({ alertId }: { alertId: string }) {
     },
   })
   const start = useMutation({
+    retry: false,
     mutationFn: () => {
       request.current ??= { key: crypto.randomUUID(), parentId: id || undefined }
-      return startAnalysis(alertId, request.current.key, request.current.parentId)
+      return startAnalysis(alertId, request.current.key, request.current.parentId, provider)
     },
     onSuccess: row => {
       request.current = null
@@ -59,6 +67,19 @@ export function AlertAnalysis({ alertId }: { alertId: string }) {
     gcTime: 0,
     refetchInterval: query => query.state.status !== 'error' && query.state.data && active(query.state.data.summary.status) ? 1000 : false,
   })
+  const completedAt = detail.data?.summary.completedAt
+  useEffect(() => {
+    if (completedAt) void client.invalidateQueries({ queryKey: [...analysisKey, alertId, 'cloud-status'] })
+  }, [completedAt, alertId, client])
+  function submit() {
+    if (live && (!quota || !window.confirm([
+      '确认使用 Cloudflare Workers AI 分析这条告警？',
+      '仅发送规则、计数、事件别名与状态类别。不会发送原始日志。',
+      provider === 'CLOUDFLARE_RAG' ? '另发送已批准的知识片段，最多一次 BGE-M3 和一次 GLM。' : '调用一次 GLM。',
+      `每次请求预留输入 ${quota.maxInput} Token，GLM 最多输出 ${quota.maxOutput} Token。失败也占用今日名额，不自动重试。`,
+    ].join('\n')))) return
+    start.mutate()
+  }
   const changePage = (next: number) => {
     setSelected('')
     setPage(next)
@@ -67,15 +88,36 @@ export function AlertAnalysis({ alertId }: { alertId: string }) {
   const hasHistory = !!history.data?.items.length
   const running = history.data?.items.some(row => active(row.status)) ||
     (detail.data && active(detail.data.summary.status))
+  const cloudDisabled = live && (unavailable || (provider === 'CLOUDFLARE_RAG' && !quota?.rag))
   return (
     <section className="panel analysis" aria-labelledby="analysis-title">
       <div className="sub-head">
         <h3 id="analysis-title">分析记录</h3>
-        <Button isDisabled={running || history.isPending} onPress={() => start.mutate()} isPending={start.isPending}>
+        <Button isDisabled={running || history.isPending || (cloudDisabled && !start.isError)} onPress={submit} isPending={start.isPending}>
           <Sparkles size={15} aria-hidden />{running ? '分析中' : start.isError ? '重试原请求' : hasHistory ? '重新分析' : '开始分析'}
         </Button>
       </div>
-      <p className="muted">默认使用本地 Mock。分析建议需人工复核，不会自动执行处置。</p>
+      {quota && <div className="spotlight">
+        <label className="field">分析模型
+          <select value={provider} disabled={start.isPending} onChange={event => {
+            request.current = null
+            start.reset()
+            setProvider(event.target.value as Provider)
+          }}>
+            <option value="MOCK">本地 Mock</option>
+            <option value="CLOUDFLARE" disabled={unavailable}>Cloudflare · GLM-4.7-Flash</option>
+            <option value="CLOUDFLARE_RAG" disabled={unavailable || !quota.rag}>GLM + BGE-M3 知识检索</option>
+          </select>
+        </label>
+        <div className="highlight">
+          <strong>今日云端分析 · {quota.used} / {quota.limit}</strong>
+          <p className="muted">{!quota.enabled ? '云端未启用，请检查后端授权配置。'
+            : !quota.eligible ? '此告警来源未获云端授权。' : quota.blocked ? '供应商额度或回执异常，今日已暂停。'
+            : quota.used >= quota.limit ? '今日额度已用完。' : '手动和自动共用额度，UTC 零点重置。'}</p>
+        </div>
+      </div>}
+      {cloud.isError && <Notice tone="info">云端状态暂不可用，仍可使用本地 Mock。</Notice>}
+      <p className="muted">分析建议需人工复核，不会自动执行处置。</p>
       {decision?.reason === 'SHARED_EVIDENCE' && (
         <Notice tone="info">与已有告警共享事件，已复用关联分析。下方展示原分析的证据范围。</Notice>
       )}
@@ -130,6 +172,11 @@ function AnalysisResult({ detail }: { detail: AnalysisDetail }) {
       <p className="muted">{summary.triggerKind === 'AUTO'
         ? `自动分析 · 策略 v${summary.policyVersion} · 关联 ${summary.memberCount} 条告警 · 主规则 ${evidence.ruleCode}`
         : summary.parentId ? '人工重分析 · 原记录 ' + summary.parentId : '人工分析'}</p>
+      {detail.usage?.map(call => <p className="muted" key={call.purpose}>
+        {call.purpose === 'CHAT' ? 'GLM' : 'BGE-M3'} · {call.state === 'SETTLED'
+          ? `输入 ${call.inputTokens} · 输出 ${call.outputTokens} Token`
+          : `已保留额度 · ${call.state}`}
+      </p>)}
       <div className="run-meta">
         <span><Cpu size={15} aria-hidden />模型 {summary.modelVersion}</span>
         <span><FileText size={15} aria-hidden />提示词 {summary.promptVersion}</span>

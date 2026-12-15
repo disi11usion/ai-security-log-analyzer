@@ -1,13 +1,16 @@
 package com.aisecurityloganalyzer.analysis.application;
 
 import com.aisecurityloganalyzer.analysis.model.Analysis.*;
+import com.aisecurityloganalyzer.analysis.model.Provider;
 import com.aisecurityloganalyzer.analysis.repository.AnalysisRenewal;
 import com.aisecurityloganalyzer.analysis.repository.AnalysisRepository;
 import com.aisecurityloganalyzer.auth.repository.UserAccountRepository;
 import com.aisecurityloganalyzer.common.WorkerPool;
+import com.aisecurityloganalyzer.evaluation.cloudflare.WebCloud;
 import com.aisecurityloganalyzer.knowledge.application.KnowledgeRetrieval;
 import com.aisecurityloganalyzer.knowledge.model.Retrieval;
 import com.aisecurityloganalyzer.model.FixtureLedger;
+import com.aisecurityloganalyzer.model.cloudflare.Scenario;
 import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.MeterRegistry;
 import org.slf4j.Logger;
@@ -17,6 +20,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplicat
 import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Component;
 
+import java.util.List;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
@@ -35,11 +39,12 @@ class AnalysisWorker extends WorkerPool {
     private final AnalysisModel model;
     private final AnalysisOutputValidator validator;
     private final boolean enabled;
+    private final CloudAnalysis cloud;
     private final AtomicInteger activeCalls = new AtomicInteger();
 
     AnalysisWorker(AnalysisRepository jobs, AnalysisRenewal renewal, UserAccountRepository accounts, KnowledgeRetrieval retrieval,
                    AnalysisContextBuilder contexts, SecurityQueryBuilder queries, AnalysisModel model, AnalysisOutputValidator validator,
-                   MeterRegistry registry,
+                   MeterRegistry registry, CloudAnalysis cloud,
                    @Value("${analysis.mock.enabled:true}") boolean enabled, Environment env) {
         super("analysis",1,500,env);
         this.jobs = jobs;
@@ -51,6 +56,7 @@ class AnalysisWorker extends WorkerPool {
         this.model = model;
         this.validator = validator;
         this.enabled = enabled;
+        this.cloud = cloud;
         Gauge.builder("provider.active", activeCalls, AtomicInteger::get).tag("kind", "chat").register(registry);
     }
 
@@ -69,11 +75,18 @@ class AnalysisWorker extends WorkerPool {
                 skip(work, work.automatic() ? "POLICY_CHANGED" : "REQUESTER_REVOKED");
                 return;
             }
-            if (!enabled) {
+            boolean live = Scenario.GLM.equals(work.modelVersion());
+            boolean rag = live && Provider.RAG_PROMPT.equals(work.promptVersion());
+            if (live && work.attempt()!=1) {
+                skip(work,"CLOUD_NO_RETRY");
+                return;
+            }
+            if (!live && !enabled) {
                 skip(work, "MODEL_DISABLED");
                 return;
             }
-            if (!model.version().equals(work.modelVersion()) || !model.promptVersion().equals(work.promptVersion())) {
+            if (live ? (!rag && !Provider.PROMPT.equals(work.promptVersion()))
+                    : !model.version().equals(work.modelVersion()) || !model.promptVersion().equals(work.promptVersion())) {
                 skip(work, "CONFIG_VERSION_UNAVAILABLE");
                 return;
             }
@@ -94,7 +107,8 @@ class AnalysisWorker extends WorkerPool {
             }
             var query = queries.build(snapshot);
             pulse.checkpoint();
-            var matches = retrieval.search(KnowledgeRetrieval.Subject.automation(), Retrieval.Purpose.ALERT_ANALYSIS,
+            var matches = live && !rag ? new Retrieval.Result(Retrieval.Outcome.NO_MATCHES,null,List.of())
+                    : retrieval.search(KnowledgeRetrieval.Subject.automation(), Retrieval.Purpose.ALERT_ANALYSIS,
                     query.threat(), null, 5, Retrieval.SearchOptions.QA_DEFAULT);
             pulse.checkpoint();
             switch (matches.outcome()) {
@@ -108,7 +122,8 @@ class AnalysisWorker extends WorkerPool {
                 }
                 default -> { }
             }
-            var context = contexts.build(snapshot, matches.items());
+            var selected = rag ? cloud.rank(work,query.threat(),matches.items()) : matches.items();
+            var context = contexts.build(snapshot, selected);
             pulse.checkpoint();
             if (!authorized(work)) {
                 skip(work, work.automatic() ? "POLICY_CHANGED" : "REQUESTER_REVOKED");
@@ -118,7 +133,7 @@ class AnalysisWorker extends WorkerPool {
             String raw;
             activeCalls.incrementAndGet();
             try {
-                raw = model.analyze(context.input());
+                raw = live ? cloud.analyze(work,context.input(),selected) : model.analyze(context.input());
             } finally {
                 activeCalls.decrementAndGet();
             }
@@ -132,11 +147,14 @@ class AnalysisWorker extends WorkerPool {
                 return;
             }
             pulse.finish();
-            complete(work, Status.SUCCEEDED, null, new Result(matches.outcome().name(),
+            complete(work, Status.SUCCEEDED, null, new Result(rag ? "BGE_RERANK" : live ? "EVIDENCE_ONLY" : matches.outcome().name(),
                     matches.space() == null ? null : matches.space().id(), used, output, context.citations(), context.input().limitations()));
         } catch (LeasePulse.Lost lost) {
             record(Outcome.LOST);
             LOGGER.warn("Analysis id={} LEASE_LOST",work.id());
+        } catch (WebCloud.Denied denied) {
+            if ("CLOUD_FAILED".equals(denied.getMessage())) fail(work,"CLOUD_FAILED");
+            else skip(work,denied.getMessage());
         } catch (FixtureLedger.BudgetDenied denied) {
             skip(work, "BUDGET_DENIED");
         } catch (AnalysisOutputValidator.InvalidOutput invalid) {

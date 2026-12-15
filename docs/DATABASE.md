@@ -1,5 +1,9 @@
 # 数据库设计
 
+## AI-004 · V018 云端调用
+
+[V018](../backend/src/main/resources/db/migration/V018__cloud_analysis.sql) 给策略修订增加模型选择和授权人账号版本，旧修订默认 MOCK。新增 analysis_cloud_call，每个分析任务每个用途最多一行。预留时按 UTC 日统计不同分析 ID，按 UTC 日/月累加保守估值。超时和未知用量不释放，不存密钥、原始请求或响应。升级前停止旧工作进程并备份。升级本身不会启用云端或重放历史告警。
+
 当前本地演示通过 [V001](../backend/src/main/resources/db/migration/V001__local_log_demo.sql) 创建三张业务表，通过 [V002](../backend/src/main/resources/db/migration/V002__enable_pgvector.sql) 启用 `vector` 扩展。先用 Flyway 支持实际交付的功能，后续按功能增加迁移。[INIT-005 原始设计及 SQL](archive/init-005/DATABASE.md) 保留为参考。
 
 | 表 | 用途 |

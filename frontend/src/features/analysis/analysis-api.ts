@@ -1,3 +1,5 @@
+import { useQuery } from '@tanstack/react-query'
+import { currentUserQuery } from '../auth/auth-api'
 import { postWithCsrf, requestApi } from '../../shared/api/http-client'
 
 export type AnalysisStatus = 'PENDING' | 'RUNNING' | 'SUCCEEDED' | 'FAILED' | 'SKIPPED'
@@ -21,6 +23,7 @@ export interface AnalysisSummary {
 interface Reference { alias: string; reason: string }
 
 export interface AnalysisDetail {
+  usage?: { purpose: string; state: string; inputTokens: number | null; outputTokens: number | null }[]
   summary: AnalysisSummary
   evidence: {
     ruleCode: string
@@ -60,8 +63,28 @@ export interface Decision {
   policyVersion: number
 }
 
-export function startAnalysis(alertId: string, requestId: string, parentId?: string) {
-  const query = parentId ? '?parentId=' + encodeURIComponent(parentId) : ''
+export type Provider = 'MOCK' | 'CLOUDFLARE' | 'CLOUDFLARE_RAG'
+interface CloudStatus {
+  enabled: boolean; eligible: boolean; rag: boolean; automatic: boolean
+  used: number; limit: number; blocked: boolean; maxInput: number; maxOutput: number
+}
+
+export function useCloudStatus(alertId?: string) {
+  const admin = useQuery(currentUserQuery).data?.roles.includes('ADMIN')
+  return useQuery({
+    queryKey: [...analysisKey, alertId, 'cloud-status'],
+    enabled: !!alertId && !!admin,
+    queryFn: ({ signal }) => requestApi<CloudStatus>(`/alerts/${alertId}/cloud-status`, { signal }),
+    staleTime: 5000,
+    refetchInterval: query => query.state.data?.enabled ? 30000 : false,
+  })
+}
+
+export function startAnalysis(alertId: string, requestId: string, parentId?: string, provider: Provider = 'MOCK') {
+  const params = new URLSearchParams()
+  if (parentId) params.set('parentId', parentId)
+  if (provider !== 'MOCK') params.set('provider', provider)
+  const query = params.size ? '?' + params.toString() : ''
   return postWithCsrf<AnalysisSummary>(`/alerts/${alertId}/analyses${query}`, { headers: { 'Idempotency-Key': requestId } })
 }
 

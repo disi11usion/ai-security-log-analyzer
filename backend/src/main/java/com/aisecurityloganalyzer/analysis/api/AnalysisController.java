@@ -13,6 +13,8 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.net.URI;
+import com.aisecurityloganalyzer.analysis.model.Provider;
+import com.aisecurityloganalyzer.evaluation.cloudflare.WebCloud;
 import java.util.UUID;
 
 @RestController
@@ -27,6 +29,11 @@ class AnalysisController {
         this.automation = automation;
     }
 
+    @GetMapping("/alerts/{alertId}/cloud-status")
+    WebCloud.Status status(@PathVariable UUID alertId) {
+        return analyses.cloudStatus(alertId);
+    }
+
     @GetMapping("/analysis-policies")
     AnalysisPolicy policy() {
         return automation.current();
@@ -39,8 +46,9 @@ class AnalysisController {
 
     @PostMapping("/alerts/{alertId}/analyses")
     ResponseEntity<Summary> create(@PathVariable UUID alertId, @RequestHeader("Idempotency-Key") UUID request,
+                                   @RequestParam(defaultValue="MOCK") Provider provider,
                                    @RequestParam(required=false) UUID parentId, @AuthenticationPrincipal AccountPrincipal account) {
-        Summary job = analyses.request(alertId, request, account, parentId);
+        Summary job = analyses.request(alertId, request, account, parentId, provider);
         return ResponseEntity.accepted().location(URI.create("/api/v1/analyses/" + job.id())).body(job);
     }
 

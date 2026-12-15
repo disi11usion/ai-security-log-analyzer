@@ -1,10 +1,11 @@
 package com.aisecurityloganalyzer.analysis.application;
 
 import com.aisecurityloganalyzer.analysis.model.AnalysisPolicy;
-import com.aisecurityloganalyzer.analysis.repository.AutomationRepository;
 import com.aisecurityloganalyzer.analysis.repository.AutomationRepository.Intent;
+import com.aisecurityloganalyzer.analysis.repository.AutomationRepository;
 import com.aisecurityloganalyzer.auth.application.AccountPrincipal;
 import com.aisecurityloganalyzer.detection.model.DetectionRule;
+import com.aisecurityloganalyzer.evaluation.cloudflare.WebCloud;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,12 +21,14 @@ public class AutomationService {
     private final AnalysisEvidenceBuilder evidence;
     private final AnalysisModel model;
     private final JsonMapper json;
+    private final WebCloud cloud;
 
-    AutomationService(AutomationRepository store, AnalysisEvidenceBuilder evidence, AnalysisModel model, JsonMapper json) {
+    AutomationService(AutomationRepository store, AnalysisEvidenceBuilder evidence, AnalysisModel model, JsonMapper json, WebCloud cloud) {
         this.store = store;
         this.evidence = evidence;
         this.model = model;
         this.json = json;
+        this.cloud = cloud;
     }
 
     public AnalysisPolicy current() { return store.current(); }
@@ -36,7 +39,9 @@ public class AutomationService {
         if (policy.enabled() && Arrays.stream(DetectionRule.values()).noneMatch(policy::accepts))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         if (!store.lockVersion(policy.version())) throw new ResponseStatusException(HttpStatus.CONFLICT);
-        store.revise(policy,actor.id());
+        if (policy.enabled() && policy.provider().cloud() && !cloud.supports(policy.provider(),true))
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        store.revise(policy,actor);
         return store.current();
     }
 
@@ -59,7 +64,9 @@ public class AutomationService {
             store.finish(intent,null,"SUPERSEDED");
             return;
         }
-        var shared = store.sharedSignal(intent,model.version(),model.promptVersion());
+        String version = policy.provider().model(model.version());
+        String prompt = policy.provider().prompt(model.promptVersion());
+        var shared = store.sharedSignal(intent,version,prompt);
         if (shared.isPresent()) {
             store.finish(intent,shared.get(),"SHARED_EVIDENCE");
             return;
@@ -71,7 +78,7 @@ public class AutomationService {
         String revision = AnalysisService.sha256(json.writeValueAsString(members));
         if (!previous.isEmpty()) {
             var last = previous.getFirst();
-            if (last.modelVersion().equals(model.version()) && last.promptVersion().equals(model.promptVersion())) {
+            if (last.modelVersion().equals(version) && last.promptVersion().equals(prompt)) {
                 if (last.groupRevision().equals(revision)) {
                     store.finish(intent,null,"DUPLICATE");
                     return;
@@ -90,7 +97,7 @@ public class AutomationService {
         }
         String snapshot = json.writeValueAsString(evidence.build(primary));
         var job = store.enqueue(members,policy.version(),revision,snapshot,AnalysisService.sha256(snapshot),
-                model.version(),model.promptVersion());
+                version,prompt);
         store.finish(intent,job.orElse(null),job.isEmpty() ? "DUPLICATE" : previous.isEmpty() ? "FIRST_MATCH" : "REVISION");
     }
 }

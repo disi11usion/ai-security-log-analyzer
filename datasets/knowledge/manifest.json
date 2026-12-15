@@ -2375,8 +2375,8 @@
             "T1110.004 Credential Stuffing"
           ],
           "visibility": "SHARED",
-          "chunk_count": null,
-          "chunk_count_method": null
+          "chunk_count": 69,
+          "chunk_count_method": "java_http_import"
         }
       ],
       "license_evidence_url": "https://github.com/mitre-attack/attack-stix-data/blob/a8db2f52eb933c9c99060c123e088b3326d3a607/LICENSE.txt",
@@ -2434,8 +2434,8 @@
             "T1078.003 Local Accounts"
           ],
           "visibility": "SHARED",
-          "chunk_count": null,
-          "chunk_count_method": null
+          "chunk_count": 45,
+          "chunk_count_method": "java_http_import"
         }
       ],
       "license_evidence_url": "https://github.com/mitre-attack/attack-stix-data/blob/a8db2f52eb933c9c99060c123e088b3326d3a607/LICENSE.txt",
@@ -2493,8 +2493,8 @@
             "T1133 External Remote Services"
           ],
           "visibility": "SHARED",
-          "chunk_count": null,
-          "chunk_count_method": null
+          "chunk_count": 51,
+          "chunk_count_method": "java_http_import"
         }
       ],
       "license_evidence_url": "https://github.com/mitre-attack/attack-stix-data/blob/a8db2f52eb933c9c99060c123e088b3326d3a607/LICENSE.txt",
@@ -2555,8 +2555,8 @@
             "T1190 Exploit Public-Facing Application"
           ],
           "visibility": "SHARED",
-          "chunk_count": null,
-          "chunk_count_method": null
+          "chunk_count": 58,
+          "chunk_count_method": "java_http_import"
         }
       ],
       "license_evidence_url": "https://github.com/mitre-attack/attack-stix-data/blob/a8db2f52eb933c9c99060c123e088b3326d3a607/LICENSE.txt",
@@ -2617,8 +2617,8 @@
             "T1499.003 Application Exhaustion Flood"
           ],
           "visibility": "SHARED",
-          "chunk_count": null,
-          "chunk_count_method": null
+          "chunk_count": 56,
+          "chunk_count_method": "java_http_import"
         }
       ],
       "license_evidence_url": "https://github.com/mitre-attack/attack-stix-data/blob/a8db2f52eb933c9c99060c123e088b3326d3a607/LICENSE.txt",
@@ -2674,8 +2674,8 @@
             "Complete textual guide; image assets omitted"
           ],
           "visibility": "SHARED",
-          "chunk_count": null,
-          "chunk_count_method": null
+          "chunk_count": 93,
+          "chunk_count_method": "java_http_import"
         }
       ],
       "license_evidence_url": "https://github.com/OWASP/CheatSheetSeries/blob/28f30c5c8134247c19ae4a0e7c7826365ceb92d7/LICENSE.md",
@@ -2731,8 +2731,8 @@
             "Complete textual guide"
           ],
           "visibility": "SHARED",
-          "chunk_count": null,
-          "chunk_count_method": null
+          "chunk_count": 105,
+          "chunk_count_method": "java_http_import"
         }
       ],
       "license_evidence_url": "https://github.com/OWASP/CheatSheetSeries/blob/28f30c5c8134247c19ae4a0e7c7826365ceb92d7/LICENSE.md",

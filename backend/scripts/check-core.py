@@ -85,7 +85,12 @@ def check_suite(env, jar, suite, work, server_port):
             app_env['ANALYSIS_FIXTURE_DAILY_BYTES'] = '536870912'
         # Let the OS bind atomically so two starting JVMs cannot select the same port.
         app_env['SERVER_PORT'] = '0'
-        app = subprocess.Popen(['java', '-jar', jar], env=app_env, cwd=work,
+        command = ['java', '-jar', jar]
+        if suite == 'web-cloud':
+            command = ['java', f'-Dloader.path={TARGET / "test-classes"}',
+                       '-Dloader.main=com.aisecurityloganalyzer.evaluation.cloudflare.OfflineWebChecks',
+                       '-cp', jar, 'org.springframework.boot.loader.launch.PropertiesLauncher']
+        app = subprocess.Popen(command, env=app_env, cwd=work,
                                stdout=output, stderr=subprocess.STDOUT)
         try:
             for _ in range(240):
@@ -116,9 +121,9 @@ def check_suite(env, jar, suite, work, server_port):
                 try:
                     outcome = run(env, sys.executable, BACKEND / 'scripts' / f'check-{script}.py', '--port', port, *args)
                 except subprocess.CalledProcessError as problem:
-                    if suite == 'anomaly':
-                        lines = re.findall(r'check-anomaly.py", line (\d+)', problem.stderr)
-                        print('Anomaly check failed at lines', lines, flush=True)
+                    if suite in ('anomaly','web-cloud'):
+                        lines = re.findall(r'check-[a-z-]+.py", line (\d+)', problem.stderr)
+                        print(suite, 'check failed at lines', lines, flush=True)
                     raise
             if vector or chat:
                 diagnostics = log.read_text()
@@ -213,7 +218,7 @@ def check_cloudflare(env, jar):
 def run_suites(env, jar, work, server_port, report):
     started = time.monotonic()
     # Use isolated databases and at most two concurrent application JVMs.
-    suites = ('anomaly', 'automation', 'detection', 'vector-retrieval', 'chat-analysis', 'mock-analysis', 'demo', 'nginx', 'ssh-text', 'log-explorer', 'auth')
+    suites = ('web-cloud', 'anomaly', 'automation', 'detection', 'vector-retrieval', 'chat-analysis', 'mock-analysis', 'demo', 'nginx', 'ssh-text', 'log-explorer', 'auth')
     failures = []
     with ThreadPoolExecutor(max_workers=2) as pool:
         tasks = {pool.submit(check_suite, env, jar, suite, work / suite, server_port): suite for suite in suites}

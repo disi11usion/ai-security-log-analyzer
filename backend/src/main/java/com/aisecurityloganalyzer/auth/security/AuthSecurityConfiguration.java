@@ -36,7 +36,7 @@ class AuthSecurityConfiguration {
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers(HttpMethod.GET, AUTH + "/csrf").permitAll()
                         .requestMatchers(HttpMethod.POST, LOGIN).permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/v1/analysis-policies").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/v1/analysis-policies", "/api/v1/alerts/*/cloud-status").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PATCH, "/api/v1/analysis-policies/1").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.GET, AUTH + "/admin/status").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/v1/demo/batches/*/retry").hasRole("ADMIN")

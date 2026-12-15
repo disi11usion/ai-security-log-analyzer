@@ -60,7 +60,7 @@ public class AnalysisRepository {
     public Optional<Detail> detail(UUID id) {
         return statement("detail").param("id", id).query((row, index) -> {
             String result = row.getString("analysis_result");
-            return new Detail(summary(row), snapshot(row), result == null ? null : json.readValue(result, Result.class), List.of());
+            return new Detail(summary(row), snapshot(row), result == null ? null : json.readValue(result, Result.class), List.of(), List.of());
         }).optional();
     }
 

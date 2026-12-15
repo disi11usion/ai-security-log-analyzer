@@ -16,7 +16,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-/** Only the interactive runner constructs a live client. No configurable host or HTTP client. */
+/** No configurable host or HTTP client. */
 final class CloudflareTransport {
     static final int MAX_RESPONSE = 256 * 1024;
     enum Error { BAD_REQUEST, AUTH, FORBIDDEN, RETIRED, FREE_EXHAUSTED, CAPACITY, RATE_LIMIT, REDIRECT, SERVER, HTTP, TIMEOUT, CANCELLED, IO }
@@ -51,6 +51,10 @@ final class CloudflareTransport {
 
     byte[] send(Scenario scenario, UUID attempt, byte[] body) {
         scenario.checkSize(body.length);
+        return business(scenario,attempt,body);
+    }
+
+    byte[] business(Scenario scenario, UUID attempt, byte[] body) {
         var request = HttpRequest.newBuilder(endpoint(scenario))
                 .header("Authorization", "Bearer " + token)
                 .header("X-Request-Id", attempt.toString());

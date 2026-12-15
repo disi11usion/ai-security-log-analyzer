@@ -13,7 +13,7 @@ import java.util.stream.Collectors;
 import static com.aisecurityloganalyzer.analysis.application.CloudflareChatProbe.Rejected;
 
 final class ModelAssessmentValidator {
-    private static final JsonMapper JSON = JsonMapper.builder()
+    static final JsonMapper JSON = JsonMapper.builder()
             .enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION)
             .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
             .enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES).build();

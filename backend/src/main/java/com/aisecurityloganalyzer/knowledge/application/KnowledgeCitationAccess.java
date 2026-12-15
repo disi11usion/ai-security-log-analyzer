@@ -12,12 +12,19 @@ import java.util.UUID;
 public class KnowledgeCitationAccess {
     private final JdbcClient jdbc;
     private final String sharedCitations;
+    private final String cloudChunk;
     private final String currentCitations;
 
     KnowledgeCitationAccess(JdbcClient jdbc, SqlLoader sql) {
         this.jdbc = jdbc;
+        cloudChunk = sql.load("knowledge-index/cloud-chunk.sql");
         this.sharedCitations = sql.load("knowledge-index/shared-citations.sql");
         currentCitations = sql.load("knowledge-index/current-citations.sql");
+    }
+
+    public boolean approved(com.aisecurityloganalyzer.knowledge.model.Retrieval.Hit hit, Set<String> hashes) {
+        return !hashes.isEmpty() && jdbc.sql(cloudChunk).param("approved",hashes).param("index",hit.indexId())
+                .param("chunk",hit.chunkId()).param("content",hit.content()).query(Boolean.class).single();
     }
 
     public Set<UUID> sharedChunks(UUID indexId, List<UUID> chunks) {

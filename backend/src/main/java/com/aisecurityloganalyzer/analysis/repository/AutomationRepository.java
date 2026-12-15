@@ -33,7 +33,7 @@ public class AutomationRepository {
     public AnalysisPolicy current() {
         return jdbc.sql("""
                 SELECT version,enabled,ssh,requests,errors,minimum_severity,cooldown_seconds,
-                       min_hit_increase,per_minute,daily_limit
+                       min_hit_increase,per_minute,daily_limit,provider
                 FROM analysis_policy JOIN analysis_policy_revision USING(version) WHERE id=1
                 """).query(AnalysisPolicy.class).single();
     }
@@ -48,14 +48,14 @@ public class AutomationRepository {
                 .param(expected).query(Long.class).optional().isPresent();
     }
 
-    public void revise(AnalysisPolicy p, UUID actor) {
+    public void revise(AnalysisPolicy p, AccountPrincipal actor) {
         long version = p.version() + 1;
         requireOne(jdbc.sql("""
                 INSERT INTO analysis_policy_revision(version,enabled,ssh,requests,errors,minimum_severity,
-                    cooldown_seconds,min_hit_increase,per_minute,daily_limit,changed_by)
-                VALUES (?,?,?,?,?,?,?,?,?,?,?)
+                    cooldown_seconds,min_hit_increase,per_minute,daily_limit,changed_by,provider,owner_version)
+                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)
                 """).params(version,p.enabled(),p.ssh(),p.requests(),p.errors(),p.minimumSeverity(),
-                p.cooldownSeconds(),p.minHitIncrease(),p.perMinute(),p.dailyLimit(),actor).update());
+                p.cooldownSeconds(),p.minHitIncrease(),p.perMinute(),p.dailyLimit(),actor.id(),p.provider().name(),actor.version()).update());
         requireOne(jdbc.sql("UPDATE analysis_policy SET version=? WHERE id=1 AND version=?")
                 .params(version,p.version()).update());
     }

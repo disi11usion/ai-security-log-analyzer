@@ -54,7 +54,10 @@ public final class Analysis {
                           String modelVersion, String promptVersion, OffsetDateTime createdAt, OffsetDateTime completedAt,
                           String triggerKind, Long policyVersion, UUID parentId, UUID groupId, int memberCount) { }
 
-    public record Detail(Summary summary, Snapshot evidence, Result result, List<String> unavailableKnowledgeAliases) { }
+    public record Usage(String purpose, String state, Long inputTokens, Long outputTokens) { }
+
+    public record Detail(Summary summary, Snapshot evidence, Result result, List<String> unavailableKnowledgeAliases,
+                         List<Usage> usage) { }
 
     public record Decision(String state, String reason, long policyVersion, UUID analysisId, OffsetDateTime availableAt) { }
     public record Page(List<Summary> items, int page, int size, boolean hasNext, Decision automation) { }
