@@ -1,0 +1,165 @@
+{
+  "version": 1,
+  "generatedBy": "datasets/logs/tools/build_samples.py",
+  "samples": [
+    {
+      "id": "loghub-openssh",
+      "file": "loghub-openssh/openssh-2k.sanitized.log",
+      "endpoint": "ssh-text",
+      "query": {
+        "year": 2025,
+        "zone": "Asia/Shanghai"
+      },
+      "sourceKey": "public-loghub-openssh",
+      "lines": 2000,
+      "sha256": "285ba361a85db8c77f3c74447f6753d8ef8d31f27386d096473cbe5efeb2d18d",
+      "upstream": {
+        "name": "Loghub OpenSSH_2k.log",
+        "url": "https://github.com/logpai/loghub/blob/dd61d0952749ee7963bde24220d1be5ede023033/OpenSSH/OpenSSH_2k.log",
+        "sha256": "1e4912727fa88245113d41b16a0cd25ceadba7f931e1c406542885b91254264f",
+        "license": "Loghub license (research or academic use, attribution and citation required)",
+        "notice": "loghub-openssh/LICENSE"
+      },
+      "expected": {
+        "accepted": 518,
+        "rejected": 1482,
+        "alerts": {
+          "RULE-SSH-001": [
+            [
+              "203.0.113.6",
+              "2025-12-09T23:25:00Z",
+              26
+            ],
+            [
+              "203.0.113.7",
+              "2025-12-09T23:30:00Z",
+              7
+            ],
+            [
+              "203.0.113.15",
+              "2025-12-10T00:25:00Z",
+              15
+            ],
+            [
+              "203.0.113.19",
+              "2025-12-10T01:05:00Z",
+              6
+            ],
+            [
+              "203.0.113.19",
+              "2025-12-10T01:10:00Z",
+              11
+            ],
+            [
+              "203.0.113.20",
+              "2025-12-10T01:10:00Z",
+              30
+            ],
+            [
+              "203.0.113.20",
+              "2025-12-10T03:00:00Z",
+              16
+            ],
+            [
+              "203.0.113.21",
+              "2025-12-10T01:10:00Z",
+              25
+            ],
+            [
+              "203.0.113.21",
+              "2025-12-10T01:15:00Z",
+              54
+            ],
+            [
+              "203.0.113.27",
+              "2025-12-10T02:10:00Z",
+              6
+            ],
+            [
+              "203.0.113.30",
+              "2025-12-10T02:50:00Z",
+              16
+            ],
+            [
+              "203.0.113.30",
+              "2025-12-10T02:55:00Z",
+              141
+            ],
+            [
+              "203.0.113.30",
+              "2025-12-10T03:00:00Z",
+              129
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "elastic-nginx",
+      "file": "elastic-nginx/nginx-access-1200.sanitized.log",
+      "endpoint": "nginx-text",
+      "query": {},
+      "sourceKey": "public-elastic-nginx",
+      "lines": 1200,
+      "sha256": "05ae5d43357e041fb2cc9e525bec943195235518f5dd02d83d945b6b61c2aa69",
+      "upstream": {
+        "name": "Elastic examples nginx_logs, lines 36001-37200",
+        "url": "https://github.com/elastic/examples/blob/6d86454ebb7a850bcd7e80abe86fe683370018a6/Common%20Data%20Formats/nginx_logs/nginx_logs",
+        "sha256": "526832433ab552466dc8623390fd92dc052b4f301b2eec94836a5c42a46937df",
+        "license": "Apache-2.0",
+        "notice": "elastic-nginx/NOTICE"
+      },
+      "expected": {
+        "accepted": 1200,
+        "rejected": 0,
+        "alerts": {
+          "RULE-HTTP-002": [
+            [
+              "203.0.113.28",
+              "2015-05-30T00:05:00Z",
+              30
+            ],
+            [
+              "203.0.113.3",
+              "2015-05-30T03:05:00Z",
+              22
+            ],
+            [
+              "203.0.113.103",
+              "2015-05-30T05:05:00Z",
+              20
+            ],
+            [
+              "203.0.113.3",
+              "2015-05-30T06:05:00Z",
+              28
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "synthetic-nginx-flood",
+      "file": "synthetic/nginx-request-flood.log",
+      "endpoint": "nginx-text",
+      "query": {},
+      "sourceKey": "synthetic-nginx-flood",
+      "lines": 409,
+      "sha256": "c03eb7beecd9839bf21417e8f9f7a1816ccce4649048a168408086b74e944e2e",
+      "upstream": null,
+      "expected": {
+        "accepted": 409,
+        "rejected": 0,
+        "alerts": {
+          "RULE-HTTP-001": [
+            [
+              "192.0.2.10",
+              "2026-12-10T08:00:00Z",
+              150
+            ]
+          ]
+        }
+      }
+    }
+  ]
+}

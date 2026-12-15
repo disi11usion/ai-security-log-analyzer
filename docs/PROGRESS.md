@@ -415,6 +415,13 @@ UI-002 已推送 `dev@0264db4`，[Core CI #7](https://github.com/disi11usion/ai-
 - **运行与质量** 记录 ANOMALY_EVALUATED 窗口数、告警变化数及耗时，核心回归将留出指标与延迟汇总至 core.txt。合成 SSH 留出 16 窗，TP 2、FP 1、TN 12、FN 1，F1 为 0.667。[评估与失败案例](evaluation/ano-001b.md) · [学习笔记](learning/ano-001b-statistical-detection.md) · [物理设计](DATABASE.md) · [架构](ARCHITECTURE.md) · [ADR-006](adr/ADR-006-Automated-Security-Analysis-and-Statistical-Anomaly-Detection.md)。
 - **限制与下一项** 只在隔离库验证，未修改用户数据库、调用真实模型、提交推送或运行新 CI。独立评审和负责人验收仍待办。LOG-003B 接入机器凭据、增量采集和真实覆盖，补测持续事件到告警的延迟。HTTP 指标质量评估及 P2 指标未完成。
 
+## DATA-001 公开日志测试样本 · DRAFT DELIVERED · 2026-12-14
+
+- **范围** 分支 `data/public-log-samples`，基于 dev@27f9284。新增 [datasets/logs](../datasets/logs/README.md)：脱敏后的 Loghub OpenSSH 2k（2,000 行）、Elastic examples Nginx 节选（1,200 行）和一份合成请求洪泛样本（409 行），配套固定上游版本与哈希的构建脚本、manifest 和许可声明。未改动生产代码、迁移或前端。
+- **验证** `./mvnw -B -ntp test` 共 97 项通过，其中新增 PublicLogSamplesTest 3 项，用生产解析器和 DetectionRule 重算告警窗口，结果与独立 Python 计算一致。新增 `backend/scripts/check-public-samples.py`，在 PostgreSQL 18.7 + pgvector 0.8.6 空测试库上回放三份样本：计入 518 / 1,200 / 409 条，迟到与未来事件均为 0，固定规则告警 13 + 4 + 1 条与 manifest 一致；重复运行命中同一批次。该环境低于项目基线 PG 19 / pgvector 1.x（PG 16 因不支持 `RETURNING old` 无法运行检测）。check-core.py 和 CI 未运行。
+- **限制** 统计检测需要 LOG-003B 的覆盖证明，样本只验证固定规则。Loghub 许可限研究或学术用途，商业化前需复核。SecRepo、Zenodo 数据因网络不可达未纳入。
+- **后续** 负责人评审许可与脱敏后决定是否合入；可考虑将 check-public-samples.py 接入 check-core.py。[学习笔记](learning/data-001-public-log-samples.md)
+
 ## 修订后的开发路线
 
 以下基线已经交付本地路径，历史任务保留：
