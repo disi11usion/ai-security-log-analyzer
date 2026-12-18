@@ -22,6 +22,7 @@ __pycache__/
 .DS_Store
 Thumbs.db
 # Runtime data and logs
+/.local/
 *.log
 **/data-local/
 datasets/private/
