@@ -68,6 +68,19 @@ Spring Boot 从项目根目录或 `backend/` 启动时都会读取 `.env`，配�
 
 启动成功并完成首次登录后，可以从 `backend/.env` 移除两个 `AUTH_BOOTSTRAP_*` 配置。数据库保存 BCrypt 哈希。重复启动不会覆盖同名账号的密码或角色。
 
+### 项目目录中的 PostgreSQL（macOS 可选）
+
+已迁移的工作区使用 `127.0.0.1:15432/security_log_analyzer`，数据在 `.local/postgres/data/`，日志在 `.local/postgres/logs/postgres.log`。机器重启后，在仓库根目录启动数据库，再用 IDEA 或 Maven 启动后端。
+
+```bash
+./scripts/db.sh start
+./scripts/db.sh status
+./scripts/db.sh backup   # 写入 .local/backups/，输出文件路径
+./scripts/db.sh stop     # 需要停库时先关闭后端
+```
+
+脚本只管理当前工作区已初始化的实例。首次新建、认证和恢复见[本地 PostgreSQL 说明](docs/learning/local-postgresql.md)。`backend/.env.example` 保留常规 5432 示例，使用项目实例时请在 `backend/.env` 中配置 15432。Git 忽略整个根目录 `.local/`，删除工作区或执行 `git clean -fdx` 会危及数据和同目录备份。重要备份请另存到项目外。
+
 ## 前端告警工作台
 
 后端在 `127.0.0.1:8080` 启动后，在另一个终端运行：

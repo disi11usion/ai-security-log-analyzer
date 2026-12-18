@@ -1,8 +1,12 @@
 # 开发进度
 
-更新日期 2026-12-15
+更新日期 2026-12-18
 
 ## 当前交付
+
+**DB-LOCAL · DONE · 2026-12-18**　基于 dev `6485e66`，按负责人授权迁移 macOS 原生项目库。更新 `.gitignore`、`scripts/db.sh`、README 和[学习记录](learning/local-postgresql.md)，本机 `backend/.env` 与 IDEA 数据源改为 15432。项目外私有备份已用 `shasum -a 256 -c` 校验并实际恢复。新实例 pgvector 1.0.0，原库登记 0.8.7。按 V007、V008 重建两项队列索引后，38 张表内容、96 项索引定义与 4 个序列值一致。验证通过后删除 5432 上的原项目库，保留 Homebrew 服务。
+
+- 实测 `bash -n scripts/db.sh`、启停、状态、备份及失败路径、向量查询。删除旧库并重启后，现有 JAR 非 Web Mock 启动通过，观察到 15432 JDBC 连接，Flyway 18 项通过，数据摘要未变。仅自审，未运行 Web、全套 CI 或真实模型。未设置开机自启。下一步继续 AI-004 的判断与引用质量复核。
 
 **AI-004 · 单次真实 GLM 业务验证 DONE · 2026-12-15**　原库备份已在隔离库还原预演。IDEA 启动后确认 security_log_analyzer 的 18 个迁移均成功，原有 2,159 条事件、21 条告警、50 份文档保留。WebCloud 兼容本地配置值外围成对引号，未修改凭据文件。backend 下 `./mvnw -o -B -ntp package` 101 项通过，隔离 web-cloud 通过。
 
